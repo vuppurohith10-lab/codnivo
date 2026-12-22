@@ -44,6 +44,7 @@ import {
 } from "./catalog.js";
 const pad = (n) => String(n + 1).padStart(2, "0");
 const empty = { done: [], saved: [], current: 0 };
+const staticMode = import.meta.env.VITE_STATIC === "true";
 const read = () => normalize(JSON.parse(localStorage.guest || "null") || empty);
 async function api(path, data) {
   const r = await fetch(
@@ -495,6 +496,7 @@ function App() {
       api("progress", data).catch(() => T("Could not save progress."));
   }
   effect(() => {
+    if (staticMode) return;
     api("me")
       .then((c) => {
         F(c);
@@ -568,12 +570,14 @@ function App() {
             <button title="Toggle theme" onClick={() => D(!dark)}>
               {dark ? <Sun /> : <Moon />}
             </button>
-            <button
-              className="signin"
-              onClick={() => M(user ? "account" : "auth")}
-            >
-              {user ? user.name : "Sign in"}
-            </button>
+            {!staticMode && (
+              <button
+                className="signin"
+                onClick={() => M(user ? "account" : "auth")}
+              >
+                {user ? user.name : "Sign in"}
+              </button>
+            )}
           </div>
         </div>
       </header>
