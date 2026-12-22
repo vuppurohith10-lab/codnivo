@@ -30,7 +30,7 @@ for (const lesson of [...lessons, ...advanced]) {
   assert.equal(new URL(q.source[1]).protocol, "https:");
 }
 console.log("Verified practice entries", questions.length);
-const cwd = mkdtempSync("/tmp/codenivo-");
+const cwd = mkdtempSync("/tmp/codnivo-");
 const c = await createCompiler("c", { std: "gnu17" });
 for (const { title, code, input, expected } of [...advanced, ...lessons]) {
   writeFileSync(cwd + "/main.c", code);

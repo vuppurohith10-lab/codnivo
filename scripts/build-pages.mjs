@@ -48,13 +48,13 @@ writeFileSync(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Not found — Codenivo</title>
+    <title>Not found — Codnivo</title>
   </head>
   <body>
     <main style="font-family:sans-serif;max-width:520px;margin:15vh auto;padding:24px;text-align:center">
       <h1>404</h1>
       <p>Page not found.</p>
-      <p><a href="/">Back to Codenivo</a></p>
+      <p><a href="/">Back to Codnivo</a></p>
     </main>
   </body>
 </html>

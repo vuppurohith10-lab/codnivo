@@ -1,11 +1,11 @@
 [Unit]
-Description=Codenivo Web Server
+Description=Codnivo Web Server
 After=network.target
 
 [Service]
 Type=simple
 User=ubuntu
-WorkingDirectory=/var/www/codenivo
+WorkingDirectory=/var/www/codnivo
 ExecStart=/usr/bin/node --env-file-if-exists=.env server.js
 Restart=always
 RestartSec=3

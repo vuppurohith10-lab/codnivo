@@ -52,7 +52,7 @@ async function api(path, data) {
     data
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Codenivo": "1" },
+          headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
           body: JSON.stringify(data),
         }
       : {},
@@ -547,7 +547,7 @@ function App() {
         <div className="wrap">
           <button className="brand" onClick={() => V("Course")}>
             <img src="/mark.svg" />
-            Codenivo
+            Codnivo
           </button>
           <nav>
             {nav.map(([name, Icon]) => (
@@ -882,7 +882,7 @@ function App() {
                     </>
                   ) : (
                     <p>
-                      Select Run example below, then Run code. Codenivo compiles
+                      Select Run example below, then Run code. Codnivo compiles
                       and runs the program in your browser without a local
                       installation.
                     </p>

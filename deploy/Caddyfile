@@ -1,12 +1,12 @@
-# Caddyfile for Codenivo (automatic Let's Encrypt HTTPS)
+# Caddyfile for Codnivo (automatic Let's Encrypt HTTPS)
 # Deliberately omits `encode` so /clang/*.gz compiler files are served
 # as raw gzip files without an extra Content-Encoding header.
 
-www.codenivo.in {
-    redir https://codenivo.in{uri} permanent
+www.codnivo.in {
+    redir https://codnivo.in{uri} permanent
 }
 
-codenivo.in {
+codnivo.in {
     reverse_proxy 127.0.0.1:3000 {
         header_up X-Forwarded-For {remote_host}
     }

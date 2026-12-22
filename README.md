@@ -1,4 +1,4 @@
-# Codenivo
+# Codnivo
 
 Use Node 22.23 or later with npm. Run these commands from this directory.
 
@@ -14,9 +14,9 @@ Visitors can study without an account. Guest progress, bookmarks and source edit
 
 Copy .env.example to .env and restart after editing. Keep secrets out of source control. Email registration and passwords work locally without a provider. Registration does not confirm email ownership. Google accounts and password accounts are separate. If an email is already registered, use its original login method.
 
-- For Google, create a Web application OAuth client, register the exact JavaScript origins you use, for example https://codenivo.in if that is your production domain, and set GOOGLE_CLIENT_ID. The backend verifies Google ID tokens and identifies users by sub. See [Google Identity](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+- For Google, create a Web application OAuth client, register the exact JavaScript origins you use, for example https://codnivo.in if that is your production domain, and set GOOGLE_CLIENT_ID. The backend verifies Google ID tokens and identifies users by sub. See [Google Identity](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 - For email recovery, supply SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and an authorised SMTP_FROM sender. Use STARTTLS on 587 or TLS on 465. Verify delivery with a test mailbox. For private local testing only, set DEV_OTP=true without SMTP and read the code from the server terminal. Production disables console codes. Codes expire after 10 minutes or five attempts. Restarting the app invalidates pending codes. Sessions last seven days and are revoked on password reset.
-- Store DB_PATH on a persistent local volume with restricted permissions and regular backups. The default is codenivo.sqlite. This is a single-server application. Do not place the database inside dist.
+- Store DB_PATH on a persistent local volume with restricted permissions and regular backups. The default is codnivo.sqlite. This is a single-server application. Do not place the database inside dist.
 
 ## Before public launch
 

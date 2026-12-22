@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# One-command production setup for Codenivo on Ubuntu 24.04 (AMD64 or ARM64).
+# One-command production setup for Codnivo on Ubuntu 24.04 (AMD64 or ARM64).
 # Run as your normal user (e.g., `ubuntu`) with sudo access from inside the repo:
 #   bash deploy/setup.sh
 
@@ -12,12 +12,12 @@ fi
 
 APP_USER="$(id -un)"
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB_DIR="/var/lib/codenivo"
+DB_DIR="/var/lib/codnivo"
 ENV_FILE="$APP_DIR/.env"
-SERVICE_DST="/etc/systemd/system/codenivo.service"
+SERVICE_DST="/etc/systemd/system/codnivo.service"
 CADDY_DST="/etc/caddy/Caddyfile"
 
-echo "==> Setting up Codenivo in $APP_DIR for user $APP_USER"
+echo "==> Setting up Codnivo in $APP_DIR for user $APP_USER"
 
 # 1. Install base packages and Caddy
 sudo apt-get update -y
@@ -69,7 +69,7 @@ if [ ! -f "$ENV_FILE" ]; then
   cat > "$ENV_FILE" <<EOF
 PORT=3000
 NODE_ENV=production
-DB_PATH=$DB_DIR/codenivo.sqlite
+DB_PATH=$DB_DIR/codnivo.sqlite
 DEV_OTP=false
 GOOGLE_CLIENT_ID=
 SMTP_HOST=
@@ -88,7 +88,7 @@ fi
 # 6. Install and start systemd service
 sudo tee "$SERVICE_DST" >/dev/null <<EOF
 [Unit]
-Description=Codenivo Web Server
+Description=Codnivo Web Server
 After=network.target
 
 [Service]
@@ -106,10 +106,10 @@ WantedBy=multi-user.target
 EOF
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now codenivo
-sudo systemctl restart codenivo
+sudo systemctl enable --now codnivo
+sudo systemctl restart codnivo
 
-# 7. Configure Caddy for codenivo.in HTTPS
+# 7. Configure Caddy for codnivo.in HTTPS
 sudo cp "$APP_DIR/deploy/Caddyfile" "$CADDY_DST"
 sudo caddy validate --config "$CADDY_DST"
 sudo systemctl enable caddy
@@ -141,4 +141,4 @@ curl -fsSI http://127.0.0.1:3000/clang/bin/clang.wasm.gz | tr -d '\r' | grep -iE
 
 echo ""
 echo "==> Done! Once GoDaddy DNS and Oracle Security List (ports 80 & 443) are set,"
-echo "    Caddy will automatically issue HTTPS for https://codenivo.in"
+echo "    Caddy will automatically issue HTTPS for https://codnivo.in"
