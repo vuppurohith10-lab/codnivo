@@ -19,7 +19,7 @@ const env = process.env,
   port = Number(env.PORT || 3000),
   prod = env.NODE_ENV === "production";
 const app = express(),
-  db = new DatabaseSync(env.DB_PATH || "codnivo.sqlite");
+  db = new DatabaseSync(env.DB_PATH || "codenivo.sqlite");
 if (prod) app.set("trust proxy", "loopback");
 const google = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 const smtp =
@@ -88,7 +88,7 @@ app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (
     req.method === "POST" &&
-    (!req.is("application/json") || req.headers["x-codnivo"] !== "1")
+    (!req.is("application/json") || req.headers["x-codenivo"] !== "1")
   )
     return res.sendStatus(403);
   req.sid = hash(
@@ -200,9 +200,9 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
             .sendMail({
               from: env.SMTP_FROM || env.SMTP_USER,
               to: { address: email },
-              subject: "Codnivo password reset",
+              subject: "Codenivo password reset",
               text:
-                "Your Codnivo code is " + code + ". It expires in 10 minutes.",
+                "Your Codenivo code is " + code + ". It expires in 10 minutes.",
             })
             .catch(() => console.error("SMTP delivery failed"));
       }
