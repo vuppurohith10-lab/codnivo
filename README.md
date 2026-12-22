@@ -1,0 +1,45 @@
+# Codnivo
+
+Use Node 22.23 or later with npm. Run these commands from this directory.
+
+    npm ci
+    npm run build
+    npm start
+
+Visit http://127.0.0.1:3000. Rebuild after frontend changes. The server reads .env on startup and serves the Clang assets directly from node_modules. Keep production dependencies installed. The first compilation loads about 29 MB, cached for subsequent runs. Input is supplied before running. File examples use temporary virtual storage. Stop interrupts the worker. Slow or infinite programs have a 12 second execution limit.
+
+Visitors can study without an account. Guest progress, bookmarks and source edits use this browser's storage. New accounts inherit guest progress. Signed-in progress and bookmarks sync to SQLite. Editor drafts are browser-local and shared across users of the same browser profile. Avoid personal data in examples. The unified course has 134 core lessons, 10 setup guides and 29 alternate examples. Optional local setup uses five shared VS Code guides, then three Windows guides or one macOS or Linux guide. The platform selector is stored on the device. Setup completion is tracked separately and does not affect the core percentage. Edit catalog.js to adjust the order and choose which example leads a topic. Edit notes.js for the simple explanations and keyword definitions, keyed by video timestamp in seconds. Keep the source IDs stable when editing course.js and advanced.js.
+
+## Authentication
+
+Copy .env.example to .env and restart after editing. Keep secrets out of source control. Email registration and passwords work locally without a provider. Registration does not confirm email ownership. Google accounts and password accounts are separate. If an email is already registered, use its original login method.
+
+- For Google, create a Web application OAuth client, register the exact JavaScript origins you use, including https://codnivo.in for production, and set GOOGLE_CLIENT_ID. The backend verifies Google ID tokens and identifies users by sub. See [Google Identity](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+- For email recovery, supply SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and an authorised SMTP_FROM sender. Use STARTTLS on 587 or TLS on 465. Verify delivery with a test mailbox. For private local testing only, set DEV_OTP=true without SMTP and read the code from the server terminal. Production disables console codes. Codes expire after 10 minutes or five attempts. Restarting the app invalidates pending codes. Sessions last seven days and are revoked on password reset.
+- Store DB_PATH on a persistent local volume with restricted permissions and regular backups. The default is codnivo.sqlite. This is a single-server application. Do not place the database inside dist.
+
+## Before public launch
+
+Set NODE_ENV=production. Route codnivo.in to your host with DNS and use an HTTPS reverse proxy on the same host to forward to 127.0.0.1:3000. Replace incoming X-Forwarded-For with the actual client IP. Serve all paths through that proxy. Keep .gz compiler files as raw gzip files without an extra Content-Encoding header. Verify HTTPS, sign-in, email delivery and database persistence on the host. Test expected concurrent traffic and tune rate limits and memory for scrypt. Add email confirmation before relying on verified student identities. The site has no payment or certificate features.
+
+## Checks
+
+Run npm test with GCC installed to compile and execute the trusted bundled examples with GCC and WebAssembly Clang. Never run user-submitted source through the native test runner. Run node smoke.js after building for a headless browser check using Google Chrome on Linux and a temporary in-memory database. The test uses a local test code and no external providers.
+
+References include [C language](https://en.cppreference.com/c/language), [Microsoft C/C++ setup](https://code.visualstudio.com/docs/cpp/config-mingw), [MSYS2](https://www.msys2.org/), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) and [OWASP password recovery](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+## Unified C curriculum
+
+The Lesson, Quiz and Coding tabs follow the same module. The primary example is listed first. Use the Example menu on a combined topic to view another program. The examples retain their original IDs for bookmarks, drafts and references. A completed alternate example counts once toward the merged lesson. The module keys are independent of the display order so that existing assessment scores still apply. Legacy account and guest progress converts when loaded.
+
+The lesson quiz in practice.js offers immediate feedback. Run example opens an editable copy in the compiler. The Coding exercise button opens the graded work for the current module. Marking a lesson as read is independent of passing the required module exercises.
+
+## Module assessments
+
+Every module has four scored quiz questions with explanations and two required coding tasks. The Coding tab shows one question at a time, the compiler and the scoreboard. Each question has three tests. Output comparisons trim surrounding whitespace and normalize line endings. The program must exit successfully. The current attempt shows the percentage of passed tests. Previous best results are shown separately. Compilation errors, timeouts and output mismatches have suggestions in feedback.js. A failed compiler download does not grade the answer.
+
+The module score combines the latest submitted quiz with the highest number of tests passed in a single attempt per task. The maximum is 10. Completing the module requires all core lessons, a submitted quiz and both coding tasks at 3/3. The course percentage counts one unit per core lesson and one per completed assessment. Learners can browse ahead and revisit any module.
+
+Guests save their scores locally. Account scores sync through the progress endpoint. These are self-study scores. Code runs in a browser worker and the server validates the shape of the result. The server does not independently verify code or prevent changes to client-side scores. The module tests check results, not which algorithm was used. Run npm run test:assessments to test the supplied solutions against GCC and browser Clang.
+
+Run node review-check.js after building to check the merged course in Chromium. Run npm run smoke to check error feedback, partial scores, account saves and reloads.

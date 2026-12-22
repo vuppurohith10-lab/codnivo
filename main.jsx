@@ -1,0 +1,1058 @@
+import Review from "./Review.jsx";
+import { score, matches } from "./assessments.js";
+import React, { useState as state, useEffect as effect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BookOpen,
+  Terminal,
+  Bookmark,
+  Moon,
+  Sun,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  Circle,
+  Check,
+  Play,
+  Copy,
+  RotateCcw,
+  Clock3,
+  ChartNoAxesColumn,
+  Lightbulb,
+  X,
+  PanelLeft,
+  Square,
+  ExternalLink,
+  ArrowRight,
+  CodeXml,
+  Layers,
+  GraduationCap,
+} from "lucide-react";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "./style.css";
+import Practice from "./Practice.jsx";
+import { setups, routeFor, commands, builds } from "./course";
+import {
+  modules,
+  core,
+  normalize,
+  sequence,
+  lessons,
+  lessonLabel as label,
+  reference as source,
+} from "./catalog.js";
+const pad = (n) => String(n + 1).padStart(2, "0");
+const empty = { done: [], saved: [], current: 0 };
+const read = () => normalize(JSON.parse(localStorage.guest || "null") || empty);
+async function api(path, data) {
+  const r = await fetch(
+    "/api/" + path,
+    data
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
+          body: JSON.stringify(data),
+        }
+      : {},
+  );
+  const out = await r.json();
+  if (!r.ok) throw Error(out.error || "Please sign in again.");
+  return out;
+}
+function Auth({ config, login, close }) {
+  const [mode, set] = state("login"),
+    [email, E] = state(""),
+    [error, err] = state(""),
+    [pending, busy] = state(false);
+  const ref = useRef();
+  const titles = {
+    login: "Welcome back",
+    signup: "Create account",
+    forgot: "Forgot password?",
+    reset: "Set a new password",
+  };
+  const normal = ["login", "signup"].includes(mode);
+  function change(m) {
+    set(m);
+    err("");
+  }
+  effect(() => {
+    if (!normal || !config.google) return;
+    const button = ref.current;
+    function init() {
+      if (!button?.isConnected) return;
+      const id = window.google.accounts.id;
+      id.initialize({
+        client_id: config.google,
+        callback: async ({ credential }) => {
+          try {
+            login((await api("google", { credential })).user);
+          } catch (e) {
+            err(e.message);
+          }
+        },
+      });
+      id.renderButton(button, {
+        width: button.clientWidth,
+        theme: "outline",
+        size: "large",
+      });
+    }
+    if (window.google) init();
+    else {
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.onload = init;
+      document.head.append(s);
+    }
+  }, [normal, config.google]);
+  async function submit(e) {
+    e.preventDefault();
+    busy(true);
+    err("");
+    try {
+      const r = await api(
+        mode,
+        Object.fromEntries(new FormData(e.currentTarget)),
+      );
+      if (r.user) login(r.user);
+      else if (mode === "forgot") change("reset");
+      else {
+        change("login");
+        err("Password updated. Sign in to continue.");
+      }
+    } catch (e) {
+      err(e.message);
+    } finally {
+      busy(false);
+    }
+  }
+  return (
+    <>
+      <h2>{titles[mode]}</h2>
+      {normal && (
+        <>
+          <div ref={ref}>
+            {!config.google && (
+              <button
+                disabled
+                title="Set GOOGLE_CLIENT_ID to enable"
+                className="google"
+              >
+                Google sign-in unavailable
+              </button>
+            )}
+          </div>
+          <p className="small">
+            {config.google ? "or continue with email" : "Continue with email"}
+          </p>
+        </>
+      )}
+      {mode === "reset" && (
+        <p>
+          If an email account exists, enter the six-digit code within 10
+          minutes.
+        </p>
+      )}
+      <form onSubmit={submit} key={mode}>
+        {mode === "signup" && (
+          <input required name="name" placeholder="Full name" maxLength="60" />
+        )}
+        <input
+          required
+          name="email"
+          autoComplete="username"
+          type="email"
+          placeholder="Email address"
+          value={email}
+          readOnly={mode === "reset"}
+          onChange={(e) => E(e.target.value)}
+        />
+        {mode === "reset" && (
+          <input
+            name="otp"
+            autoComplete="one-time-code"
+            required
+            placeholder="Six-digit code"
+            pattern="[0-9]{6}"
+            inputMode="numeric"
+          />
+        )}
+        {mode !== "forgot" && (
+          <input
+            name="password"
+            required
+            type="password"
+            minLength={10}
+            maxLength={256}
+            placeholder="Password (10+ characters)"
+            autoComplete={
+              mode === "login" ? "current-password" : "new-password"
+            }
+          />
+        )}
+        {mode === "login" && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => change("forgot")}
+          >
+            Forgot password?
+          </button>
+        )}
+        <button disabled={pending} className="orange">
+          {pending
+            ? "Please wait…"
+            : {
+                login: "Sign in",
+                signup: "Create account",
+                forgot: "Send code",
+                reset: "Reset password",
+              }[mode]}
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      <button
+        className="link"
+        onClick={() => change(mode === "login" ? "signup" : "login")}
+      >
+        {mode === "login" ? "New here? Create account" : "Back to sign in"}
+      </button>
+    </>
+  );
+}
+function highlight(s) {
+  return s
+    .split(
+      /(".*?"|#include|<[^>]+\.h>|\b(?:void|int|return|if|else|for|char|while|double|struct|switch|break)\b|\b\d+\b|\b\w+(?=\())/g,
+    )
+    .map((t, i) =>
+      i % 2 ? (
+        <span
+          key={i}
+          style={{
+            color: /^["<]/.test(t)
+              ? "#a5df93"
+              : /^\d/.test(t)
+                ? "#ffb579"
+                : /^(main|printf|puts|scanf|free|malloc|pow|sqrt)$/.test(t)
+                  ? "#88c9ff"
+                  : "#da9aff",
+          }}
+        >
+          {t}
+        </span>
+      ) : (
+        t
+      ),
+    );
+}
+function Editor({ lesson, full, onGrade, onEdit, onError }) {
+  const key = full ? "playground" : "code" + lesson.id;
+  const [code, C] = state(localStorage[key] ?? lesson.code),
+    [input, I] = state(lesson.input),
+    [busy, B] = state(false),
+    [out, O] = state(""),
+    [copied, P] = state(false);
+  const worker = useRef(),
+    timer = useRef(),
+    pre = useRef(),
+    numbers = useRef();
+  function stop() {
+    worker.current?.terminate();
+    worker.current = null;
+    clearTimeout(timer.current);
+    B(false);
+  }
+  effect(() => () => stop(), []);
+  function run() {
+    if (busy) {
+      stop();
+      O("Stopped.");
+      return;
+    }
+    onEdit?.();
+    B(true);
+    O("Preparing Clang… First run downloads about 29 MB.");
+    const w = (worker.current ??= new Worker(
+      new URL("./worker.js", import.meta.url),
+      { type: "module" },
+    ));
+    function timeout(ms) {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        stop();
+        O("Time limit reached.");
+        onError?.(ms === 12000 ? "timeout" : "download");
+      }, ms);
+    }
+    timeout(120000);
+    w.onerror = () => {
+      stop();
+      O("Could not load compiler. Please retry.");
+    };
+    w.onmessage = ({ data }) => {
+      if (data.ready) {
+        O(onGrade ? "Checking test cases…" : "Running…");
+        timeout(12000);
+      } else {
+        clearTimeout(timer.current);
+        B(false);
+
+        if (data.results) {
+          O("");
+          onGrade(
+            data.results.map((r, i) => ({
+              ...r,
+              runtime: !r.ok,
+              ok: r.ok && matches(r.output, lesson.tests[i].output),
+            })),
+          );
+        } else {
+          O(data.result);
+          if (onGrade) onError?.(data.result);
+        }
+      }
+    };
+    w.postMessage({ code, input, tests: lesson.tests?.map((t) => t.input) });
+  }
+  const height = full
+    ? 380
+    : Math.max(188, Math.min(390, code.split("\n").length * 25 + 36));
+  return (
+    <section className="editor">
+      <div className="bar">
+        <i />
+        <i />
+        <i />
+        <span>main.c</span>
+        <div className="grow" />
+        <button
+          title="Reset code"
+          disabled={busy}
+          onClick={() => {
+            onEdit?.();
+            C(lesson.code);
+            I(lesson.input);
+            O("");
+            delete localStorage[key];
+          }}
+        >
+          <RotateCcw />
+        </button>
+        <button
+          title="Copy code"
+          onClick={async () => {
+            await navigator.clipboard.writeText(code);
+            P(true);
+            setTimeout(() => P(false), 1400);
+          }}
+        >
+          {copied ? <Check /> : <Copy />}
+        </button>
+        <button className="orange" onClick={run}>
+          {busy ? <Square /> : <Play fill="currentColor" />}
+          {busy ? "Stop" : onGrade ? "Check code" : "Run code"}
+        </button>
+      </div>
+      <div className="source" style={{ height }}>
+        <pre ref={numbers}>
+          {code
+            .split("\n")
+            .map((_, i) => i + 1)
+            .join("\n")}
+        </pre>
+        <pre ref={pre}>{highlight(code + "\n")}</pre>
+        <textarea
+          spellCheck={false}
+          aria-label="C source code"
+          readOnly={busy}
+          wrap="off"
+          value={code}
+          onScroll={(e) => {
+            pre.current.scrollTop = numbers.current.scrollTop =
+              e.target.scrollTop;
+            pre.current.scrollLeft = e.target.scrollLeft;
+          }}
+          onChange={(e) => {
+            onEdit?.();
+            O("");
+            C(e.target.value);
+            localStorage[key] = e.target.value;
+          }}
+        />
+      </div>
+      {!onGrade && (
+        <details open={!!lesson.input || full}>
+          <summary>Program input (stdin)</summary>
+          <textarea
+            aria-label="Program input"
+            placeholder="Enter input before running"
+            value={input}
+            readOnly={busy}
+            onChange={(e) => {
+              onEdit?.();
+              I(e.target.value);
+            }}
+          />
+        </details>
+      )}
+      {out && (
+        <pre className="out" aria-live="polite">
+          {out}
+        </pre>
+      )}
+    </section>
+  );
+}
+function App() {
+  const [dark, D] = state(localStorage.theme === "dark"),
+    [p, set] = state(read),
+    [open, A] = state([
+      read().current === 0 ? 0 : lessons[read().current].module,
+    ]),
+    [page, V] = state("Course"),
+    [modal, M] = state(""),
+    [cfg, F] = state({}),
+    [drawer, S] = state(false),
+    [msg, T] = state("");
+  const [demo, setDemo] = state(null);
+  const [preference, choose] = state(localStorage.platform || "Browser");
+  const { current: id, saved, done } = p,
+    l = lessons[id],
+    m = l.module,
+    module = modules[m],
+    key = module.key,
+    user = cfg.user,
+    platform = routeFor(id, preference),
+    order = sequence(platform),
+    position = order.indexOf(l.primary),
+    previous = order[position - 1],
+    next = order[position + 1],
+    guides = setups[platform],
+    isGuide = guides.includes(id),
+    count = core.filter((item) => done.includes(item.id)).length,
+    grades = p.grades ?? {},
+    tab = p.tab ?? "lesson",
+    reviewing = tab !== "lesson",
+    atEnd = next === undefined || lessons[next].module !== m,
+    nextModule = modules[m + 1]?.items[0].id,
+    record = grades[key] ?? {},
+    result = score(key, record),
+    reviewCount = modules.filter((mod) => {
+      const end = mod.key;
+      return score(end, grades[end]).complete;
+    }).length,
+    completedModules = modules.filter(
+      (mod, i) =>
+        score(mod.key, grades[mod.key]).complete &&
+        core.every((item) => item.module !== i || done.includes(item.id)),
+    ).length,
+    percent =
+      Math.round(
+        ((count + reviewCount) / (core.length + modules.length)) * 1000,
+      ) / 10;
+  const latest = useRef(p);
+  function grade({ index, points, answers }) {
+    const all = latest.current.grades ?? {};
+    const record = { ...all[key] };
+    if (answers) record.answers = answers;
+    else {
+      const passed = [...(record.passed ?? [0, 0])];
+      passed[index] = Math.max(passed[index], points);
+      record.passed = passed;
+    }
+    update({ grades: { ...all, [key]: record } });
+  }
+  function forward() {
+    if (atEnd) go(id, "quiz");
+    else if (next !== undefined) go(next);
+  }
+
+  effect(() => {
+    if (platform !== preference) {
+      choose(platform);
+      localStorage.platform = platform;
+    }
+  }, [platform, preference]);
+  function selectPlatform(e) {
+    const key = e.target.value;
+    localStorage.platform = key;
+    choose(key);
+    go(setups[key][0] ?? (id === 0 ? 0 : 11));
+  }
+  const dialog = useRef(),
+    queue = useRef(Promise.resolve());
+  function login(u) {
+    F((old) => ({ ...old, user: u }));
+    const data = normalize(u?.progress || read());
+    latest.current = data;
+    set(data);
+    A([lessons[data.current].module]);
+    M("");
+    if (u && !u.progress)
+      api("progress", data).catch(() => T("Could not save progress."));
+  }
+  effect(() => {
+    api("me")
+      .then((c) => {
+        F(c);
+        if (c.user) login(c.user);
+      })
+      .catch(() => T("Offline. Account features unavailable."));
+  }, []);
+  effect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.theme = dark ? "dark" : "light";
+  }, [dark]);
+  effect(() => {
+    if (modal) dialog.current.showModal();
+    else dialog.current.close();
+  }, [modal]);
+  function update(changes) {
+    const data = { ...latest.current, ...changes };
+    latest.current = data;
+    set(data);
+    if (!user) localStorage.guest = JSON.stringify(data);
+    else
+      queue.current = queue.current
+        .then(() => api("progress", data))
+        .catch(() => T("Could not sync. Try signing in again."));
+  }
+  function go(n, tab = "lesson") {
+    update({ current: n, tab });
+    A([lessons[n].module]);
+    V("Course");
+    S(false);
+    window.scrollTo(0, 0);
+  }
+  function toggle(key, n) {
+    update({
+      [key]: p[key].includes(n)
+        ? p[key].filter((i) => i !== n)
+        : [...p[key], n],
+    });
+  }
+  const nav = [
+    ["Course", BookOpen],
+    ["Compiler", Terminal],
+    ["Bookmarks", Bookmark],
+  ];
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <button className="brand" onClick={() => V("Course")}>
+            <img src="/mark.svg" />
+            Codnivo
+          </button>
+          <nav>
+            {nav.map(([name, Icon]) => (
+              <button
+                key={name}
+                className={page === name ? "active" : ""}
+                onClick={() => {
+                  setDemo(null);
+                  V(name);
+                  S(false);
+                  scrollTo(0, 0);
+                }}
+              >
+                <Icon />
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="account">
+            <button title="Toggle theme" onClick={() => D(!dark)}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            <button
+              className="signin"
+              onClick={() => M(user ? "account" : "auth")}
+            >
+              {user ? user.name : "Sign in"}
+            </button>
+          </div>
+        </div>
+      </header>
+      {msg && (
+        <button className="notice" onClick={() => T("")}>
+          {msg} <X />
+        </button>
+      )}
+      {page === "Course" ? (
+        <main className="wrap">
+          {drawer && <div className="shade" onClick={() => S(false)} />}
+          <aside className={drawer ? "visible" : ""}>
+            <div className="progress">
+              <h2>
+                C Programming
+                <button className="mobile" onClick={() => S(false)}>
+                  <X />
+                </button>
+              </h2>
+              <div className="row">
+                {count} of {core.length} lessons complete{" "}
+                <span className="grow" />
+                <b>{percent}%</b>
+              </div>
+              <div
+                className="meter"
+                role="progressbar"
+                aria-label="C course progress"
+                aria-valuenow={percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div style={{ width: percent + "%" }} />
+              </div>
+              <small>
+                {completedModules} of {modules.length} modules complete ·{" "}
+                {reviewCount} assessments passed
+              </small>
+              <label className="platform">
+                Practice in
+                <select
+                  value={platform}
+                  onChange={selectPlatform}
+                  aria-label="Practice environment"
+                >
+                  {Object.keys(setups).map((key) => (
+                    <option key={key} value={key}>
+                      {key === "Browser" ? "Browser" : key}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <small>
+                {guides.length
+                  ? "Optional setup · " +
+                    guides.filter((n) => done.includes(n)).length +
+                    " of " +
+                    guides.length +
+                    " steps complete"
+                  : "Choose your operating system for local setup."}
+              </small>
+            </div>
+            {modules.map(({ name, items }, i) => {
+              const end = modules[i].key,
+                result = score(end, grades[end]);
+              return (
+                <div className="module" key={i}>
+                  <button
+                    aria-expanded={open.includes(i)}
+                    onClick={() =>
+                      A(
+                        open.includes(i)
+                          ? open.filter((x) => x !== i)
+                          : [...open, i],
+                      )
+                    }
+                  >
+                    <span className={m === i ? "current" : ""}>{pad(i)}</span>{" "}
+                    {name}
+                    <ChevronDown />
+                  </button>
+                  {open.includes(i) && (
+                    <div className="items">
+                      {items
+                        .filter((item) => order.includes(item.id))
+                        .map(({ title, id: n }) => (
+                          <React.Fragment key={n}>
+                            {n === guides[0] && (
+                              <div className="groupTitle">
+                                Optional · {platform} setup
+                              </div>
+                            )}
+                            {n === 11 && guides.length > 0 && (
+                              <div className="groupTitle">Back to C</div>
+                            )}
+                            <button
+                              className={
+                                n === l.primary && !reviewing ? "selected" : ""
+                              }
+                              aria-current={
+                                n === l.primary && !reviewing
+                                  ? "step"
+                                  : undefined
+                              }
+                              onClick={() => go(n)}
+                            >
+                              {done.includes(n) ? (
+                                <Check />
+                              ) : n === l.primary && !reviewing ? (
+                                <span className="playing">
+                                  <Play fill="currentColor" />
+                                </span>
+                              ) : (
+                                <Circle />
+                              )}
+                              {title}
+                            </button>
+                          </React.Fragment>
+                        ))}
+                      {["quiz", "coding"].map((mode) => (
+                        <button
+                          key={mode}
+                          className={
+                            "assessmentLink " +
+                            (m === i && tab === mode ? "selected" : "")
+                          }
+                          onClick={() =>
+                            go(m === i ? id : items.at(-1).id, mode)
+                          }
+                          aria-current={
+                            m === i && tab === mode ? "step" : undefined
+                          }
+                        >
+                          {mode === "quiz" ? (
+                            <>
+                              <GraduationCap />
+                              Quiz<b>{result.correct}/4</b>
+                            </>
+                          ) : (
+                            <>
+                              <CodeXml />
+                              Coding
+                              <b>{Math.round((result.coding / 6) * 100)}%</b>
+                            </>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </aside>
+          <article key={String(id) + tab + (user?.email ?? "")}>
+            <div className="crumb">
+              <button
+                className="mobile"
+                title="Course content"
+                onClick={() => S(true)}
+              >
+                <PanelLeft />
+              </button>
+              <div
+                className="moduleTabs"
+                role="group"
+                aria-label="Module sections"
+              >
+                {["lesson", "quiz", "coding"].map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={tab === t}
+                    onClick={() => go(id, t)}
+                  >
+                    {t === "lesson" ? (
+                      <BookOpen />
+                    ) : t === "quiz" ? (
+                      <GraduationCap />
+                    ) : (
+                      <CodeXml />
+                    )}
+                    {t[0].toUpperCase() + t.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="grow" />
+              {!reviewing && (
+                <button
+                  className={saved.includes(id) ? "bookmarked" : ""}
+                  title={
+                    saved.includes(id) ? "Remove bookmark" : "Bookmark lesson"
+                  }
+                  onClick={() => toggle("saved", id)}
+                >
+                  <Bookmark
+                    fill={saved.includes(id) ? "currentColor" : "none"}
+                  />
+                </button>
+              )}
+              {!reviewing ? (
+                <>
+                  <button
+                    title="Previous lesson"
+                    disabled={previous === undefined}
+                    onClick={() => go(previous)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    title={atEnd ? "Start quiz" : "Next lesson"}
+                    onClick={forward}
+                  >
+                    <ChevronRight />
+                  </button>
+                </>
+              ) : (
+                <span className="modulePoints">Score {result.total}/10</span>
+              )}
+            </div>
+            {reviewing ? (
+              <Review
+                id={key}
+                tab={tab}
+                number={pad(m)}
+                record={record}
+                save={grade}
+                missing={core.filter(
+                  (item) => item.module === m && !done.includes(item.id),
+                )}
+                go={go}
+                select={(t) => go(id, t)}
+                next={nextModule}
+                Editor={Editor}
+              />
+            ) : (
+              <>
+                <div className="hero">
+                  <div>
+                    <strong>
+                      {isGuide
+                        ? platform +
+                          " SETUP · " +
+                          (guides.indexOf(id) + 1) +
+                          " OF " +
+                          guides.length
+                        : label(id).toUpperCase()}
+                    </strong>
+                    <h1>{l.title}</h1>
+                    <div className="meta">
+                      <Clock3 />{" "}
+                      {Math.ceil(
+                        (l.body.length +
+                          l.plain.length +
+                          Object.values(l.keywords).join(" ").length +
+                          l.detail.length +
+                          l.code.length) /
+                          700,
+                      ) + 1}{" "}
+                      min read <em /> <ChartNoAxesColumn />{" "}
+                      {m >= 12 ? "Intermediate" : "Beginner"}
+                    </div>
+                  </div>
+                  <img src="/computer.svg" alt="" />
+                </div>
+                {l.examples.length > 1 && (
+                  <label className="platform variant">
+                    Example
+                    <select
+                      value={id}
+                      onChange={(e) => go(Number(e.target.value))}
+                    >
+                      {l.examples.map((n) => (
+                        <option key={n} value={n}>
+                          {lessons[n].example}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <h2>{l.heading}</h2>
+                {isGuide || id === 0 ? <p>{l.body}</p> : null}
+                <p className="walkthrough">{l.plain}</p>
+                {!isGuide && id !== 0 && l.body && <p>{l.body}</p>}
+                {commands[id] && <pre className="shell">{commands[id]}</pre>}
+                {id === 6 && (
+                  <button className="complete" onClick={() => go(11)}>
+                    GCC is ready · Skip installation <ArrowRight />
+                  </button>
+                )}
+                {id === 11 &&
+                  (builds[platform] ? (
+                    <>
+                      <p>
+                        Save the complete example below as main.c in your cafe
+                        folder. In that folder, run these commands one at a time
+                        in{" "}
+                        {platform === "Windows"
+                          ? "PowerShell"
+                          : "your terminal"}
+                        . Run the second only if the build succeeds.
+                      </p>
+                      <pre className="shell">{builds[platform]}</pre>
+                    </>
+                  ) : (
+                    <p>
+                      Select Run example below, then Run code. Codnivo compiles
+                      and runs the program in your browser without a local
+                      installation.
+                    </p>
+                  ))}
+                {isGuide && (
+                  <a
+                    className="reference"
+                    href={source(id)[1]}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {source(id)[0]} <ExternalLink />
+                  </a>
+                )}
+                <section className="keywords" aria-labelledby="keyword-heading">
+                  <h3 id="keyword-heading">
+                    <BookOpen aria-hidden="true" />
+                    Important keywords
+                  </h3>
+                  <dl>
+                    {Object.entries(l.keywords).map(([term, meaning]) => (
+                      <div key={term}>
+                        <dt>
+                          <code>{term}</code>
+                        </dt>
+                        <dd>{meaning}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+                <div className="example">
+                  <h2>
+                    <span>
+                      <Lightbulb />
+                    </span>
+                    {l.example}
+                  </h2>
+                  <p>
+                    {l.detail
+                      .split(/(printf\(\))/)
+                      .map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}
+                  </p>
+                </div>
+                <pre className="shell lessonCode">{highlight(l.code)}</pre>
+                <div className="exampleLinks">
+                  <button
+                    className="complete"
+                    onClick={() => {
+                      setDemo(l);
+                      V("Compiler");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <Play /> Run example
+                  </button>
+                  <button className="orange" onClick={() => go(id, "coding")}>
+                    <CodeXml /> Coding exercise
+                  </button>
+                </div>
+                {l.expected && (
+                  <details className="sample">
+                    <summary>Expected output</summary>
+                    <pre className="shell">{l.expected}</pre>
+                  </details>
+                )}
+                <Practice key={id} lesson={l} />
+                {!isGuide && (
+                  <a
+                    className="reference"
+                    href={source(id)[1]}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {source(id)[0]} <ExternalLink />
+                  </a>
+                )}
+                <div className="actions">
+                  <button
+                    className="complete"
+                    onClick={() => toggle("done", l.primary)}
+                  >
+                    <Check />
+                    {done.includes(l.primary)
+                      ? "Completed"
+                      : "Mark as complete"}
+                  </button>
+                  <button className="orange" onClick={forward}>
+                    {atEnd
+                      ? "Start quiz"
+                      : guides.includes(next)
+                        ? "Next setup step"
+                        : "Next lesson"}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
+        </main>
+      ) : (
+        <article className="standalone" key={page}>
+          <h1>{page === "Compiler" ? "C Compiler" : "Bookmarks"}</h1>
+          {page === "Compiler" ? (
+            <>
+              {demo && (
+                <button className="complete" onClick={() => go(demo.id)}>
+                  <ChevronLeft />
+                  Back to {demo.title}
+                </button>
+              )}
+              <Editor
+                key={demo?.id ?? "playground"}
+                full={!demo}
+                lesson={demo ?? lessons[0]}
+              />
+            </>
+          ) : saved.length ? (
+            saved.map((n) => (
+              <div className="saved" key={n}>
+                <button onClick={() => go(n)}>
+                  {label(n)} · {lessons[n].title}
+                </button>
+                <button
+                  title="Remove bookmark"
+                  onClick={() => toggle("saved", n)}
+                >
+                  <X />
+                </button>
+              </div>
+            ))
+          ) : (
+            <>
+              <p>Bookmark a lesson to find it here.</p>
+              <button className="orange" onClick={() => go(id)}>
+                Return to course
+              </button>
+            </>
+          )}
+        </article>
+      )}
+      <dialog
+        ref={dialog}
+        onCancel={() => M("")}
+        onClick={(e) => {
+          if (e.target === dialog.current) M("");
+        }}
+      >
+        <div>
+          <button className="close" title="Close" onClick={() => M("")}>
+            <X />
+          </button>
+          {modal === "auth" ? (
+            <Auth config={cfg} login={login} />
+          ) : (
+            user && (
+              <>
+                <h2>{user.name}</h2>
+                <p>{user.email}</p>
+                <button
+                  className="orange"
+                  onClick={async () => {
+                    await queue.current;
+                    await api("logout", {});
+                    login(null);
+                  }}
+                >
+                  Sign out
+                </button>
+              </>
+            )
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+createRoot(document.querySelector("#root")).render(<App />);
