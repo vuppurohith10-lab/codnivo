@@ -8,6 +8,9 @@ const hex = (b) =>
   );
 const initialized = new WeakSet();
 export async function onRequest({ request, env }) {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none")
+    return json({ error: "Cross-site requests are blocked." }, 403);
   const origin = request.headers.get("origin");
   if (origin) {
     try {

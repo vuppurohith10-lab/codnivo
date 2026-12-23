@@ -130,6 +130,9 @@ app.use((req, res, next) => {
     "Permissions-Policy",
     "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
   );
+  res.set("X-DNS-Prefetch-Control", "off");
+  res.set("X-Permitted-Cross-Domain-Policies", "none");
+  res.set("X-Download-Options", "noopen");
   next();
 });
 app.use(
@@ -144,6 +147,14 @@ app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
   if (
     req.method === "POST" &&
     (!req.is("application/json") || req.headers["x-codnivo"] !== "1")
+  )
+    return res.sendStatus(403);
+  const fetchSite = req.get("sec-fetch-site");
+  if (
+    req.method === "POST" &&
+    fetchSite &&
+    fetchSite !== "same-origin" &&
+    fetchSite !== "none"
   )
     return res.sendStatus(403);
   const rawSid = req.headers.cookie?.match(

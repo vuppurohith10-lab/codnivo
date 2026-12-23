@@ -24,6 +24,12 @@ export async function onRequest(context) {
     return new Response(null, { status: 404 });
   }
   if (request.method === "POST") {
+    const fetchSite = request.headers.get("sec-fetch-site");
+    if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none")
+      return Response.json(
+        { error: "Cross-site requests are blocked." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
     const origin = request.headers.get("origin");
     if (origin) {
       try {

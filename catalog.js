@@ -205,7 +205,9 @@ export function normalize(progress) {
     if (old) p.current = old.items.at(-1).id;
     p.tab = "quiz";
   }
-  p.tab = p.tab === "quiz" || p.tab === "coding" ? p.tab : "lesson";
+  p.tab = ["lesson", "notes", "quiz", "coding"].includes(p.tab)
+    ? p.tab
+    : "lesson";
   p.done = [
     ...new Set(
       (Array.isArray(p.done) ? p.done : [])

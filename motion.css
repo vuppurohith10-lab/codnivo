@@ -133,8 +133,13 @@ main.featuredHub {
 
 .featuredGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 26px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 1020px) {
+  .featuredGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .featuredCard {
   position: relative;
@@ -218,16 +223,16 @@ main.featuredHub {
 }
 .featuredCardBody h2 {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  font-size: 16.5px;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  font-weight: 750;
+  font-weight: 700;
 }
 .featuredCardBody p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--text);
 }
 .featuredProgress {
@@ -259,6 +264,12 @@ main.featuredHub {
 }
 .featuredCard.arduino .featuredProgressBar > div {
   background: #0ea5e9;
+}
+.featuredCard.notes .featuredProgressBar > div {
+  background: #6366f1;
+}
+.featuredCard.lab .featuredProgressBar > div {
+  background: #f97316;
 }
 .featuredFooterCta {
   display: flex;

@@ -933,7 +933,10 @@ function App() {
   }
   function startGuest() {
     enter(true);
-    syncUrl(page, latest.current.current, latest.current.tab, true);
+    const route = parseUrlRoute();
+    const nextPage = route.hasDeepLink ? route.page : "Library";
+    V(nextPage);
+    syncUrl(nextPage, latest.current.current, latest.current.tab, true);
   }
   effect(() => {
     api("me")
@@ -1021,6 +1024,7 @@ function App() {
       />
     );
   const nav = [
+    ["Library", Layers, "Courses"],
     ["Course", BookOpen, "C Course"],
     ["Arduino", Cpu, "Arduino"],
     [
@@ -1034,7 +1038,7 @@ function App() {
     <>
       <header>
         <div className="wrap">
-          <button className="brand" onClick={() => showLibrary(!user)}>
+          <button className="brand" onClick={() => showLibrary(false)}>
             <img alt="" src="/mark.svg" />
             Codnivo
           </button>
@@ -1092,11 +1096,12 @@ function App() {
         <main className="featuredHub">
           <div className="featuredHead">
             <span className="featuredEyebrow">
-              Welcome{user.progress ? " back" : ""},{" "}
-              {(user.name || "Learner").split(" ")[0]}
+              {user
+                ? `Welcome${user.progress ? " back" : ""}, ${(user.name || "Learner").split(" ")[0]}`
+                : "Learn C & Arduino interactively"}
             </span>
             <h1 className="featuredTitle">
-              <span>Featured</span> Learning Courses
+              <span>Featured</span> Learning Content
             </h1>
           </div>
 
@@ -1106,9 +1111,10 @@ function App() {
             aria-label="Course categories"
           >
             {[
-              ["all", "All Courses"],
-              ["software", "Programming"],
-              ["hardware", "Hardware & IoT"],
+              ["all", "All"],
+              ["software", "C Programming"],
+              ["hardware", "Arduino & IoT"],
+              ["notes", "Notes & Labs"],
             ].map(([key, text]) => (
               <button
                 key={key}
@@ -1141,7 +1147,7 @@ function App() {
                 }}
                 onClick={() => {
                   setActiveTrack("c");
-                  showLibrary(true);
+                  go(id, "lesson");
                 }}
               >
                 <div className="featuredCardMedia">
@@ -1154,11 +1160,10 @@ function App() {
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
                 <div className="featuredCardBody">
-                  <h2>C Programming: From First Printf to Capstone</h2>
+                  <h2>C Programming: First Printf to Capstone</h2>
                   <p>
-                    {modules.length} modules and {core.length} interactive
-                    lessons with simple notes, quizzes, coding tests, and AI
-                    help right inside the browser.
+                    {modules.length} modules · {core.length} lessons, quizzes,
+                    coding tests &amp; AI tutor.
                   </p>
                   <div className="featuredProgress">
                     <div className="featuredProgressRow">
@@ -1208,16 +1213,117 @@ function App() {
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
                 <div className="featuredCardBody">
-                  <h2>Arduino &amp; Embedded C: Interactive Uno R3 Lab</h2>
+                  <h2>Arduino &amp; Embedded C: Uno R3 Lab</h2>
                   <p>
-                    12 modules and 30 hands-on labs with simple line-by-line
-                    code explanations, verified notes, wiring simulation, and
-                    Nivo AI tutor.
+                    12 modules · 30 labs with simple code explanations, wiring
+                    &amp; Nivo AI.
                   </p>
                   <div className="featuredProgress">
                     <div className="featuredProgressRow">
-                      <span>Interactive circuit lab</span>
+                      <span>Interactive hardware</span>
                       <span>30 labs</span>
+                    </div>
+                    <div className="featuredProgressBar">
+                      <div style={{ width: "100%" }} />
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {(hubCategory === "all" || hubCategory === "notes") && (
+              <button
+                type="button"
+                className="featuredCard notes"
+                onPointerMove={(e) => {
+                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+                    return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - r.left) / r.width;
+                  const py = (e.clientY - r.top) / r.height;
+                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
+                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
+                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = "";
+                }}
+                onClick={() => {
+                  setActiveTrack("c");
+                  go(id, "notes");
+                }}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-notes.svg"
+                    alt="Simple verified technical notes"
+                    loading="eager"
+                  />
+                  <span className="featuredCardBadge">Verified · Simple</span>
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <div className="featuredCardBody">
+                  <h2>Simple Technical Notes (C &amp; Arduino)</h2>
+                  <p>
+                    Plain-English summaries, cheat sheets &amp; trusted official
+                    sources for every module.
+                  </p>
+                  <div className="featuredProgress">
+                    <div className="featuredProgressRow">
+                      <span>33 module notes</span>
+                      <span>Open Notes</span>
+                    </div>
+                    <div className="featuredProgressBar">
+                      <div style={{ width: "100%" }} />
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {(hubCategory === "all" || hubCategory === "notes") && (
+              <button
+                type="button"
+                className="featuredCard lab"
+                onPointerMove={(e) => {
+                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+                    return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - r.left) / r.width;
+                  const py = (e.clientY - r.top) / r.height;
+                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
+                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
+                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = "";
+                }}
+                onClick={() => {
+                  setDemo(null);
+                  V("Compiler");
+                  syncUrl("Compiler", id, tab);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-lab.svg"
+                    alt="Interactive C compiler and Arduino simulator"
+                    loading="eager"
+                  />
+                  <span className="featuredCardBadge">Live Sandbox</span>
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <div className="featuredCardBody">
+                  <h2>Compiler &amp; Uno R3 Live Sandbox</h2>
+                  <p>
+                    Run C17 with WebAssembly Clang or simulate Uno R3 circuits
+                    safely in your browser.
+                  </p>
+                  <div className="featuredProgress">
+                    <div className="featuredProgressRow">
+                      <span>Zero server execution</span>
+                      <span>Try now</span>
                     </div>
                     <div className="featuredProgressBar">
                       <div style={{ width: "100%" }} />
@@ -1239,7 +1345,7 @@ function App() {
                   syncUrl("Arduino", ardLessonId ?? 0, "lesson");
                   window.scrollTo(0, 0);
                 } else {
-                  showLibrary(true);
+                  go(id, "lesson");
                 }
               }}
             >
@@ -1919,23 +2025,32 @@ function App() {
             <>
               <h2>Codnivo Security Policy</h2>
               <p>
-                Traffic is protected by HTTPS with HSTS, a strict Content
-                Security Policy, frame blocking (<code>X-Frame-Options: DENY</code>),
-                and disabled camera, mic, USB, and location permissions.
+                Traffic is protected by HTTPS with HSTS (preload), a strict
+                Content Security Policy, clickjacking protection (
+                <code>X-Frame-Options: DENY</code>,{" "}
+                <code>frame-ancestors 'none'</code>),{" "}
+                <code>X-DNS-Prefetch-Control: off</code>, and disabled camera,
+                mic, USB, and location permissions.
               </p>
               <p>
-                Sessions use opaque <code>HttpOnly; Secure; SameSite=Lax</code>{" "}
-                cookies, passwords are salted and hashed (<code>scrypt</code> /
-                PBKDF2-SHA256), and all C and Arduino code runs safely inside
-                your browser—never on our servers.
+                API POST requests enforce <code>Sec-Fetch-Site</code>,
+                same-origin validation, JSON content-type,{" "}
+                <code>X-Codnivo: 1</code>, 12 KB limits, and per-IP rate
+                limiting. Passwords are salted and hashed (<code>scrypt</code> /
+                PBKDF2-SHA256) and sessions use opaque{" "}
+                <code>HttpOnly; Secure; SameSite=Lax</code> cookies.
               </p>
               <p>
+                <a href="/security" target="_blank" rel="noopener noreferrer">
+                  Full Security Policy <ExternalLink aria-hidden="true" />
+                </a>
+                {" · "}
                 <a
                   href="https://github.com/vuppurohith10-lab/codenivo/security/advisories/new"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Report a vulnerability privately <ExternalLink aria-hidden="true" />
+                  Report a vulnerability <ExternalLink aria-hidden="true" />
                 </a>
               </p>
             </>
