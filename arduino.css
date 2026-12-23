@@ -16,7 +16,10 @@
   align-items: flex-start;
   gap: 12px;
   cursor: pointer;
-  transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+  transition:
+    transform 0.22s,
+    box-shadow 0.22s,
+    border-color 0.22s;
 }
 .courseCard:hover {
   transform: translateY(-2px);
@@ -221,8 +224,8 @@
   min-width: 0;
 }
 .wokwiEditor {
-  height: 315px;
-  flex: 1;
+  min-height: 315px;
+  flex: 1 0 315px;
   background: #14171f;
 }
 .wokwiEditor pre,
@@ -233,21 +236,26 @@
 .wokwiDiagram {
   margin: 0;
   padding: 14px;
-  height: 315px;
-  flex: 1;
+  min-height: 315px;
+  flex: 1 0 315px;
   overflow: auto;
-  font: 12px/1.55 "JetBrains Mono", monospace;
+  font:
+    12px/1.55 "JetBrains Mono",
+    monospace;
   color: #93c5fd;
   background: #14171f;
 }
 .wokwiError {
   background: #451a1a;
   color: #fecaca;
-  font: 12.5px/1.45 "JetBrains Mono", monospace;
+  font:
+    12.5px/1.45 "JetBrains Mono",
+    monospace;
   padding: 9px 14px;
   border-top: 1px solid #7f1d1d;
 }
 .wokwiSerial {
+  flex: 0 0 175px;
   border-top: 1px solid #2f3546;
   background: #101218;
   display: flex;
@@ -259,7 +267,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  font: 600 11.5px "JetBrains Mono", monospace;
+  font:
+    600 11.5px "JetBrains Mono",
+    monospace;
   color: #94a3b8;
   background: #181c26;
   border-bottom: 1px solid #252a38;
@@ -273,7 +283,9 @@
   margin: 0;
   padding: 10px 12px;
   overflow: auto;
-  font: 12px/1.5 "JetBrains Mono", monospace;
+  font:
+    12px/1.5 "JetBrains Mono",
+    monospace;
   color: #86efac;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -287,12 +299,15 @@
   background: #14171f;
 }
 .wokwiSerial input {
+  min-width: 0;
   flex: 1;
   background: #0d1016;
   border: 1px solid #2d3343;
   color: #eef1f7;
   padding: 6px 10px;
-  font: 12.5px "JetBrains Mono", monospace;
+  font:
+    12.5px "JetBrains Mono",
+    monospace;
   border-radius: 7px;
 }
 .wokwiSerial form button {
@@ -323,7 +338,9 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font: 600 12px "JetBrains Mono", monospace;
+  font:
+    600 12px "JetBrains Mono",
+    monospace;
   color: #cbd5e1;
   background: #12151e;
   border: 1px solid #2d3343;
@@ -598,7 +615,9 @@
   line-height: 1.25;
 }
 .ardPartMeta small {
-  font: 11px "JetBrains Mono", monospace;
+  font:
+    11px "JetBrains Mono",
+    monospace;
   color: #94a3b8;
 }
 .ardPartMeta input[type="range"] {
@@ -647,7 +666,9 @@
   border: 5px solid #1e293b;
   border-radius: 8px;
   padding: 8px 10px;
-  font: 700 13.5px/1.45 "JetBrains Mono", monospace;
+  font:
+    700 13.5px/1.45 "JetBrains Mono",
+    monospace;
   color: #16220f;
   letter-spacing: 1px;
   overflow-x: auto;
@@ -667,7 +688,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font: 11px "JetBrains Mono", monospace;
+  font:
+    11px "JetBrains Mono",
+    monospace;
   color: #94a3b8;
   padding-top: 6px;
   border-top: 1px solid #2a3040;
@@ -700,4 +723,78 @@
   .ardPartWide {
     grid-column: span 1;
   }
+}
+
+.featuredCard.pico .featuredProgressBar > div {
+  background: #0c9e79;
+}
+.hero.picoHero {
+  padding-right: 6%;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(ellipse at 90% 115%, #12b58788, transparent 65%),
+    linear-gradient(125deg, #0b2331, #005749) !important;
+}
+.hero.picoHero strong {
+  color: #99f6d4 !important;
+}
+.picoMap {
+  width: min(100%, 370px);
+  padding: 4px 0 10px;
+  text-align: center;
+  color: #c0d0e2;
+}
+.picoBoard {
+  display: block;
+  height: auto;
+  width: 100%;
+  max-height: 390px;
+  filter: drop-shadow(0 8px 15px #0004);
+}
+.picoControls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.picoControls select,
+.picoControls button {
+  background: #253343;
+  color: #e6f7ff;
+  border: 1px solid #425467;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.picoMap small {
+  font-size: 12px;
+}
+.picoGuide {
+  margin: 16px 0;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 15px 18px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.picoGuide summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink);
+}
+.picoGuide ol,
+.picoGuide ul {
+  padding-left: 20px;
+}
+.picoGuide li {
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.picoGuide a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.picoGuide code {
+  white-space: normal;
 }

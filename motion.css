@@ -592,6 +592,22 @@ main.featuredHub {
   color: var(--ink);
 }
 
+/* Keep course links reachable between the full and mobile headers. */
+@media (min-width: 781px) and (max-width: 1220px) {
+  header nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    justify-content: flex-start;
+  }
+  header nav button,
+  header .account,
+  header .brand {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
 /* Responsive tweaks */
 @media (max-width: 780px) {
   header {
@@ -1314,5 +1330,18 @@ main.featuredHub {
   }
   .featuredCard {
     transform: none !important;
+  }
+}
+
+.hubQuickCard.pico:hover {
+  border-color: #0c9e79;
+}
+.hubQuickCard.pico .hubQuickIcon {
+  background: #dbf8ef;
+  color: #076b53;
+}
+@media (min-width: 1080px) {
+  .featuredGrid:has(.featuredCard.pico:nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

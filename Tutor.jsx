@@ -102,25 +102,31 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
     }
   }
   const prompts =
-    track === "esp32"
+    track === "pico"
       ? [
-          "Explain this ESP32 code",
-          "Difference between Uno & ESP32",
-          "Ask anything about C, Arduino or ESP32",
+          "Explain this Pi Pico code",
+          "Difference between Uno, ESP32 & Pico",
+          "Ask anything about C, Arduino, ESP32 or Pico",
         ]
-      : track === "arduino"
+      : track === "esp32"
         ? [
-            "Explain this Arduino code",
-            "Explain wiring & pins in Uno R3",
-            "Ask anything about C, Arduino or ESP32",
+            "Explain this ESP32 code",
+            "Difference between Uno & ESP32",
+            "Ask anything about C, Arduino, ESP32 or Pico",
           ]
-        : tab === "coding"
-          ? ["Give me a hint", "How can I test edge cases?"]
-          : [
-              "Explain this lesson simply",
-              "How do pointers work in C?",
-              "Define the key terms",
-            ];
+        : track === "arduino"
+          ? [
+              "Explain this Arduino code",
+              "Explain wiring & pins in Uno R3",
+              "Ask anything about C, Arduino, ESP32 or Pico",
+            ]
+          : tab === "coding"
+            ? ["Give me a hint", "How can I test edge cases?"]
+            : [
+                "Explain this lesson simply",
+                "How do pointers work in C?",
+                "Define the key terms",
+              ];
   return (
     <div className={"tutor " + (opened ? "expanded" : "")}>
       <button
@@ -173,7 +179,7 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
               <h3>Ask anything about the course</h3>
               <p>
                 Not limited to this module — ask about any topic across C17,
-                Arduino Uno R3, or ESP32.
+                Arduino Uno R3, ESP32, or Raspberry Pi Pico.
               </p>
               {prompts.map((p) => (
                 <button key={p} onClick={() => send(p)}>
@@ -212,11 +218,13 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
             ref={field}
             aria-label="Ask Nivo"
             placeholder={
-              track === "esp32"
-                ? "Ask anything about ESP32, Arduino or C…"
-                : track === "arduino"
-                  ? "Ask anything about Arduino, ESP32 or C…"
-                  : "Ask anything about C, Arduino or ESP32…"
+              track === "pico"
+                ? "Ask anything about Pi Pico, ESP32, Arduino or C…"
+                : track === "esp32"
+                  ? "Ask anything about ESP32, Pico, Arduino or C…"
+                  : track === "arduino"
+                    ? "Ask anything about Arduino, ESP32, Pico or C…"
+                    : "Ask anything about C, Arduino, ESP32 or Pico…"
             }
             maxLength={900}
             rows={2}
@@ -246,7 +254,7 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
             : "Replies may use external AI. Omit private details. "}
           <a
             href={
-              track === "arduino" || track === "esp32"
+              track === "arduino" || track === "esp32" || track === "pico"
                 ? lesson.reference[1]
                 : reference(lesson.id)[1]
             }

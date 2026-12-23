@@ -2,6 +2,7 @@ import { lessons, modules } from "./catalog.js";
 import { assessments } from "./assessments.js";
 import { arduinoLessons, arduinoModules } from "./arduino-course.js";
 import { esp32Lessons, esp32Modules } from "./esp32-course.js";
+import { picoLessons, picoModules } from "./pico-course.js";
 
 const stopWords = new Set([
   "what",
@@ -58,13 +59,14 @@ export function studyNotes(lesson, question, track = "c") {
   const tokens = (question.toLowerCase().match(/[a-z0-9_]+/g) || []).filter(
     (t) => t.length > 2 && !stopWords.has(t),
   );
-  // Search across C, Arduino Uno R3, and ESP32 courses — never restricted to one module.
+  // Search across C, Arduino Uno R3, ESP32, and Raspberry Pi Pico courses.
   const candidates = [
     bestMatch(lessons, tokens, track, "c"),
     bestMatch(arduinoLessons, tokens, track, "arduino"),
     bestMatch(esp32Lessons, tokens, track, "esp32"),
+    bestMatch(picoLessons, tokens, track, "pico"),
   ];
-  const tracks = ["c", "arduino", "esp32"];
+  const tracks = ["c", "arduino", "esp32", "pico"];
   let best = lesson;
   let matchedTrack = track;
   let topScore = 0;
@@ -91,6 +93,7 @@ export function studyNotes(lesson, question, track = "c") {
 const cOutline = modules.map((m) => m.name).join(", ");
 const arduinoOutline = arduinoModules.map((m) => m.name).join(", ");
 const esp32Outline = esp32Modules.map((m) => m.name).join(", ");
+const picoOutline = picoModules.map((m) => m.name).join(", ");
 
 export function promptFor({ lesson, tab, track = "c", question, history = [] }) {
   if (
@@ -103,19 +106,24 @@ export function promptFor({ lesson, tab, track = "c", question, history = [] }) 
     return null;
   const isArduino = track === "arduino";
   const isEsp32 = track === "esp32";
-  const l = isEsp32
-    ? esp32Lessons[lesson]
-    : isArduino
-      ? arduinoLessons[lesson]
-      : lessons[lesson];
+  const isPico = track === "pico";
+  const l = isPico
+    ? picoLessons[lesson]
+    : isEsp32
+      ? esp32Lessons[lesson]
+      : isArduino
+        ? arduinoLessons[lesson]
+        : lessons[lesson];
   if (!l) return null;
-  const m = isEsp32
-    ? esp32Modules.find((mod) => mod.ids.includes(l.id))
-    : isArduino
-      ? arduinoModules.find((mod) => mod.ids.includes(l.id))
-      : modules[l.module];
+  const m = isPico
+    ? picoModules.find((mod) => mod.ids.includes(l.id))
+    : isEsp32
+      ? esp32Modules.find((mod) => mod.ids.includes(l.id))
+      : isArduino
+        ? arduinoModules.find((mod) => mod.ids.includes(l.id))
+        : modules[l.module];
   const context =
-    !isArduino && !isEsp32 && tab === "coding"
+    !isArduino && !isEsp32 && !isPico && tab === "coding"
       ? assessments[m.key].tasks
           .map((t) => t.title + " — " + t.prompt)
           .join("\n")
@@ -127,26 +135,29 @@ export function promptFor({ lesson, tab, track = "c", question, history = [] }) 
       role: a.from === "student" ? "user" : "assistant",
       content: a.text.slice(0, 900),
     }));
-  const trackName = isEsp32
-    ? "ESP32 DevKit V1 (3.3V, dual-core 240 MHz, Wi-Fi/BLE)"
-    : isArduino
-      ? "Arduino Uno R3 (ATmega328P, 5V)"
-      : "C17";
+  const trackName = isPico
+    ? "Raspberry Pi Pico (RP2040, dual-core 133 MHz, 3.3V)"
+    : isEsp32
+      ? "ESP32 DevKit V1 (3.3V, dual-core 240 MHz, Wi-Fi/BLE)"
+      : isArduino
+        ? "Arduino Uno R3 (ATmega328P, 5V)"
+        : "C17";
   return [
     {
       role: "system",
       content:
-        `You are Nivo, the Codnivo AI tutor for the complete Embedded Systems curriculum (${trackName}, C17, Arduino Uno R3, and ESP32 DevKit V1). ` +
-        "You are NOT restricted to the learner's current module or lesson—you may answer ANY question from ANY module or topic across the entire C17, Arduino Uno R3, and ESP32 courses (including syntax, pointers, structs, memory, files, data structures, Arduino pins D0-D13/A0-A5, ESP32 3.3V GPIOs, 12-bit ADC 0-4095, LEDC PWM, capacitive touchRead, I2C GPIO 21/22, Wi-Fi STA/SoftAP, deep sleep, EEPROM/Flash, sensors, servos, LCD, wiring, and debugging). " +
+        `You are Nivo, the Codnivo AI tutor for the complete Embedded Systems curriculum (${trackName}, C17, Arduino Uno R3, ESP32 DevKit V1, and Raspberry Pi Pico RP2040). ` +
+        "You are NOT restricted to the learner's current module or lesson—you may answer ANY question from ANY module or topic across C17, Arduino Uno R3, ESP32, and Raspberry Pi Pico (syntax, pointers, structs, memory, Arduino D0-D13/A0-A5, ESP32 3.3V GPIOs/LEDC/touch/Wi-Fi/deep sleep, original Pico exposed GP0-GP22 and GP26-GP28/onboard GP25 LED/12-bit ADC GP26-28/analogReadTemp/I2C GP4-GP5/PWM/EEPROM/state machines, sensors, servos, LCD, wiring, and debugging). " +
         "Keep answers strictly focused on these programming and embedded systems courses; if asked something unrelated, politely explain that you only help with the Codnivo courses and invite a course question. " +
         "Use short, simple, friendly English with a concrete example and fenced code blocks. Explain mistakes clearly without claiming to execute code. For graded quizzes, tests, and coding exercises, give helpful hints rather than finished answers. Never ask for private data.\n" +
         `Full C course modules: ${cOutline}.\n` +
         `Full Arduino course modules: ${arduinoOutline}.\n` +
         `Full ESP32 course modules: ${esp32Outline}.\n` +
+        `Full Pi Pico course modules: ${picoOutline}.\n` +
         `Optional current lesson context (${trackName} — ${m?.name ?? trackName} / ${l.title}):\n` +
         l.plain +
         "\n" +
-        context.slice(0, 1500),
+        context.slice(0, 1400),
     },
     ...prior,
     { role: "user", content: question.trim() },

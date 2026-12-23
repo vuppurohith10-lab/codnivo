@@ -3,6 +3,26 @@
 
 const rules = [
   {
+    re: /analogReadTemp\s*\(\s*\)/,
+    explain: () =>
+      `Reads the RP2040 chip's built-in internal temperature sensor in °C (no external sensor needed).`,
+  },
+  {
+    re: /analogWriteRange\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Sets the top value for analogWrite() PWM brightness (0 to ${m[1].trim()}).`,
+  },
+  {
+    re: /rp2040\.(?:getFreeHeap|f_cpu)\s*\(\s*\)/,
+    explain: () =>
+      `Reads the Pico clock in Hz with f_cpu() or the number of free heap bytes with getFreeHeap().`,
+  },
+  {
+    re: /Wire\.set(?:SDA|SCL)\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Selects Pi Pico GPIO ${m[1].trim()} for the I2C display/sensor bus.`,
+  },
+  {
     re: /ledcAttach\s*\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/,
     explain: (m) =>
       `Configures ESP32 hardware PWM on GPIO ${m[1].trim()} at ${m[2].trim()} Hz with ${m[3].trim()}-bit resolution.`,
@@ -45,7 +65,7 @@ const rules = [
   {
     re: /EEPROM\.begin\s*\(\s*([^)]+)\s*\)/,
     explain: (m) =>
-      `Prepares ${m[1].trim()} bytes of Flash-backed EEPROM storage on ESP32.`,
+      `Prepares ${m[1].trim()} bytes of flash-backed EEPROM storage.`,
   },
   {
     re: /EEPROM\.commit\s*\(\s*\)/,
@@ -334,7 +354,12 @@ export function explainArduinoCode(source, board = "uno") {
   else if (usesDelay) flowParts.push("uses delay() pauses between actions");
   if (usesSerial) flowParts.push("prints live info to the Serial Monitor");
 
-  const boardLabel = board === "esp32" ? "ESP32 DevKit V1" : "Arduino Uno R3";
+  const boardLabel =
+    board === "esp32"
+      ? "ESP32 DevKit V1"
+      : board === "pico"
+        ? "Raspberry Pi Pico (RP2040)"
+        : "Arduino Uno R3";
   const overview = flowParts.length
     ? `In simple words: this ${boardLabel} sketch ${flowParts.join(", ")}.`
     : `In simple words: this sketch runs on the ${boardLabel} pin by pin from top to bottom.`;

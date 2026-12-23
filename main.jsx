@@ -44,6 +44,22 @@ import "./refresh.css";
 import "./arduino.css";
 import "./motion.css";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
+const PicoCourse = lazy(() => import("./PicoCourse.jsx"));
+import { picoLessons, picoModules } from "./pico-course.js";
+const readPico = () => {
+  let raw;
+  try {
+    raw = JSON.parse(storageGet("codnivo_pico_progress"));
+  } catch {}
+  const valid = (n) => Number.isInteger(n) && !!picoLessons[n];
+  const list = (a) => (Array.isArray(a) ? [...new Set(a.filter(valid))] : []);
+  return {
+    current: valid(raw?.current) ? raw.current : 0,
+    done: list(raw?.done),
+    saved: list(raw?.saved),
+    answers: raw?.answers ?? {},
+  };
+};
 const Esp32Course = lazy(() => import("./Esp32Course.jsx"));
 const ArduinoLab = lazy(() => import("./ArduinoLab.jsx"));
 const readEspSaved = () => {
@@ -145,8 +161,7 @@ function parseUrlRoute() {
   const rawLesson = q.get("lesson");
   const lessonId =
     rawLesson !== null && /^\d+$/.test(rawLesson) ? Number(rawLesson) : null;
-  const labId =
-    rawLab !== null && /^\d+$/.test(rawLab) ? Number(rawLab) : null;
+  const labId = rawLab !== null && /^\d+$/.test(rawLab) ? Number(rawLab) : null;
   const tabParam = q.get("tab");
   const tab =
     tabParam === "quiz" ||
@@ -157,22 +172,27 @@ function parseUrlRoute() {
       : "lesson";
   const trackParam = q.get("track");
   const track =
-    trackParam === "c" || trackParam === "arduino" || trackParam === "esp32"
+    trackParam === "c" ||
+    trackParam === "arduino" ||
+    trackParam === "esp32" ||
+    trackParam === "pico"
       ? trackParam
       : null;
   const pageParam = q.get("page");
   const page =
-    pageParam === "compiler"
-      ? "Compiler"
-      : pageParam === "bookmarks"
-        ? "Bookmarks"
-        : pageParam === "arduino"
-          ? "Arduino"
-          : pageParam === "esp32"
-            ? "ESP32"
-            : pageParam === "library"
-              ? "Library"
-              : "Course";
+    pageParam === "pico"
+      ? "Pico"
+      : pageParam === "compiler"
+        ? "Compiler"
+        : pageParam === "bookmarks"
+          ? "Bookmarks"
+          : pageParam === "arduino"
+            ? "Arduino"
+            : pageParam === "esp32"
+              ? "ESP32"
+              : pageParam === "library"
+                ? "Library"
+                : "Course";
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
     labId !== null ||
@@ -180,14 +200,21 @@ function parseUrlRoute() {
     pageParam === "bookmarks" ||
     pageParam === "arduino" ||
     pageParam === "esp32" ||
+    pageParam === "pico" ||
     pageParam === "library";
   return {
-    lessonId:
-      page === "Arduino" || page === "ESP32"
+    labId:
+      page === "Pico" && picoLessons[labId ?? lessonId]
         ? (labId ?? lessonId)
-        : lessonId !== null && lessons[lessonId]
-          ? lessonId
-          : null,
+        : null,
+    lessonId:
+      page === "Pico"
+        ? null
+        : page === "Arduino" || page === "ESP32"
+          ? (labId ?? lessonId)
+          : lessonId !== null && lessons[lessonId]
+            ? lessonId
+            : null,
     tab,
     track,
     page,
@@ -198,7 +225,12 @@ function buildUrl(page, lessonId, tab, track = null) {
   const q = new URLSearchParams();
   if (page === "Compiler") {
     q.set("page", "compiler");
-    if (track === "c" || track === "arduino" || track === "esp32")
+    if (
+      track === "c" ||
+      track === "arduino" ||
+      track === "esp32" ||
+      track === "pico"
+    )
       q.set("track", track);
   } else if (page === "Bookmarks") q.set("page", "bookmarks");
   else if (page === "Arduino") {
@@ -206,8 +238,8 @@ function buildUrl(page, lessonId, tab, track = null) {
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lab", String(lessonId));
     if (tab && tab !== "lesson") q.set("tab", tab);
-  } else if (page === "ESP32") {
-    q.set("page", "esp32");
+  } else if (page === "ESP32" || page === "Pico") {
+    q.set("page", page.toLowerCase());
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lab", String(lessonId));
     if (tab && tab !== "lesson") q.set("tab", tab);
@@ -371,15 +403,13 @@ function Auth({ config, login, guest, dark, toggle }) {
           from <em>scratch.</em>
         </h1>
         <p className="vistaLead">
-          Start with C17 ({core.length} lessons) and build real Arduino Uno R3
-          (31 labs) &amp; ESP32 Wi-Fi IoT projects (20 labs) with an in-browser
-          Clang compiler, hardware simulators, simple notes, and Nivo AI.
+          Learn C17, then build projects on Arduino Uno, ESP32 and Raspberry Pi Pico. Run the examples in your browser and ask Nivo for help.
         </p>
         <div className="vistaPills" aria-label="Course highlights">
           <span>C17 Foundations</span>
           <span>Arduino Uno R3</span>
           <span>ESP32 Wi-Fi IoT</span>
-          <span>Nivo AI</span>
+          <span>Raspberry Pi Pico</span>
         </div>
         <div className="vistaActions">
           <button
@@ -405,6 +435,8 @@ function Auth({ config, login, guest, dark, toggle }) {
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <span>·</span>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
+          <span>·</span>
+          <a href="/syllabus/pico">Pico Syllabus</a>
           <span>·</span>
           <a href="/contact">Contact me</a>
         </div>
@@ -872,11 +904,12 @@ function App() {
   const [celebrateC, setCelebrateC] = state(false);
   const [activeTrack, setActiveTrack] = state(() => {
     if (initialRoute.page === "Arduino") return "arduino";
+    if (initialRoute.page === "Pico") return "pico";
     if (initialRoute.page === "ESP32") return "esp32";
     if (initialRoute.page === "Compiler" && initialRoute.track)
       return initialRoute.track;
     const stored = storageGet("activeTrack");
-    return stored === "arduino" || stored === "esp32" ? stored : "c";
+    return ["arduino", "esp32", "pico"].includes(stored) ? stored : "c";
   });
   const [ardLessonId, setArdLessonId] = state(() =>
     initialRoute.page === "Arduino" && initialRoute.lessonId !== null
@@ -894,6 +927,32 @@ function App() {
   const [espTab, setEspTab] = state(() =>
     initialRoute.page === "ESP32" ? initialRoute.tab : "lesson",
   );
+  const [picoProgress, setPicoProgress] = state(readPico);
+  const [picoId, setPicoId] = state(() =>
+    initialRoute.page === "Pico"
+      ? (initialRoute.labId ?? picoProgress.current)
+      : picoProgress.current,
+  );
+  const picoSaved = picoProgress.saved;
+  const [picoTab, setPicoTab] = state(() =>
+    initialRoute.page === "Pico" ? initialRoute.tab : "lesson",
+  );
+  function openPico(n = picoId, nextTab = "lesson") {
+    setPicoTab(nextTab);
+    setDemo(null);
+    setActiveTrack("pico");
+    setPicoId(n);
+    V("Pico");
+    syncUrl("Pico", n, nextTab);
+    window.scrollTo(0, 0);
+  }
+  function picoSimulator() {
+    setDemo(null);
+    setActiveTrack("pico");
+    V("Compiler");
+    syncUrl("Compiler", picoId, "lesson", false, "pico");
+    window.scrollTo(0, 0);
+  }
   const [ardSaved, setArdSaved] = state(readArdSaved);
   const [ardMeta, setArdMeta] = state(null);
   const [espSaved, setEspSaved] = state(readEspSaved);
@@ -1054,7 +1113,7 @@ function App() {
     V(target);
     setDemo(null);
     S(false);
-    if (u)
+    if (u && target !== "Pico")
       syncUrl(
         target,
         target === "Arduino"
@@ -1066,7 +1125,7 @@ function App() {
         true,
         target === "Compiler" ? (route.track ?? activeTrack) : null,
       );
-    else history.replaceState(null, "", location.pathname);
+    else if (!u) history.replaceState(null, "", location.pathname);
     T("");
     F((old) => ({ ...old, user: u }));
     latest.current = data;
@@ -1092,7 +1151,7 @@ function App() {
     const route = parseUrlRoute();
     const nextPage = route.hasDeepLink ? route.page : "Library";
     V(nextPage);
-    syncUrl(nextPage, latest.current.current, latest.current.tab, true);
+    if(!route.hasDeepLink) syncUrl(nextPage, latest.current.current, latest.current.tab, true);
   }
   effect(() => {
     api("me")
@@ -1119,7 +1178,11 @@ function App() {
     const pop = () => {
       const route = parseUrlRoute();
       navigated.current = true;
-      if (route.page === "Arduino") {
+      if (route.page === "Pico") {
+        setActiveTrack("pico");
+        setPicoId(route.labId ?? readPico().current);
+        setPicoTab(route.tab);
+      } else if (route.page === "Arduino") {
         setActiveTrack("arduino");
         if (route.lessonId !== null) setArdLessonId(route.lessonId);
         setArdTab(route.tab);
@@ -1194,10 +1257,11 @@ function App() {
     ["Course", BookOpen, "C Course"],
     ["Arduino", Cpu, "Arduino"],
     ["ESP32", Cpu, "ESP32"],
+    ["Pico", Cpu, "Pico"],
     [
       "Compiler",
       Terminal,
-      activeTrack === "arduino" || activeTrack === "esp32"
+      activeTrack !== "c"
         ? "Simulator"
         : "Compiler",
     ],
@@ -1220,6 +1284,7 @@ function App() {
                   aria-current={page === name ? "page" : undefined}
                   onClick={() => {
                     setDemo(null);
+                    if(name==="Pico")return openPico();
                     if (name === "Course") setActiveTrack("c");
                     else if (name === "Arduino") setActiveTrack("arduino");
                     else if (name === "ESP32") setActiveTrack("esp32");
@@ -1293,7 +1358,7 @@ function App() {
             {[
               ["all", "All"],
               ["software", "C Programming"],
-              ["hardware", "Arduino & IoT"],
+              ["hardware", "Hardware labs"],
               ["notes", "Notes & Labs"],
               ["contact", "Contact me"],
             ].map(([key, text]) => (
@@ -1519,6 +1584,46 @@ function App() {
                 </div>
               </button>
             )}
+            {(hubCategory === "all" || hubCategory === "hardware") && (
+              <button
+                type="button"
+                className="featuredCard pico"
+                onPointerMove={(e) => {
+                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+                    return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - r.left) / r.width;
+                  const py = (e.clientY - r.top) / r.height;
+                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
+                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
+                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = "";
+                }}
+                onClick={() => openPico()}
+              >
+                <div className="featuredCardMedia">
+                  <img src="/course-pico.webp" alt="Green Raspberry Pi Pico with an RP2040 microcontroller" loading="lazy" />
+                  <span className="featuredCardBadge">RP2040 · Pico simulator</span>
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <div className="featuredCardBody">
+                  <h2>Raspberry Pi Pico</h2>
+                  <p>Start with a blinking LED, read sensors and build a smart desk monitor in {picoModules.length} modules.</p>
+                  <div className="featuredProgress">
+                    <div className="featuredProgressRow">
+                      <span>{picoProgress.done.length} of {picoLessons.length} labs complete</span>
+                      <span>{Math.round(100*picoProgress.done.length/picoLessons.length)}%</span>
+                    </div>
+                    <div className="featuredProgressBar">
+                      <div style={{ width: (100*picoProgress.done.length/picoLessons.length)+"%" }} />
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+
             </div>
           )}
 
@@ -1595,6 +1700,15 @@ function App() {
                       <h3>ESP32 DevKit V1 Notes</h3>
                       <p>3.3V GPIOs, LEDC PWM, touch, deep sleep &amp; Wi-Fi.</p>
                       <small>10 modules · Open Notes</small>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="hubQuickCard pico" onClick={()=>openPico(picoId,"notes")}>
+                    <span className="hubQuickIcon"><Cpu aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Raspberry Pi Pico Notes</h3>
+                      <p>GPIO, ADC, PWM, timing and wiring guides.</p>
+                      <small>{picoModules.length} modules · Open Notes</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1675,6 +1789,15 @@ function App() {
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
+                  <button type="button" className="hubQuickCard pico" onClick={picoSimulator}>
+                    <span className="hubQuickIcon"><Cpu aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Raspberry Pi Pico Simulator</h3>
+                      <p>Wire parts, edit a sketch and watch the pins change.</p>
+                      <small>RP2040 · Open Simulator</small>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
                 </div>
               </section>
             </div>
@@ -1686,7 +1809,8 @@ function App() {
               type="button"
               className="featuredPrimaryBtn"
               onClick={() => {
-                if (activeTrack === "esp32") {
+                if(activeTrack==="pico") return openPico();
+                  if (activeTrack === "esp32") {
                   setDemo(null);
                   V("ESP32");
                   syncUrl("ESP32", espLessonId ?? 0, "lesson");
@@ -1701,7 +1825,7 @@ function App() {
                 }
               }}
             >
-              {count || id || reviewing
+              {activeTrack==="pico" ? "Continue Raspberry Pi Pico" : count || id || reviewing
                 ? "Continue where you left off"
                 : "Start your first course"}
               <ArrowRight aria-hidden="true" />
@@ -1709,6 +1833,11 @@ function App() {
           </div>
           )}
         </main>
+      ) : page==="Pico" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading Raspberry Pi Pico…</main>}>
+          <PicoCourse initialLessonId={picoId} initialTab={picoTab} onTabChange={nextTab=>{setPicoTab(nextTab);syncUrl("Pico",picoId,nextTab,true)}} userName={user?.name||""} userKey={user?.email?.toLowerCase()||"guest"}
+            onLessonChange={openPico} onProgress={setPicoProgress} onExploreCourses={()=>showLibrary(false)} />
+        </Suspense>
       ) : page === "ESP32" ? (
         <Suspense
           fallback={
@@ -2280,7 +2409,7 @@ function App() {
         <article className="standalone" key={page}>
           <h1>
             {page === "Compiler"
-              ? activeTrack === "esp32"
+              ? activeTrack==="pico" ? "Raspberry Pi Pico Simulator" : activeTrack === "esp32"
                 ? "ESP32 DevKit V1 Simulator"
                 : activeTrack === "arduino"
                   ? "Arduino Uno R3 Simulator"
@@ -2329,8 +2458,11 @@ function App() {
                   <Cpu aria-hidden="true" />
                   ESP32 DevKit V1
                 </button>
+                <button type="button" aria-pressed={activeTrack==="pico"} onClick={picoSimulator}>
+                  <Cpu aria-hidden="true"/> Raspberry Pi Pico
+                </button>
               </div>
-              {activeTrack === "esp32" ? (
+              {activeTrack==="pico" ? <Suspense fallback={<p role="status">Loading Pico simulator…</p>}><ArduinoLab key="pico-pg" board="pico"/></Suspense> : activeTrack === "esp32" ? (
                 <Suspense
                   fallback={<p role="status">Loading ESP32 DevKit V1 simulator…</p>}
                 >
@@ -2358,11 +2490,11 @@ function App() {
                 </>
               )}
             </>
-          ) : saved.length || ardSaved.length || espSaved.length ? (
+          ) : saved.length || ardSaved.length || espSaved.length || picoSaved.length ? (
             <>
               {saved.length > 0 && (
                 <section aria-labelledby="bm-c">
-                  {(ardSaved.length > 0 || espSaved.length > 0) && (
+                  {(ardSaved.length > 0 || espSaved.length > 0 || picoSaved.length>0) && (
                     <h2 id="bm-c">C Programming</h2>
                   )}
                   {saved.map((n) => (
@@ -2414,6 +2546,17 @@ function App() {
                   ))}
                 </section>
               )}
+              {picoSaved.length>0 && <section aria-labelledby="bm-pico">
+                <h2 id="bm-pico">Raspberry Pi Pico</h2>
+                {picoSaved.map(n=><div key={n} className="saved">
+                  <button onClick={()=>openPico(n)}>Pico {pad(n)} · {picoLessons[n].title}</button>
+                  <button aria-label="Remove Pico bookmark" onClick={()=>{
+                    const next={...picoProgress,saved:picoSaved.filter(x=>x!==n)};
+                    setPicoProgress(next);
+                    storageSet("codnivo_pico_progress",JSON.stringify(next));
+                  }}><X/></button>
+                </div>)}
+              </section>}
               {espSaved.length > 0 && (
                 <section aria-labelledby="bm-esp">
                   <h2 id="bm-esp">ESP32 &amp; IoT</h2>
@@ -2449,6 +2592,7 @@ function App() {
               <button
                 className="orange"
                 onClick={() => {
+                  if(activeTrack==="pico") return openPico();
                   if (activeTrack === "esp32") {
                     V("ESP32");
                     syncUrl("ESP32", espLessonId ?? 0, "lesson");
@@ -2470,6 +2614,7 @@ function App() {
           <a href="/syllabus/c">C Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
+          <a href="/syllabus/pico">Pico Syllabus</a>
           <a href="/learn/">All lessons</a>
           <button type="button" onClick={() => M("contact")}>
             <Mail aria-hidden="true" />

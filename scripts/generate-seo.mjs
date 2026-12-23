@@ -1,3 +1,4 @@
+import { picoLessons, picoModules, picoStages } from "../pico-course.js";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { core, modules, stages } from "../catalog.js";
@@ -71,6 +72,18 @@ const ePages = esp32Lessons.map((item) => {
   };
 });
 for (const entry of ePages) entry.urlPath = `/learn/esp32/${entry.slug}`;
+
+const picoUsed = new Set();
+const picoPages = picoLessons.map((item) => {
+  const mod = picoModules.find((m) => m.ids.includes(item.id));
+  return {
+    item,
+    mod,
+    slug: slugify(item.title, picoUsed),
+    urlPath: "",
+  };
+});
+for (const entry of picoPages) entry.urlPath = `/learn/pico/${entry.slug}`;
 
 const pageStyle = `
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
@@ -222,11 +235,13 @@ function renderLessonPage({
 const publicDir = path.join(process.cwd(), "public");
 const learnDir = path.join(publicDir, "learn");
 const learnArdDir = path.join(learnDir, "arduino");
+const learnPicoDir = path.join(learnDir, "pico");
 const learnEspDir = path.join(learnDir, "esp32");
 const syllabusDir = path.join(publicDir, "syllabus");
 rmSync(learnDir, { recursive: true, force: true });
 rmSync(syllabusDir, { recursive: true, force: true });
 mkdirSync(learnArdDir, { recursive: true });
+mkdirSync(learnPicoDir, { recursive: true });
 mkdirSync(learnEspDir, { recursive: true });
 mkdirSync(syllabusDir, { recursive: true });
 
@@ -286,6 +301,25 @@ ePages.forEach((entry, i) => {
   writeFileSync(path.join(learnEspDir, `${entry.slug}.html`), html);
 });
 
+// Generate Pico lab pages (each linking to its own unique ?page=pico&lab=<id>)
+picoPages.forEach((entry, i) => {
+  const html = renderLessonPage({
+    title: entry.item.title,
+    badge: `Raspberry Pi Pico · ${entry.mod?.name ?? "Lab"}`,
+    isArduino: true,
+    summary: entry.item.plain || entry.item.detail || "",
+    keywords: entry.item.keywords,
+    code: entry.item.code,
+    runUrl: `/?page=pico&lab=${entry.item.id}`,
+    runLabel: "Open in Pico simulator",
+    reference: entry.item.reference,
+    canonicalPath: entry.urlPath,
+    prev: picoPages[i - 1],
+    next: picoPages[i + 1],
+  });
+  writeFileSync(path.join(learnPicoDir, `${entry.slug}.html`), html);
+});
+
 // Generate /learn/ index page
 const learnIndex = `<!doctype html>
 <html lang="en">
@@ -303,7 +337,7 @@ const learnIndex = `<!doctype html>
       ${headerHtml("/?lesson=0", "Try a lesson")}
       <span class="badge">Embedded Systems from Scratch</span>
       <h1>All Codnivo Lessons</h1>
-      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, or <a href="/syllabus/esp32">ESP32 DevKit V1</a>.</p>
+      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, <a href="/syllabus/esp32">ESP32 DevKit V1</a>, or <a href="/syllabus/pico">Raspberry Pi Pico</a>.</p>
       <section class="mod">
         <h2>C17 &amp; Beyond C (${cPages.length} lessons)</h2>
         <ul class="grid">
@@ -322,6 +356,12 @@ const learnIndex = `<!doctype html>
           ${ePages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=esp32&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
         </ul>
       </section>
+      <section class="mod">
+        <h2>Raspberry Pi Pico Labs (${picoPages.length} labs)</h2>
+        <ul class="grid">
+          ${picoPages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=pico&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
+        </ul>
+      </section>
       ${footerHtml}
     </main>
   </body>
@@ -331,6 +371,7 @@ writeFileSync(path.join(learnDir, "index.html"), learnIndex);
 
 const cPageById = new Map(cPages.map((p) => [p.item.id, p]));
 const aPageById = new Map(aPages.map((p) => [p.item.id, p]));
+const picoPageById = new Map(picoPages.map((p) => [p.item.id, p]));
 const ePageById = new Map(ePages.map((p) => [p.item.id, p]));
 
 const stageSections = stages
@@ -426,15 +467,45 @@ const esp32Sections = esp32Stages
   })
   .join("\n");
 
+const picoSections = picoStages
+  .map(([stageName, summary], stageIdx) => {
+    const stageMods = picoModules
+      .filter((m) => m.stage === stageIdx)
+      .map((m) => {
+        const items = m.items
+          .map((item) => {
+            const p = picoPageById.get(item.id);
+            return `<li><a href="/?page=pico&amp;lab=${item.id}">${esc(item.title)}</a> · <a href="${p.urlPath}" style="font-size:12.5px;opacity:.8">Notes</a></li>`;
+          })
+          .join("\n            ");
+        return `
+        <section class="mod">
+          <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
+          <p>${esc(m.goal)}</p>
+          <ul class="grid">
+            ${items}
+          </ul>
+        </section>`;
+      })
+      .join("\n");
+    return `
+      <section>
+        <h2>Pico Stage ${stageIdx + 1}: ${esc(stageName)}</h2>
+        <p>${esc(summary)}</p>
+        ${stageMods}
+      </section>`;
+  })
+  .join("\n");
+
 const syllabusHub = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Embedded Systems Syllabus — C, Arduino &amp; ESP32 | Codnivo</title>
+    <title>Embedded Systems Syllabus — C, Arduino, ESP32 &amp; Pico | Codnivo</title>
     <meta
       name="description"
-      content="Choose your syllabus separately: C17 (${modules.length} modules, ${core.length} lessons), Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs), or ESP32 DevKit V1 (${esp32Modules.length} modules, ${esp32Lessons.length} labs)."
+      content="Choose your syllabus separately: C17 (${modules.length} modules, ${core.length} lessons), Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs), Raspberry Pi Pico (${picoLessons.length} labs), or ESP32 DevKit V1 (${esp32Modules.length} modules, ${esp32Lessons.length} labs)."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${site}/syllabus" />
@@ -446,7 +517,7 @@ const syllabusHub = `<!doctype html>
       ${headerHtml("/?page=library", "Open Dashboard")}
       <span class="badge">Learn Embedded Systems from Scratch</span>
       <h1>Choose a Syllabus</h1>
-      <p>C Programming, Arduino Uno R3, and ESP32 DevKit V1 are listed separately so you can follow each embedded systems track cleanly step by step.</p>
+      <p>Choose C programming, Arduino Uno R3, ESP32 or Raspberry Pi Pico. Each course has its own lessons and labs.</p>
       <div class="chooser">
         <a class="trackCard" href="/syllabus/c">
           <span class="badge">Track 1 · Software Foundations</span>
@@ -465,6 +536,12 @@ const syllabusHub = `<!doctype html>
           <h2>ESP32 DevKit V1 Syllabus</h2>
           <p>${esp32Lessons.length} hands-on labs across ${esp32Modules.length} modules — 12-bit ADC, LEDC PWM, touch, deep sleep, Wi-Fi STA/AP &amp; IoT Hub.</p>
           <span class="go">View ESP32 Syllabus (${esp32Modules.length} modules) →</span>
+        </a>
+        <a class="trackCard ard" href="/syllabus/pico">
+          <span class="badge ard">Track 4 · RP2040 Arduino C++</span>
+          <h2>Raspberry Pi Pico Syllabus</h2>
+          <p>${picoLessons.length} labs in ${picoModules.length} modules. Start with GPIO, read sensors and build a desk monitor.</p>
+          <span class="go">View Pico syllabus →</span>
         </a>
       </div>
       ${footerHtml}
@@ -497,6 +574,7 @@ const syllabusC = `<!doctype html>
         <a class="active" href="/syllabus/c">C Programming (${modules.length})</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/syllabus/pico">Pico (${picoModules.length})</a>
         <a href="/contact">Contact me</a>
       </nav>
       <span class="badge">Embedded Systems · Track 1</span>
@@ -536,6 +614,7 @@ const syllabusArduino = `<!doctype html>
         <a href="/syllabus/c">C Programming (${modules.length})</a>
         <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/syllabus/pico">Pico (${picoModules.length})</a>
         <a href="/contact">Contact me</a>
       </nav>
       <span class="badge ard">Embedded Systems · Track 2</span>
@@ -574,6 +653,7 @@ const syllabusEsp32 = `<!doctype html>
         <a href="/syllabus/c">C Programming (${modules.length})</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a class="active esp" href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/syllabus/pico">Pico (${picoModules.length})</a>
         <a href="/contact">Contact me</a>
       </nav>
       <span class="badge esp">Embedded Systems · Track 3</span>
@@ -588,18 +668,58 @@ const syllabusEsp32 = `<!doctype html>
 </html>
 `;
 
+const syllabusPico = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raspberry Pi Pico Syllabus — Codnivo Embedded Systems</title>
+    <meta
+      name="description"
+      content="Complete Raspberry Pi Pico RP2040 syllabus (${picoModules.length} modules, ${picoLessons.length} interactive labs) with live browser simulator."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/pico" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+  </head>
+  <body>
+    <main>
+      ${headerHtml("/?page=pico&lab=0", "Open Pico Lab")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a class="active ard" href="/syllabus/pico">Pico (${picoModules.length})</a>
+        <a href="/contact">Contact me</a>
+      </nav>
+      <span class="badge ard">Embedded Systems · Track 4</span>
+      <h1>Raspberry Pi Pico Syllabus</h1>
+      <p>
+        ${picoLessons.length} interactive labs across ${picoModules.length} modules and ${picoStages.length} stages, using Arduino C++ on the original RP2040 Pico. Follow the pin map, try each sketch and build a desk monitor with a temperature alarm.
+      </p>
+      ${picoSections}
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+
 const sitemapEntries = [
   { loc: `${site}/`, priority: "1.0" },
   { loc: `${site}/syllabus`, priority: "0.9" },
   { loc: `${site}/syllabus/c`, priority: "0.9" },
   { loc: `${site}/syllabus/arduino`, priority: "0.9" },
   { loc: `${site}/syllabus/esp32`, priority: "0.9" },
+  { loc: `${site}/syllabus/pico`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...ePages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
+  ...picoPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -616,7 +736,8 @@ writeFileSync(path.join(publicDir, "sitemap.xml"), sitemap);
 writeFileSync(path.join(publicDir, "syllabus.html"), syllabusHub);
 writeFileSync(path.join(syllabusDir, "c.html"), syllabusC);
 writeFileSync(path.join(syllabusDir, "arduino.html"), syllabusArduino);
+writeFileSync(path.join(syllabusDir, "pico.html"), syllabusPico.replace(/[ \t]+$/gm, ""));
 writeFileSync(path.join(syllabusDir, "esp32.html"), syllabusEsp32);
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino + /syllabus/esp32, and ${cPages.length + aPages.length + ePages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino + /syllabus/esp32 + /syllabus/pico, and ${cPages.length + aPages.length + ePages.length + picoPages.length} /learn/* pages.`,
 );

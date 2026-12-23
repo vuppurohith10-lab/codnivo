@@ -228,7 +228,7 @@ try {
     name: /Start your first course|Continue where you left off/,
   });
   await start.waitFor();
-  assert.equal(await page.locator(".featuredCard:visible").count(), 5);
+  assert.equal(await page.locator(".featuredCard:visible").count(), 4);
   assert.equal(await page.evaluate(() => localStorage.getItem("guest")), null);
   assert.equal(await page.locator(".hero").count(), 0);
   await page.screenshot({

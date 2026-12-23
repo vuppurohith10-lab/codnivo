@@ -517,9 +517,9 @@ const BREAK_SIG = { sig: "break" };
 const CONT_SIG = { sig: "continue" };
 
 const EEPROM_STORAGE_KEY = "codnivo_arduino_eeprom";
-function loadEEPROM() {
+function loadEEPROM(key) {
   try {
-    const raw = globalThis.localStorage?.getItem(EEPROM_STORAGE_KEY);
+    const raw = globalThis.localStorage?.getItem(key);
     if (raw) {
       const arr = JSON.parse(raw);
       if (Array.isArray(arr) && arr.length === 1024) return arr;
@@ -527,9 +527,9 @@ function loadEEPROM() {
   } catch {}
   return new Array(1024).fill(0);
 }
-function saveEEPROM(mem) {
+function saveEEPROM(key, mem) {
   try {
-    globalThis.localStorage?.setItem(EEPROM_STORAGE_KEY, JSON.stringify(mem));
+    globalThis.localStorage?.setItem(key, JSON.stringify(mem));
   } catch {}
 }
 
@@ -542,17 +542,30 @@ export function createArduinoRuntime({
   board = "uno",
 }) {
   const isEsp32 = board === "esp32";
-  const maxAdc = isEsp32 ? 4095 : 1023;
+  const isPico = board === "pico";
+  const maxAdc = isEsp32 || isPico ? 4095 : 1023;
   const pins = {};
-  const maxPin = isEsp32 ? 39 : 13;
+  const maxPin = isEsp32 ? 39 : isPico ? 28 : 13;
   for (let i = 0; i <= maxPin; i++) {
     pins[i] = { mode: "INPUT", digital: 0, pwm: 0, isPwm: false };
   }
   const analog = isEsp32
     ? { 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
-    : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
-  const touch = { 4: 68, 12: 72, 13: 70, 14: 74, 15: 69, 27: 71, 32: 75, 33: 73 };
-  let adcMax = maxAdc;
+    : isPico
+      ? { 26: 2048, 27: 1500, 28: 1024, A0: 2048, A1: 1500, A2: 1024 }
+      : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
+  const touch = {
+    4: 68,
+    12: 72,
+    13: 70,
+    14: 74,
+    15: 69,
+    27: 71,
+    32: 75,
+    33: 73,
+  };
+  let adcMax = isPico ? 1023 : maxAdc;
+  let pwmRange = 255;
   let wifiConnected = false;
   let wifiSsid = "";
   let wifiMode = "OFF";
@@ -565,7 +578,8 @@ export function createArduinoRuntime({
   const sensors = { distance: 80, temp: 26, humidity: 55 };
   const interrupts = {};
   const serialRx = [];
-  const eeprom = loadEEPROM();
+  const memoryKey = isPico ? "codnivo_pico_eeprom" : EEPROM_STORAGE_KEY;
+  const eeprom = loadEEPROM(memoryKey);
   let running = false;
   let runId = 0;
   let lastWallTime = Date.now();
@@ -578,7 +592,7 @@ export function createArduinoRuntime({
 
   for (const p of initialParts) {
     if (p.type === "pot" && p.pin in analog)
-      analog[p.pin] = Number(p.value ?? (isEsp32 ? 2048 : 512));
+      analog[p.pin] = Number(p.value ?? (isEsp32 || isPico ? 2048 : 512));
     if (p.type === "touch" && p.pin in touch)
       touch[p.pin] = Number(p.value ?? 68);
     if (p.type === "ultrasonic") sensors.distance = Number(p.distance ?? 80);
@@ -653,13 +667,16 @@ export function createArduinoRuntime({
     });
   }
   const normPin = (p) => {
-    if (typeof p === "string" && /^A[0-5]$/.test(p)) return p;
+    if (typeof p === "string" && /^A[0-5]$/.test(p) && !isPico) return p;
     if (typeof p === "string" && /^T[0-9]$/.test(p)) {
       const tMap = { T0: 4, T1: 0, T2: 2, T3: 15, T4: 13, T5: 12, T6: 14, T7: 27, T8: 33, T9: 32 };
       return tMap[p] ?? 4;
     }
     const n = Number(p);
-    if (!isEsp32 && n >= 14 && n <= 19) return "A" + (n - 14);
+    if (!isEsp32 && !isPico && n >= 14 && n <= 19) return "A" + (n - 14);
+    if (isPico && (p === "A0" || p === "A1" || p === "A2")) {
+      return 26 + Number(p[1]);
+    }
     return n;
   };
   let serialLine = "";
@@ -690,13 +707,14 @@ export function createArduinoRuntime({
     INPUT: "INPUT",
     OUTPUT: "OUTPUT",
     INPUT_PULLUP: "INPUT_PULLUP",
-    LED_BUILTIN: isEsp32 ? 2 : 13,
-    A0: isEsp32 ? 34 : "A0",
-    A1: "A1",
-    A2: "A2",
+    LED_BUILTIN: isEsp32 ? 2 : isPico ? 25 : 13,
+    A0: isEsp32 ? 34 : isPico ? 26 : "A0",
+    A1: isPico ? 27 : "A1",
+    A2: isPico ? 28 : "A2",
     A3: "A3",
     A4: "A4",
     A5: "A5",
+    BOOTSEL: 0,
     T0: 4,
     T2: 2,
     T3: 15,
@@ -745,9 +763,15 @@ export function createArduinoRuntime({
       const k = normPin(p);
       return k in pins ? (pins[k].digital ? 1 : 0) : 0;
     },
+    analogWriteRange(r) {
+      pwmRange = Math.max(1, Number(r) || 255);
+    },
     analogWrite(p, v) {
       const k = normPin(p);
-      const val = Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+      const val = Math.max(
+        0,
+        Math.min(255, Math.round(((Number(v) || 0) / pwmRange) * 255)),
+      );
       if (k in pins) {
         pins[k].pwm = val;
         pins[k].digital = val > 0 ? 1 : 0;
@@ -755,10 +779,32 @@ export function createArduinoRuntime({
       }
       emit();
     },
+    analogReadTemp() {
+      return Number((sensors.temp + 1.5).toFixed(2));
+    },
+    Wire: {
+      setSDA() {},
+      setSCL() {},
+      begin() {},
+    },
+    rp2040: {
+      f_cpu: () => 133000000,
+      getFreeHeap: () => 238592,
+
+      reboot() {
+        serialWrite("[RP2040] Reboot requested.", true);
+      },
+    },
     analogRead(p) {
       const k = normPin(p);
       if (k in analog) {
-        return Math.max(0, Math.min(adcMax, Math.round(analog[k])));
+        return Math.max(
+          0,
+          Math.min(
+            adcMax,
+            Math.round(isPico ? (analog[k] * adcMax) / maxAdc : analog[k]),
+          ),
+        );
       }
       return 0;
     },
@@ -816,8 +862,9 @@ export function createArduinoRuntime({
       throw new Error("__STOP__");
     },
     ESP: {
-      getChipModel: () => (isEsp32 ? "ESP32-D0WDQ6" : "ATmega328P"),
-      getCpuFreqMHz: () => (isEsp32 ? 240 : 16),
+      getChipModel: () =>
+        isEsp32 ? "ESP32-D0WDQ6" : isPico ? "RP2040" : "ATmega328P",
+      getCpuFreqMHz: () => (isEsp32 ? 240 : isPico ? 133 : 16),
       getFreeHeap: () => 284160,
       getFlashChipSize: () => 4194304,
       restart() {
@@ -919,20 +966,20 @@ export function createArduinoRuntime({
         return 1;
       },
       commit() {
-        saveEEPROM(eeprom);
+        saveEEPROM(memoryKey, eeprom);
         return 1;
       },
       read: (addr) => eeprom[addr & 1023] ?? 0,
       write: (addr, val) => {
         eeprom[addr & 1023] = (Number(val) || 0) & 255;
-        saveEEPROM(eeprom);
+        if (!isPico) saveEEPROM(memoryKey, eeprom);
       },
       update: (addr, val) => {
         const idx = addr & 1023;
         const v = (Number(val) || 0) & 255;
         if (eeprom[idx] !== v) {
           eeprom[idx] = v;
-          saveEEPROM(eeprom);
+          if (!isPico) saveEEPROM(memoryKey, eeprom);
         }
       },
     },
@@ -980,8 +1027,8 @@ export function createArduinoRuntime({
               r: Math.max(0, Math.min(numRows - 1, Math.round(r) || 0)),
             };
           },
-          print: (val) => {
-            const text = formatValue(val);
+          print: (val, digits) => {
+            const text = formatValue(val, digits);
             for (const ch of text) {
               if (lcd.cursor.c >= cols) break;
               lcd.rows[lcd.cursor.r][lcd.cursor.c++] = ch;
@@ -1356,7 +1403,10 @@ export function createArduinoRuntime({
     setAnalog(pin, value) {
       const k = normPin(pin);
       if (k in analog) {
-        analog[k] = Math.max(0, Math.min(adcMax, Math.round(Number(value) || 0)));
+        analog[k] = Math.max(
+          0,
+          Math.min(isPico ? maxAdc : adcMax, Math.round(Number(value) || 0)),
+        );
         emit(true);
       }
     },

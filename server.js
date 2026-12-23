@@ -141,7 +141,7 @@ app.use(
     maxAge: "7d",
   }),
 );
-app.use(express.static("dist"));
+app.use(express.static("dist", { extensions: ["html"] }));
 app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (

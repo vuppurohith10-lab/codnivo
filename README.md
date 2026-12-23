@@ -10,6 +10,14 @@ Visit http://127.0.0.1:3000. Rebuild after frontend changes. The server reads .e
 
 Visitors can study without an account. Guest progress, bookmarks and source edits use this browser's storage. New accounts inherit guest progress. Signed-in progress and bookmarks sync to SQLite. Editor drafts are browser-local and shared across users of the same browser profile. Avoid personal data in examples. The unified course has 139 core lessons, 10 setup guides and 29 alternate examples. Optional local setup uses five shared VS Code guides, then three Windows guides or one macOS or Linux guide. The platform selector is stored on the device. Setup completion is tracked separately and does not affect the core percentage. Edit catalog.js to adjust the order and choose which example leads a topic. Edit notes.js for the simple explanations and keyword definitions, keyed by video timestamp in seconds. Keep the source IDs stable when editing course.js and advanced.js.
 
+## Raspberry Pi Pico
+
+Open `/?page=pico&lab=0` for the first of 20 labs or `/syllabus/pico` for the 10-module outline. The course uses Arduino C++ for the original RP2040 Pico and Pico H. The built-in LED uses GP25 on these boards. See the [official pinout](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html) and [Arduino-Pico setup](https://arduino-pico.readthedocs.io/en/latest/install.html).
+
+The browser interprets a subset of Arduino sketches. Sensor readings, timing and board details are simulated, and the buzzer is visual only. Use the Arduino IDE to compile and upload to a physical board. Read each lab's wiring notes before connecting anything. Pico bookmarks, quiz answers, lab progress and edits stay in this browser profile, including when signed in.
+
+Edit `pico-course.js` and `technical-notes.js` together, keeping lab IDs stable. Use `npm run test:pico` for curriculum and simulator checks. Run `npm run build` followed by `npm run test:pico-browser` to verify navigation, quiz persistence and mobile layout in Chrome.
+
 ## Authentication
 
 Copy .env.example to .env and restart after editing. Keep secrets out of source control. Email registration and passwords work locally without a provider. Registration does not confirm email ownership. Google accounts and password accounts are separate. If an email is already registered, use its original login method.

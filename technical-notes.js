@@ -1070,3 +1070,224 @@ if (temp >= limit) setRgb(255, 40, 40);`,
     ],
   },
 ];
+
+const PICO_DOC = (label, path = "") => [
+  "arduino-pico Docs · " + label,
+  "https://arduino-pico.readthedocs.io/en/latest/" + path,
+];
+const RPI_DOC = (label, path = "microcontrollers/pico-series.html") => [
+  "Raspberry Pi Docs · " + label,
+  "https://www.raspberrypi.com/documentation/" + path,
+];
+
+export const picoModuleNotes = [
+  // 0: Pico essentials
+  {
+    summary:
+      "Raspberry Pi Pico runs the dual-core ARM Cortex-M0+ RP2040 chip (133 MHz) with 264 KB SRAM, 2 MB Flash, and 26 3.3V GPIO pins.",
+    points: [
+      "Use 3.3 V signals on the exposed GPIO pins GP0–GP22 and GP26–GP28.",
+      "The standard non-W Pico wires its onboard green LED to GP25 (LED_BUILTIN).",
+      "Inspect hardware anytime using rp2040.f_cpu() for the clock in Hz and rp2040.getFreeHeap() for free heap bytes.",
+      "Hold the white BOOTSEL button while plugging in USB to upload firmware.",
+    ],
+    syntax: `Serial.begin(115200);
+Serial.println(rp2040.f_cpu());
+Serial.println(rp2040.getFreeHeap());`,
+    watchOut: [
+      "Keep 5 V off GPIO pins. Use a suitable voltage divider or level shifter.",
+      "If you miss a startup message, open Serial Monitor and restart the sketch.",
+    ],
+    sources: [RPI_DOC("Pico Series"), WOK("Pi Pico", "wokwi-pi-pico")],
+  },
+  // 1: GPIO & buttons
+  {
+    summary:
+      "All 26 user Pico GPIOs handle 3.3V digital I/O, and INPUT_PULLUP lets you wire switches straight to GND with zero external resistors.",
+    points: [
+      "Place a 220–330 Ω resistor in series with external LEDs to stay within safe pin current.",
+      "INPUT_PULLUP keeps an idle button HIGH and pulls it LOW when pressed.",
+      "Detect the HIGH → LOW falling edge so a single click triggers once.",
+      "Add a short ~30–40 ms delay to filter mechanical switch bounce.",
+    ],
+    syntax: `pinMode(16, INPUT_PULLUP);
+pinMode(15, OUTPUT);
+if (digitalRead(16) == LOW) digitalWrite(15, HIGH);`,
+    watchOut: [
+      "A bare button configured as plain INPUT floats randomly when unpressed.",
+      "Avoid shorting GP pins directly to 3.3V or GND without a load or resistor.",
+    ],
+    sources: [
+      PICO_DOC("Digital I/O", "digital.html"),
+      WOK("Pushbutton", "wokwi-pushbutton"),
+    ],
+  },
+  // 2: 12-bit ADC & temp
+  {
+    summary:
+      "Pi Pico provides three external 12-bit ADC pins (GP26/A0, GP27/A1, GP28/A2) plus a built-in internal die thermometer on ADC4.",
+    points: [
+      "After analogReadResolution(12), analogRead(26) returns 0 (0V) through 4095 (3.3V).",
+      "Convert raw reading to voltage with (raw / 4095.0) * 3.3.",
+      "Call analogReadTemp() to read the RP2040 silicon temperature in °C with zero external parts.",
+      "Ideal for dials, light dividers, thermistors, and battery monitors.",
+    ],
+    syntax: `analogReadResolution(12);
+int raw = analogRead(26);
+float chipC = analogReadTemp();`,
+    watchOut: [
+      "Do not confuse 3.3V (Pico) with 5V (Uno) when scaling voltage math.",
+      "GP26–GP28 are the only user-exposed ADC pins on the board.",
+    ],
+    sources: [
+      PICO_DOC("Analog I/O", "analog.html"),
+      RPI_DOC("RP2040 Datasheet", "microcontrollers/rp2040.html"),
+    ],
+  },
+  // 3: PWM & RGB mixing
+  {
+    summary:
+      "Unlike Arduino Uno (only 6 PWM pins), RP2040 routes 8 hardware PWM slices to every single exposed GPIO pin!",
+    points: [
+      "Set PWM resolution with analogWriteRange(255) for crisp 8-bit dimming (0–255).",
+      "Use analogWrite(pin, duty) on GP11, GP12, GP13 to mix custom RGB status colors.",
+      "PWM switches pins rapidly so LEDs appear brighter or dimmer without changing voltage.",
+      "Great for mood lighting, fan control, and status indicators.",
+    ],
+    syntax: `analogWriteRange(255);
+analogWrite(15, 180); // ~70% brightness`,
+    watchOut: [
+      "If you change analogWriteRange(1023), remember 255 is only 25% brightness.",
+      "Put a resistor on each R, G, and B leg of an RGB LED.",
+    ],
+    sources: [
+      PICO_DOC("Analog PWM", "analog.html"),
+      WOK("RGB LED", "wokwi-rgb-led"),
+    ],
+  },
+  // 4: I2C LCD & sound
+  {
+    summary:
+      "Default I2C0 (Wire) on Raspberry Pi Pico uses GP4 (SDA) and GP5 (SCL), making 16×2 LCD screens and I2C sensors easy to attach.",
+    points: [
+      "Call Wire.setSDA(4); Wire.setSCL(5); before lcd.init() for crystal-clear pin assignment.",
+      "Common LCD1602 I2C backpack address is 0x27 (or 0x3F).",
+      "Overwrite padded strings instead of lcd.clear() inside loop() to stop flicker.",
+      "tone(pin, freqHz, durationMs) plays crisp alert beeps on a passive piezo buzzer.",
+    ],
+    syntax: `Wire.setSDA(4); Wire.setSCL(5);
+lcd.init(); lcd.backlight();
+tone(18, 1000, 250);`,
+    watchOut: [
+      "Remember Pico I2C0 uses GP4/GP5 — not A4/A5 (Uno) or 21/22 (ESP32).",
+      "Use a logic-level shifter if driving a 5V I2C device from Pico on real hardware.",
+    ],
+    sources: [
+      PICO_DOC("Wire I2C", "wire.html"),
+      WOK("LCD1602 I2C", "wokwi-lcd1602"),
+    ],
+  },
+  // 5: Sensors & servo
+  {
+    summary:
+      "Read DHT22 digital climate telemetry, measure HC-SR04 echo distance, and map 12-bit dials straight to 0–180° servo motion.",
+    points: [
+      "Always check isnan(t) || isnan(h) before displaying DHT22 values.",
+      "HC-SR04 distance (cm) = pulseIn(ECHO, HIGH, 30000) * 0.0343 / 2.",
+      "Map Pico's 12-bit dial into degrees: map(analogRead(26), 0, 4095, 0, 180).",
+      "Power servos from 5V/VBUS with shared GND on physical setups.",
+    ],
+    syntax: `long us = pulseIn(ECHO, HIGH, 30000);
+int cm = us * 0.0343 / 2;
+int angle = map(analogRead(26), 0, 4095, 0, 180);`,
+    watchOut: [
+      "Use two equal 10 kΩ resistors to reduce the 5 V ECHO signal to about 2.5 V at GP6.",
+      "Keep pulseIn() timeouts set so a missing echo never hangs loop().",
+    ],
+    sources: [
+      WOK("DHT22", "wokwi-dht22"),
+      WOK("HC-SR04", "wokwi-hc-sr04"),
+      WOK("Servo", "wokwi-servo"),
+    ],
+  },
+  // 6: Timing & interrupts
+  {
+    summary:
+      "millis() lets multiple timers run smoothly without delay(), and every user Pico GPIO supports edge-triggered hardware interrupts.",
+    points: [
+      "Always store millis() values in unsigned long and compare (now - last >= interval).",
+      "Call attachInterrupt(digitalPinToInterrupt(pin), isr, FALLING) on any input GP pin.",
+      "Mark shared ISR flags or counters volatile so loop() always sees updates.",
+      "Keep ISRs fast and tiny — do Serial or LCD printing back in loop().",
+    ],
+    syntax: `volatile int clicks = 0;
+void onClick() { clicks++; }
+attachInterrupt(digitalPinToInterrupt(16), onClick, FALLING);`,
+    watchOut: [
+      "Never call delay() or heavy Serial prints inside an interrupt handler.",
+      "Forgetting volatile lets compiler optimization hide ISR updates from loop().",
+    ],
+    sources: [PICO_DOC("Interrupts", "digital.html"), RPI_DOC("Pico Series")],
+  },
+  // 7: Flash & low-level
+  {
+    summary:
+      "Emulate EEPROM in the Pico's 2 MB Flash chip using EEPROM.commit(), and unpack binary numbers straight onto LEDs using bitRead().",
+    points: [
+      "Call EEPROM.begin(size) once in setup() and EEPROM.commit() after writes.",
+      "bitRead(value, i) extracts bit i (0 or 1) for LED bargraphs and register flags.",
+      "4 LEDs represent binary values 0000 (0) through 1111 (15).",
+      "Avoid writing EEPROM continuously inside a tight loop() to protect Flash endurance.",
+    ],
+    syntax: `EEPROM.begin(256);
+EEPROM.write(0, count);
+EEPROM.commit();
+digitalWrite(10, bitRead(count, 0));`,
+    watchOut: [
+      "Skipping EEPROM.commit() discards every change when power turns off.",
+      "Double-check bit index order (bit 0 is least-significant / rightmost).",
+    ],
+    sources: [
+      PICO_DOC("EEPROM", "eeprom.html"),
+      RPI_DOC("RP2040 Datasheet", "microcontrollers/rp2040.html"),
+    ],
+  },
+  // 8: Serial & state machine
+  {
+    summary:
+      "Use USB commands to control an LED. Then use one variable to track the current step of a model crossing.",
+    points: [
+      "Check Serial.available() > 0 before calling Serial.read().",
+      "Store the current mode (GO, YELLOW or WALK) in one variable.",
+      "Trigger transitions using button edges and millis() durations.",
+      "Log state changes over Serial to make debugging effortless.",
+    ],
+    syntax: `if (Serial.available() > 0) {
+  char cmd = Serial.read();
+  if (cmd == '1') digitalWrite(25, HIGH);
+}`,
+    watchOut: [
+      "Calling Serial.read() on an empty buffer returns -1.",
+      "Ignore newline characters ('\\n') in command handlers.",
+    ],
+    sources: [PICO_DOC("USB Serial", "serial.html"), RPI_DOC("Pico Series")],
+  },
+  // 9: Capstone desk monitor
+  {
+    summary:
+      "The Pico Smart Desk Monitor unites DHT22 room climate, RP2040 internal die temperature, 12-bit dial threshold, view button, RGB LED, and I2C LCD.",
+    points: [
+      "Toggle between Room view and RP2040 die temp view using edge detection on GP16.",
+      "Scale GP26 (0–4095) into an adjustable °C alert threshold.",
+      "Keep I2C (GP4/GP5), RGB (GP11–13), DHT22 (GP2), and ADC (GP26) on separate pins.",
+      "Show live status clearly via both the 16×2 LCD and color-coded RGB LED.",
+    ],
+    syntax: `float die = analogReadTemp();
+int limit = map(analogRead(26), 0, 4095, 18, 40);`,
+    watchOut: [
+      "Always verify shared GND across LCD, DHT22, button, and RGB LED.",
+      "Overwrite padded LCD rows to avoid screen flicker.",
+    ],
+    sources: [PICO_DOC("Overview", ""), WOK("Pi Pico", "wokwi-pi-pico")],
+  },
+];

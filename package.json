@@ -12,6 +12,8 @@
     "test:pages": "node pages-test.js",
     "test:reviews": "node review-check.js",
     "test:arduino": "node arduino-test.js",
+    "test:pico": "node pico-test.js",
+    "test:pico-browser": "node pico-browser.js",
     "test:esp32": "node esp32-test.js",
     "build:seo": "node scripts/generate-seo.mjs",
     "build": "node scripts/generate-seo.mjs && vite build --configLoader native",
