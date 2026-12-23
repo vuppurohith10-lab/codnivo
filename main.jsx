@@ -374,7 +374,7 @@ function Auth({ config, login, guest, dark, toggle }) {
             ISC License
           </a>
           <span>·</span>
-          <a href="/syllabus.html">Syllabus</a>
+          <a href="/syllabus">Syllabus</a>
         </div>
       </section>
       <section className="entry">
@@ -2120,7 +2120,7 @@ function App() {
           >
             GitHub
           </a>
-          <a href="/syllabus.html">Syllabus</a>
+          <a href="/syllabus">Syllabus</a>
           <a href="/learn/">All lessons</a>
           <button type="button" onClick={() => M("security")}>
             <ShieldCheck aria-hidden="true" />

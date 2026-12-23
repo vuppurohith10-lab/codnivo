@@ -90,7 +90,7 @@ const footerHtml = `<footer>
   <span>Codnivo · Open source under <a href="${repo}/blob/main/LICENSE" rel="noopener noreferrer">ISC License</a></span>
   <span>
     <a href="${repo}" rel="noopener noreferrer">GitHub Repository</a> ·
-    <a href="/syllabus.html">Syllabus</a> ·
+    <a href="/syllabus">Syllabus</a> ·
     <a href="/learn/">All lessons</a> ·
     <a href="/security">Security</a>
   </span>
@@ -307,7 +307,7 @@ const syllabus = `<!doctype html>
       content="Complete syllabus for Codnivo's free C17 & Beyond C (${modules.length} modules, ${core.length} lessons) and Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs) courses."
     />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="${site}/syllabus.html" />
+    <link rel="canonical" href="${site}/syllabus" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
   </head>
@@ -337,7 +337,7 @@ ${stageSections}
 
 const sitemapEntries = [
   { loc: `${site}/`, priority: "1.0" },
-  { loc: `${site}/syllabus.html`, priority: "0.9" },
+  { loc: `${site}/syllabus`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
