@@ -66,7 +66,7 @@ Bind Cloudflare Workers AI as AI in the Pages production environment. Chat sends
 
 ## Enable live password recovery
 
-The production site is Cloudflare **Pages → codenivo**. Set the values on the Pages project under **Production**. The separate Worker only redirects visitors. It needs no email credentials.
+Choose the Cloudflare Pages project with the custom domain `codnivo.in` and the public address `codenivo.pages.dev`. Set the values on the Pages project under **Production**. The separate Worker only redirects visitors. It needs no email credentials.
 
 1. In [Resend Domains](https://resend.com/domains), add `mail.codnivo.in`. In the DNS zone for `codnivo.in`, add the exact verification and sending records shown by Resend. Check the final hostnames to avoid repeating the domain suffix. Keep existing mail records. Wait for Resend to show Verified.
 2. In [Resend API Keys](https://resend.com/api-keys), create a sending-only key restricted to the verified domain. Store the key directly in the Cloudflare Pages production settings as the encrypted secret `RESEND_API_KEY`.
