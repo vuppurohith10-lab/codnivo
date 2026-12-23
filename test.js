@@ -1,3 +1,5 @@
+import { lessons as published } from "./catalog.js";
+import { capstone } from "./capstone.js";
 import { questions } from "./practice.js";
 import { advanced, advancedModules } from "./advanced.js";
 import assert from "node:assert/strict";
@@ -6,7 +8,7 @@ import { lessons } from "./course.js";
 import { createCompiler } from "@live-codes/clang-wasm";
 import { execFileSync as run } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
-for (const { title, plain, keywords } of [...advanced, ...lessons]) {
+for (const { title, plain, keywords } of published) {
   assert.ok(plain?.length >= 100, title);
   const entries = Object.entries(keywords);
   assert.ok(entries.length >= 3, title);
@@ -15,10 +17,13 @@ for (const { title, plain, keywords } of [...advanced, ...lessons]) {
 }
 console.log(
   "Verified learning notes and definitions for",
-  lessons.length + advanced.length,
+  lessons.length + advanced.length + capstone.length,
   "topics",
 );
-assert.equal(questions.length, lessons.length + advanced.length);
+assert.equal(
+  questions.length,
+  lessons.length + advanced.length + capstone.length,
+);
 for (const lesson of [...lessons, ...advanced]) {
   const q = questions[lesson.id];
   assert.ok(q.question.endsWith("?"), lesson.title);
@@ -32,13 +37,13 @@ for (const lesson of [...lessons, ...advanced]) {
 console.log("Verified practice entries", questions.length);
 const cwd = mkdtempSync("/tmp/codnivo-");
 const c = await createCompiler("c", { std: "gnu17" });
-for (const { title, code, input, expected } of [...advanced, ...lessons]) {
+for (const { title, code, input, expected } of published) {
   writeFileSync(cwd + "/main.c", code);
   run("gcc", ["-std=c17", "-Wall", "-Werror", "-x", "c", "main.c", "-lm"], {
     cwd,
     timeout: 5000,
   });
-  run("./a.out", [], { input: input + "\n", cwd, timeout: 3000 });
+  run("./a.out", [], { input: input ? input + "\n" : "", cwd, timeout: 3000 });
   const r = await c.run(code, input + "\n");
   if (expected) assert.equal(r.output.trim(), expected, title);
   console.log(title, r.exitCode, r.output.trim(), r.errors.join());

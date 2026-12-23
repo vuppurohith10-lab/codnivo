@@ -14,10 +14,10 @@ try {
   assert.equal(
     new Set(modules.flatMap((m) => m.items.flatMap((item) => item.examples)))
       .size,
-    173,
+    178,
   );
-  assert.equal(core.length, 134);
-  assert.equal(sequence("Browser").length, 134);
+  assert.equal(core.length, 139);
+  assert.equal(sequence("Browser").length, 139);
   assert.equal(
     normalize({ current: 11, review: true, done: [12, 57] }).tab,
     "quiz",
@@ -50,6 +50,7 @@ try {
   await page.locator(".hero").waitFor();
   await page.screenshot({ path: "/tmp/single.png" });
   for (const [j, mod] of modules.entries()) {
+    await page.locator("#level").selectOption(String(mod.stage));
     const row = page.locator(".module").nth(j);
     if (
       (await row.locator("button").first().getAttribute("aria-expanded")) ===

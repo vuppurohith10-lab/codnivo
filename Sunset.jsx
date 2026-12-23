@@ -200,7 +200,7 @@ function landscape(seed) {
           {[0, 1, 2, 3].map((row) =>
             Array.from({ length: 11 }, (_, i) => (
               <rect
-                key={i}
+                key={`${row}-${i}`}
                 x={18 * i}
                 y={13 * row}
                 width="14"

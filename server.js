@@ -28,7 +28,7 @@ const smtp =
     host: env.SMTP_HOST,
     port: +env.SMTP_PORT || 587,
     secure: env.SMTP_PORT === "465",
-    requireTLS: true,
+    requireTLS: env.SMTP_PORT !== "465",
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
   });
 const devOTP = !prod && !smtp && env.DEV_OTP === "true";
@@ -39,6 +39,11 @@ const sql = (q) => db.prepare(q),
   token = () => randomBytes(32).toString("hex"),
   secret = token();
 const hash = (t) => createHash("sha256").update(t).digest("hex");
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a ?? ""));
+  const bb = Buffer.from(String(b ?? ""));
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
 const digest = (id, otp) =>
   createHmac("sha256", secret)
     .update(id + ":" + otp)
@@ -108,7 +113,7 @@ app.get("/api/me", (req, res) =>
 );
 app.post("/api/progress", (req, res) => {
   if (!req.user) return res.sendStatus(401);
-  const { done, saved, current, grades = {}, tab = "lesson" } = req.body;
+  const { done, saved, current, grades = {}, tab = "lesson" } = req.body || {};
   const valid = (n) => Number.isInteger(n) && !!lessons[n];
   if (
     !valid(current) ||
@@ -136,10 +141,26 @@ const limit = (max, minutes) =>
     message: { error: "Too many attempts. Please try again later." },
   });
 app.use("/api/forgot", limit(5, 15));
+app.post("/api/tutor", limit(12, 10), async (req, res) => {
+  if (env.NODE_ENV === "test" || env.OFFLINE_TUTOR === "true")
+    return res.json({ offline: true });
+  try {
+    const response = await fetch("https://codnivo.in/api/tutor", {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(21000),
+      headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
+      body: JSON.stringify(req.body),
+    });
+    res.status(response.status).json(await response.json());
+  } catch {
+    res.json({ offline: true });
+  }
+});
 app.post("/api/:action", limit(25, 10), async (req, res) => {
   const action = req.params.action;
   const fail = (error) => res.status(400).json({ error });
-  let { email, password, name, otp, credential } = req.body;
+  let { email, password, name, otp, credential } = req.body || {};
   function login(u) {
     const raw = token();
     sql("DELETE FROM sessions WHERE expires<=? OR token=?").run(
@@ -157,6 +178,8 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
   }
   if (action === "google") {
     if (!env.GOOGLE_CLIENT_ID) return fail("Google sign-in is not configured.");
+    if (typeof credential !== "string" || !credential)
+      return fail("Google verification failed.");
     const ticket = await google
       .verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID })
       .catch(() => null);
@@ -219,20 +242,18 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
     if (typeof name !== "string" || !name.trim() || name.length > 60)
       return fail("Enter your name.");
     const encoded = await passwordHash(password);
-    if (find()) return fail("Account unavailable. Try signing in.");
-    sql("INSERT INTO users(email,name,password) VALUES(?,?,?)").run(
-      email,
-      name.trim(),
-      encoded,
-    );
+    const created = sql(
+      "INSERT OR IGNORE INTO users(email,name,password) VALUES(?,?,?)",
+    ).run(email, name.trim(), encoded);
+    if (!created.changes) return fail("Account unavailable. Try signing in.");
     return login(find());
   }
   if (action === "login") {
     const encoded = await passwordHash(password, u?.password?.split(":")[0]);
     if (
       !u?.password ||
-      !timingSafeEqual(Buffer.from(encoded), Buffer.from(u.password)) ||
-      find().password !== encoded
+      !safeEqual(encoded, u.password) ||
+      find()?.password !== encoded
     )
       return fail("Incorrect email or password.");
     return login(u);
@@ -240,12 +261,16 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
   if (action === "reset") {
     const row = u && sql("SELECT * FROM resets WHERE user=?").get(u.id);
     const bad = () => fail("Invalid or expired code.");
-    if (!row || row.expires < Date.now() || row.tries <= 0) return bad();
-    sql("UPDATE resets SET tries=tries-1 WHERE user=?").run(u.id);
     if (
-      !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(u.id, otp)))
+      !row ||
+      row.expires < Date.now() ||
+      row.tries <= 0 ||
+      typeof otp !== "string" ||
+      !/^\d{6}$/.test(otp)
     )
       return bad();
+    sql("UPDATE resets SET tries=tries-1 WHERE user=?").run(u.id);
+    if (!safeEqual(row.digest, digest(u.id, otp))) return bad();
     const encoded = await passwordHash(password);
     if (
       !sql("DELETE FROM resets WHERE user=? AND digest=? AND expires>?").run(

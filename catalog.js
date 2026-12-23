@@ -1,76 +1,155 @@
+import { capstone } from "./capstone.js";
 import { lessons as first, source, setups } from "./course.js";
 import { advanced } from "./advanced.js";
 
 // Keep the original numeric keys for drafts, bookmarks and submitted assessments.
 // A group starts with the teaching example. Other entries are alternate examples.
+export const stages = [
+  ["First steps", "Write a program, read input and make decisions."],
+  ["Program logic", "Repeat tasks, write functions and handle arrays."],
+  ["Working with data", "Process text, use bits and organize larger programs."],
+  ["Memory & files", "Work with addresses, records and dynamic storage."],
+  ["Applied C", "Build data structures and test an inventory manager."],
+];
 const plan = [
   [
     11,
-    "Getting started",
+    "Your first program",
     [[0, 70], 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, [11, 79], 58, 78],
   ],
   [
     17,
-    "Variables & operators",
-    [[12, 57], 100, 103, 13, [14, 104], [15, 59], 16],
+    "Variables & input",
+    [[12, 57], 100, 103, 101, 13, [14, 104], 95, [15, 59], 16],
   ],
-  [
-    111,
-    "Types & expressions",
-    [[94, 99], 96, 97, 98, 101, 102, 95, 106, 107, 108, 109, 111],
-  ],
-  [20, "Math & calculations", [80, 18, 19, 20]],
+  [20, "Everyday math", [80, 102, 18, 19, 20]],
   [
     27,
-    "Decisions & logic",
-    [[21, 119], [27, 105], 22, [23, 114], 25, [24, 115], 26, [45, 110]],
+    "Making decisions",
+    [
+      [21, 119],
+      113,
+      [27, 105],
+      117,
+      25,
+      22,
+      [23, 114],
+      [24, 115],
+      26,
+      [45, 110],
+    ],
   ],
   [
     39,
-    "Loops & projects",
-    [[32, 122], [33, 64, 81], [34, 124, 125], 35, 36, [37, 67], 38, 39],
+    "Loops & repetition",
+    [107, [32, 122], [33, 64, 81], [34, 124, 125], 35, 36, [37, 67], 38, 39],
   ],
-  [126, "Control flow", [[112, 118], 113, 117, 120, 121, 123, 116, 126]],
-  [31, "Functions & scope", [[28, 128, 89], 29, [30, 132], 31, [68, 90]]],
+  [126, "Control flow patterns", [120, 121, 123, 116, 126]],
+  [31, "Functions & scope", [[28, 128, 89], 29, 31, [30, 132], 130, 135]],
+  [
+    44,
+    "Arrays & strings",
+    [40, 41, [42, 146], 72, 71, 75, 76, 43, [112, 118], 44],
+  ],
+  [69, "Input & validation", [[68, 90], 60, 61, 62, 65, 66, 17, 69]],
+  [93, "Text processing", [73, 74, 91, 77, 83, 84, 85, 86, 87, 88, 93]],
+  [111, "Types, bits & precision", [[94, 99], 106, 111, 109, 96, 98, 97, 108]],
   [
     138,
-    "Building programs",
-    [127, 129, 130, [131, 92], 133, 134, 135, 136, 137, 82, 138],
+    "Program structure",
+    [127, 129, 136, [131, 92], 133, 134, 82, 138, 137],
   ],
-  [44, "Arrays & strings", [40, 41, [42, 146], 71, 72, 75, 76, 43, 44]],
-  [69, "Input & comparisons", [60, 61, 62, 17, 65, 66, 69]],
-  [93, "Text processing", [73, 74, 77, 83, 84, 85, 86, 87, 88, 91, 93]],
-  [49, "Custom types", [[46, 158], 47, [48, 151], [49, 154]]],
-  [52, "Pointers & files", [[50, 140], 51, [52, 63]]],
+  [52, "Pointers & file I/O", [[50, 140], 51, [52, 63]]],
   [
     150,
-    "Working with pointers",
-    [139, 141, 142, 143, 144, 145, 147, 148, 149, 150],
+    "Pointers in depth",
+    [139, 141, 142, 143, 144, 147, 145, 148, 149, 150],
   ],
+  [49, "Structs & enums", [[46, 158], 47, [48, 151], 152, [49, 154]]],
   [56, "Dynamic memory & time", [53, 54, 55, 56]],
-  [159, "Structures & records", [152, 153, 155, 156, 157, 159]],
-  [167, "Objects & data structures", [160, 161, 162, 163, 164, 165, 166, 167]],
-  [172, "C and Python collections", [168, 169, 170, 171, 172]],
+  [159, "Linked records", [153, 155, 156, 157, 159]],
+  [167, "Trees & hash tables", [161, 160, 162, 163, 164, 165, 166, 167]],
+  [172, "Collections in C & Python", [169, 168, 170, 171, 172]],
+  [177, "Testing & capstone", [173, 174, 175, 176, 177]],
 ];
 const names = {
+  65: "Compare two fares",
+  66: "Find the lowest reading",
+  67: "Practice guessing with a loop",
+  78: "Where C came from",
+  88: "Count digits with an array",
+  91: "Copy a character array",
+  97: "Bytes and memory addresses",
+  112: "Filter orders in a loop",
+  126: "Cleanup with labels",
+  139: "Array addresses",
+  161: "From C to C++",
+  58: "Print text and numbers",
+  80: "Convert temperatures with decimals",
+  83: "Replace characters in a stream",
+  84: "Copy input to output",
+  152: "Initialize and update a struct",
   57: "Declaring a count",
   69: "Group booking recap",
   70: "Learning by example",
-  78: "Origins of C",
+
   92: "External variables",
   93: "Count digits in text",
   99: "Mixed number types",
-  112: "Following a decision",
+
   114: "Choosing a branch",
   127: "Organizing a program",
   168: "Sharing data with a function",
   169: "Grouping statements in C and Python",
 };
-const original = [...first, ...advanced];
+const goals = [
+  "Print a ticket with a route and a fare on separate lines.",
+  "Read quantities and calculate a shopping bill.",
+  "Use decimals and math functions to price tiles and mats.",
+  "Choose the right price or delivery fee with conditions.",
+  "Count repeated actions and add daily savings.",
+  "Handle ranges, count digits and exit loops safely.",
+  "Split a task into functions with clear inputs and results.",
+  "Store readings and count the characters in a name.",
+  "Read a full line safely and compare entered values.",
+  "Count words and reverse a label without losing its terminator.",
+  "Choose a number type and inspect individual bits.",
+  "Trace recursion and keep a value between function calls.",
+  "Change a value through its address and save a receipt.",
+  "Use pointers to swap values and move through an array.",
+  "Group related data and track the status of an order.",
+  "Manage a changing list of scores and format a clock.",
+  "Pass records to functions and connect records with pointers.",
+  "Compare lookup strategies and search a tree by key.",
+  "Follow a linked list and update entries without changing their order.",
+  "Validate input and test a stock manager when an order is rejected.",
+];
+const original = [...first, ...advanced, ...capstone];
 export const lessons = original.map((l) => ({
   ...l,
   title: names[l.id] ?? l.title.replace(/^\d+\.\d+ /, ""),
 }));
+lessons[11].plain =
+  "Start with main. The braces hold the steps to run. The line at the top includes stdio.h, which declares printf. Each \\n inside the quotes starts a new line, so the route and fare print separately. The semicolon ends each instruction. Returning 0 tells the system the program finished successfully.";
+lessons[58].plain =
+  "An order screen needs a message and a changing counter number. puts prints one line and moves to the next. In printf, %d marks the spot for a whole number. Replace 3 with another counter number and predict what appears.";
+lessons[78].title = "A short history of C";
+lessons[78].plain =
+  "Dennis Ritchie developed C at Bell Labs in the early 1970s. Brian Kernighan and Dennis Ritchie wrote The C Programming Language in 1978. Its initials, K&R, come from their last names. Print a library label for the book with one line of C.";
+lessons[78].code =
+  '#include <stdio.h>\n\nint main(void) {\n    puts("The C Programming Language (1978)");\n    return 0;\n}';
+lessons[78].keywords = {
+  "K&R": "Kernighan and Ritchie, authors of a classic C book.",
+  puts: "Prints a message and moves to the next line.",
+  string: "Text enclosed in double quotes.",
+};
+lessons[78].exercise = "Print the two authors on a second line.";
+lessons[78].reference = [
+  "Bell Labs · History of C",
+  "https://www.nokia.com/bell-labs/about/dennis-m-ritchie/chist.html",
+];
+lessons[15].plain +=
+  " In this example, if means only do this when the checks pass. The && symbol means every check must pass. You will practise these decisions in module 4.";
 const seen = new Set();
 export const modules = plan.map(([key, name, groups], index) => {
   const items = groups.map((group) => {
@@ -86,7 +165,7 @@ export const modules = plan.map(([key, name, groups], index) => {
     }
     return lessons[ids[0]];
   });
-  return { key, name, items };
+  return { key, name, items, goal: goals[index], stage: Math.floor(index / 4) };
 });
 if (seen.size !== lessons.length)
   throw Error(
@@ -110,14 +189,30 @@ export function reference(id) {
   return lessons[id].reference ?? source(id);
 }
 export function normalize(progress) {
-  const p = { ...progress };
+  const p = progress && typeof progress === "object" ? { ...progress } : {};
+  if (!Number.isInteger(p.current) || !lessons[p.current]) p.current = 0;
   if (p.review) {
     const old = modules.find((m) => m.key === p.current);
     if (old) p.current = old.items.at(-1).id;
     p.tab = "quiz";
   }
   p.tab = p.tab === "quiz" || p.tab === "coding" ? p.tab : "lesson";
-  p.done = [...new Set(p.done.map((id) => lessons[id].primary))];
+  p.done = [
+    ...new Set(
+      (Array.isArray(p.done) ? p.done : [])
+        .filter((id) => Number.isInteger(id) && lessons[id])
+        .map((id) => lessons[id].primary),
+    ),
+  ];
+  p.saved = [
+    ...new Set(
+      (Array.isArray(p.saved) ? p.saved : []).filter(
+        (id) => Number.isInteger(id) && lessons[id],
+      ),
+    ),
+  ];
+  if (!p.grades || typeof p.grades !== "object" || Array.isArray(p.grades))
+    p.grades = {};
   delete p.resume;
   delete p.review;
   return p;

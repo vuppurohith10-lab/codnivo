@@ -3,7 +3,13 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 const server = spawn(process.execPath, ["server.js"], {
-  env: { ...process.env, PORT: "3193", DB_PATH: ":memory:", DEV_OTP: "true" },
+  env: {
+    ...process.env,
+    PORT: "3193",
+    DB_PATH: ":memory:",
+    DEV_OTP: "true",
+    OFFLINE_TUTOR: "true",
+  },
 });
 let log = "";
 server.stdout.on("data", (d) => (log += d));
@@ -59,6 +65,34 @@ try {
     );
   }
   await checkNotes("printf");
+  await page.locator(".askNivo").click();
+  await page.getByText("Explain this lesson", { exact: true }).click();
+  await page.locator(".bubble.notes").waitFor();
+  await page.getByTitle("Clear conversation").click();
+  await page.route(
+    "**/api/tutor",
+    (r) =>
+      r.fulfill({
+        json: { text: "printf writes formatted text to the display." },
+      }),
+    { times: 1 },
+  );
+  await page
+    .getByLabel("Ask Nivo", { exact: true })
+    .fill("What does printf do?");
+  await page.getByLabel("Send question").click();
+  await page.locator(".bubble.assistant").waitFor();
+  assert.equal(
+    await page
+      .locator(".bubble.assistant")
+      .evaluate((el) => getComputedStyle(el).position),
+    "static",
+  );
+  await page
+    .locator(".chat")
+    .screenshot({ path: "/tmp/tutor-dialog.png", animations: "disabled" });
+  await page.getByTitle("Close tutor").click();
+  await page.locator(".askNivo").waitFor();
   await page.screenshot({ animations: "disabled", path: "/tmp/cod.png" });
   const click = (t) => page.getByText(t, { exact: true }).first().click();
   const fill = (n, t) => page.locator("input[name=" + n + "]").fill(t);
@@ -107,7 +141,7 @@ try {
     await platform.selectOption(key);
     assert.equal(await heading(), "Install VS Code");
 
-    assert.match(await page.locator(".row").innerText(), /^0 of 134/);
+    assert.match(await page.locator(".row").innerText(), /^0 of 139/);
 
     await checkNotes("Editor");
     await click("Open the VS Code terminal");
@@ -203,7 +237,7 @@ try {
     await page
       .locator(".progress .row")
       .innerText()
-      .then((x) => x.startsWith("1 of 134")),
+      .then((x) => x.startsWith("1 of 139")),
     true,
   );
   await click("Bookmarks");
@@ -284,7 +318,8 @@ try {
   assert.match(await page.locator(".codingNav").innerText(), /100%/);
   await tab("Lesson");
   await page.getByTitle("Course content").click();
-  await page.locator(".module>button").last().click();
+  await page.locator("#level").selectOption("4");
+  await page.locator(".module>button").nth(18).click();
   await click("Python dictionaries from 3.6 to 3.7+");
   await page.getByTitle("Start quiz").click();
   await tab("Coding");

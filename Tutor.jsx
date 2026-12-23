@@ -1,0 +1,198 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Sparkles, X, ArrowUp, BookOpen, Trash2 } from "lucide-react";
+import { studyNotes } from "./tutor.js";
+import { reference } from "./catalog.js";
+function Bubble({ text }) {
+  return text
+    .split("```")
+    .map((part, i) =>
+      i % 2 ? (
+        <pre key={i}>{part.replace(/^c?\n/i, "")}</pre>
+      ) : (
+        <span key={i}>{part.replace(/\*\*|`/g, "")}</span>
+      ),
+    );
+}
+export default function Tutor({ lesson, tab, go }) {
+  const [opened, set] = useState(false),
+    [history, save] = useState([]),
+    [draft, type] = useState(""),
+    [waiting, wait] = useState(false);
+  const chat = useRef(),
+    field = useRef(),
+    button = useRef(),
+    request = useRef();
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (opened) field.current.focus({ preventScroll: true });
+    const keys = (e) => {
+      if (e.key === "Escape" && opened) {
+        set(false);
+        button.current.focus({ preventScroll: true });
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        set((v) => !v);
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, [opened]);
+  useEffect(() => {
+    chat.current.scrollTop = chat.current.scrollHeight;
+  }, [history, waiting, opened]);
+  async function send(q) {
+    if (waiting || !q.trim()) return;
+    const question = q.trim(),
+      next = [...history, { from: "student", text: question }].slice(-15);
+    save(next);
+    type("");
+    wait(true);
+    const controller = new AbortController();
+    request.current = controller;
+    const timer = setTimeout(() => controller.abort(), 23000);
+    try {
+      const result = await fetch("/api/tutor", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-codnivo": "1" },
+        body: JSON.stringify({
+          lesson: lesson.id,
+          tab,
+          question,
+          history: history
+            .slice(-4)
+            .map(({ from, text }) => ({ from, text: text.slice(0, 650) })),
+        }),
+        signal: controller.signal,
+      });
+      const answer = await result.json();
+      if (!result.ok || typeof answer.text !== "string") throw Error("offline");
+      save([...next, { from: "assistant", text: answer.text }]);
+    } catch {
+      save([...next, { from: "notes", ...studyNotes(lesson, question) }]);
+    } finally {
+      clearTimeout(timer);
+      wait(false);
+      field.current?.focus({ preventScroll: true });
+    }
+  }
+  const prompts =
+    tab === "coding"
+      ? ["Give me a hint", "How can I test edge cases?"]
+      : ["Explain this lesson", "Show a real example", "Define the key terms"];
+  return (
+    <div className={"tutor " + (opened ? "expanded" : "")}>
+      <button
+        ref={button}
+        className="askNivo"
+        aria-expanded={opened}
+        aria-controls="nivo"
+        onClick={() => set(true)}
+        inert={opened}
+      >
+        <Sparkles />
+        Ask Nivo AI<kbd>⌘ K</kbd>
+      </button>
+      <section
+        className="chat"
+        id="nivo"
+        aria-label="Nivo AI tutor"
+        inert={!opened}
+      >
+        <div className="chatHeader">
+          <Sparkles />
+          <b>Nivo AI</b>
+          <span className="grow" />
+          <button
+            disabled={waiting || !history.length}
+            title="Clear conversation"
+            onClick={() => save([])}
+          >
+            <Trash2 />
+          </button>
+          <button
+            title="Close tutor"
+            onClick={() => {
+              set(false);
+              button.current.focus({ preventScroll: true });
+            }}
+          >
+            <X />
+          </button>
+        </div>
+        <div className="chatLesson">
+          <BookOpen />
+          {lesson.title}
+        </div>
+        <div className="chatBody" ref={chat} role="log" aria-live="polite">
+          {!history.length && (
+            <>
+              <h3>What would you like to understand?</h3>
+              <p>Ask about this lesson or paste a small piece of C code.</p>
+              {prompts.map((p) => (
+                <button key={p} onClick={() => send(p)}>
+                  {p}
+                </button>
+              ))}
+            </>
+          )}
+          {history.map(({ from, text, id, title }, i) => (
+            <div className={"bubble " + from} key={i}>
+              {from === "notes" && <b>AI unavailable · Course notes</b>}
+              <Bubble text={text} />
+              {from === "notes" && (
+                <button
+                  onClick={() => {
+                    set(false);
+                    go(id);
+                  }}
+                >
+                  Open {title}
+                </button>
+              )}
+            </div>
+          ))}
+          {waiting && <div role="status">Thinking…</div>}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
+          }}
+        >
+          <textarea
+            ref={field}
+            aria-label="Ask Nivo"
+            placeholder="Ask a C question…"
+            maxLength={900}
+            rows={2}
+            value={draft}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                send(draft);
+              }
+            }}
+          />
+          <button
+            disabled={waiting || !draft.trim()}
+            aria-label="Send question"
+          >
+            <ArrowUp />
+          </button>
+        </form>
+        <small>
+          Chat uses Cloudflare AI. Omit private details.{" "}
+          <a href={reference(lesson.id)[1]} target="_blank" rel="noreferrer">
+            Check the lesson source
+          </a>
+        </small>
+      </section>
+    </div>
+  );
+}

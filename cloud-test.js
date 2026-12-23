@@ -1,3 +1,4 @@
+import { onRequest as tutor } from "./functions/api/tutor.js";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { onRequest } from "./functions/api/[action].js";
@@ -78,7 +79,26 @@ try {
   await call("reset", changed, 400);
   await call("login", account, 400);
   await call("login", changed);
-  console.log("Cloud account checks passed");
+  const chat = (lesson) =>
+    tutor({
+      request: new Request("https://example.org/api/tutor", {
+        method: "POST",
+        headers: { "X-Codnivo": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({ lesson, question: "How does this work?" }),
+      }),
+      env,
+    });
+  env.AI = {
+    run: async (_, params) => {
+      assert.ok(params.messages[0].content.includes("Introduction to C"));
+      return { response: "Test answer" };
+    },
+  };
+  assert.equal((await chat(-7)).status, 400);
+  assert.equal((await (await chat(0)).json()).text, "Test answer");
+  for (let n = 1; n < 12; n++) await chat(0);
+  assert.equal((await chat(0)).status, 429);
+  console.log("Cloud account and AI handler checks passed");
 } finally {
   globalThis.fetch = live;
   db.close();

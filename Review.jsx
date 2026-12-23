@@ -134,6 +134,7 @@ function CodingTask({ task, best, submit, Editor }) {
   useEffect(() => {
     if (
       attempt &&
+      board.current &&
       board.current.getBoundingClientRect().top > window.innerHeight - 190
     ) {
       board.current.scrollIntoView({ block: "start" });

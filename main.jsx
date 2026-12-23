@@ -32,7 +32,9 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
 import "./welcome.css";
-import Sunset from "./Sunset.jsx";
+import Studio from "./Studio.jsx";
+import Tutor from "./Tutor.jsx";
+import "./refresh.css";
 import {
   Eye,
   EyeOff,
@@ -45,6 +47,7 @@ import Practice from "./Practice.jsx";
 import { setups, routeFor, commands, builds } from "./course";
 import {
   modules,
+  stages,
   core,
   normalize,
   sequence,
@@ -55,7 +58,13 @@ import {
 const pad = (n) => String(n + 1).padStart(2, "0");
 const empty = { done: [], saved: [], current: 0 };
 
-const read = () => normalize(JSON.parse(localStorage.guest || "null") || empty);
+const read = () => {
+  try {
+    return normalize(JSON.parse(localStorage.guest || "null") || empty);
+  } catch {
+    return normalize(empty);
+  }
+};
 async function api(path, data) {
   const r = await fetch(
     "/api/" + path,
@@ -121,15 +130,28 @@ function Auth({ config, login, guest, dark, toggle }) {
         size: "large",
       });
     }
-    if (window.google?.accounts?.id) init();
-    else {
-      const s = document.createElement("script");
-      s.src = "https://accounts.google.com/gsi/client";
-      s.onload = init;
-      s.onerror = () =>
-        err("Google could not load. Try refreshing the page or use email.");
-      document.head.append(s);
+    if (window.google?.accounts?.id) {
+      init();
+      return;
     }
+    const url = "https://accounts.google.com/gsi/client";
+    const script =
+      document.querySelector('script[src="' + url + '"]') ||
+      document.createElement("script");
+    const fail = () => {
+      script.remove();
+      err("Google could not load. Try refreshing the page or use email.");
+    };
+    script.addEventListener("load", init);
+    script.addEventListener("error", fail);
+    if (!script.isConnected) {
+      script.src = url;
+      document.head.append(script);
+    }
+    return () => {
+      script.removeEventListener("load", init);
+      script.removeEventListener("error", fail);
+    };
   }, [normal, config.google, config.ready]);
   async function submit(e) {
     e.preventDefault();
@@ -179,7 +201,7 @@ function Auth({ config, login, guest, dark, toggle }) {
   return (
     <div className="welcome">
       <section className="vista">
-        <Sunset />
+        <Studio />
         <div className="identity">
           <img alt="" src="/mark.svg" />
           Codnivo
@@ -472,6 +494,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     w.onerror = () => {
       stop();
       O("Could not load compiler. Please retry.");
+      onError?.("download");
     };
     w.onmessage = ({ data }) => {
       if (data.ready) {
@@ -517,7 +540,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
             C(lesson.code);
             I(lesson.input);
             O("");
-            delete localStorage[key];
+            localStorage.removeItem(key);
           }}
         >
           <RotateCcw />
@@ -525,9 +548,15 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
         <button
           title="Copy code"
           onClick={async () => {
-            await navigator.clipboard.writeText(code);
-            P(true);
-            setTimeout(() => P(false), 1400);
+            try {
+              await navigator.clipboard.writeText(code);
+              P(true);
+              setTimeout(() => P(false), 1400);
+            } catch {
+              O(
+                "Could not copy code automatically. Select and copy it manually.",
+              );
+            }
           }}
         >
           {copied ? <Check /> : <Copy />}
@@ -590,9 +619,10 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
 function App() {
   const [dark, D] = state(localStorage.theme === "dark"),
     [p, set] = state(read),
-    [open, A] = state([
-      read().current === 0 ? 0 : lessons[read().current].module,
-    ]),
+    [open, A] = state(() => {
+      const c = read().current;
+      return [c === 0 ? 0 : (lessons[c]?.module ?? 0)];
+    }),
     [page, V] = state("Course"),
     [modal, M] = state(""),
     [cfg, F] = state({}),
@@ -635,6 +665,8 @@ function App() {
       Math.round(
         ((count + reviewCount) / (core.length + modules.length)) * 1000,
       ) / 10;
+  const [stageChoice, chooseStage] = state(null);
+  const stage = stageChoice ?? module.stage;
   const latest = useRef(p);
   function grade({ index, points, answers }) {
     const all = latest.current.grades ?? {};
@@ -674,6 +706,7 @@ function App() {
     window.scrollTo(0, 0);
   }
   function login(u, restoring = false) {
+    chooseStage(null);
     enter(false);
     showLibrary(!u || (restoring && history.state?.openCourse === true));
     T("");
@@ -681,7 +714,7 @@ function App() {
     const data = normalize(u?.progress || read());
     latest.current = data;
     set(data);
-    A([lessons[data.current].module]);
+    A([lessons[data.current]?.module ?? 0]);
     M("");
     if (u && !u.progress)
       api("progress", data).catch(() => T("Could not save progress."));
@@ -713,6 +746,7 @@ function App() {
         .catch(() => T("Could not sync. Try signing in again."));
   }
   function go(n, tab = "lesson") {
+    chooseStage(null);
     update({ current: n, tab });
     A([lessons[n].module]);
     V("Course");
@@ -720,10 +754,9 @@ function App() {
     window.scrollTo(0, 0);
   }
   function toggle(key, n) {
+    const list = latest.current[key] ?? [];
     update({
-      [key]: p[key].includes(n)
-        ? p[key].filter((i) => i !== n)
-        : [...p[key], n],
+      [key]: list.includes(n) ? list.filter((i) => i !== n) : [...list, n],
     });
   }
   if (!user && !guest)
@@ -746,7 +779,7 @@ function App() {
       <header>
         <div className="wrap">
           <button className="brand" onClick={() => showLibrary(!user)}>
-            <img src="/mark.svg" />
+            <img alt="" src="/mark.svg" />
             Codnivo
           </button>
           {page !== "Library" && (
@@ -790,10 +823,11 @@ function App() {
       {page === "Library" ? (
         <main className="library">
           <h1>
-            Welcome{user.progress ? " back" : ""}, {user.name.split(" ")[0]}!
+            Welcome{user.progress ? " back" : ""},{" "}
+            {(user.name || "Learner").split(" ")[0]}!
           </h1>
           <section className="courseBanner" aria-labelledby="course-title">
-            <Sunset />
+            <Studio />
             <div className="bannerCopy">
               <div className="courseFacts">
                 <Layers /> {modules.length} modules <span>·</span> <BookOpen />{" "}
@@ -831,6 +865,45 @@ function App() {
               />
             </div>
           </div>
+          <section className="path">
+            <h2>Learning path</h2>
+            {stages.map(([name, summary], n) => (
+              <details key={name} open={n === module.stage}>
+                <summary>
+                  <b>{pad(n)}</b>
+                  <span>
+                    {name}
+                    <small>{summary}</small>
+                  </span>
+                  <ChevronDown />
+                </summary>
+                {modules.map(
+                  (item, i) =>
+                    item.stage === n && (
+                      <button
+                        key={item.key}
+                        onClick={() => {
+                          showLibrary(true);
+                          go(item.items[0].id);
+                        }}
+                      >
+                        <span>{pad(i)}</span>
+                        {item.name}
+                        <small>
+                          {
+                            item.items.filter(
+                              (t) => core.includes(t) && done.includes(t.id),
+                            ).length
+                          }{" "}
+                          / {item.items.filter((t) => core.includes(t)).length}
+                        </small>
+                        <ChevronRight />
+                      </button>
+                    ),
+                )}
+              </details>
+            ))}
+          </section>
         </main>
       ) : page === "Course" ? (
         <main className="wrap">
@@ -859,8 +932,7 @@ function App() {
                 <div style={{ width: percent + "%" }} />
               </div>
               <small>
-                {completedModules} of {modules.length} modules complete ·{" "}
-                {reviewCount} assessments passed
+                {completedModules} of {modules.length} modules complete
               </small>
               <label className="platform">
                 Practice in
@@ -876,30 +948,64 @@ function App() {
                   ))}
                 </select>
               </label>
-              <small>
-                {guides.length
-                  ? "Optional setup · " +
-                    guides.filter((n) => done.includes(n)).length +
-                    " of " +
-                    guides.length +
-                    " steps complete"
-                  : "Choose your operating system for local setup."}
-              </small>
+              {guides.length > 0 && (
+                <small>
+                  {guides.length
+                    ? "Optional setup · " +
+                      guides.filter((n) => done.includes(n)).length +
+                      " of " +
+                      guides.length +
+                      " steps complete"
+                    : ""}
+                </small>
+              )}
+            </div>
+            <div className="stagePicker">
+              <label htmlFor="level">Learning path</label>
+              <select
+                id="level"
+                value={stage}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  chooseStage(next);
+                  A([next === module.stage ? m : next * 4]);
+                }}
+              >
+                {stages.map(([name], n) => (
+                  <option key={name} value={n}>
+                    {n + 1} · {name}
+                  </option>
+                ))}
+              </select>
+              <div className="steps">
+                {stages.map(([name], n) => (
+                  <button
+                    key={name}
+                    title={name}
+                    aria-label={name}
+                    aria-pressed={n === stage}
+                    onClick={() => {
+                      chooseStage(n);
+                      A([n === module.stage ? m : n * 4]);
+                    }}
+                  >
+                    {n + 1}
+                  </button>
+                ))}
+              </div>
             </div>
             {modules.map(({ name, items }, i) => {
               const end = modules[i].key,
                 result = score(end, grades[end]);
               return (
-                <div className="module" key={i}>
+                <div
+                  className="module"
+                  key={i}
+                  hidden={modules[i].stage !== stage}
+                >
                   <button
                     aria-expanded={open.includes(i)}
-                    onClick={() =>
-                      A(
-                        open.includes(i)
-                          ? open.filter((x) => x !== i)
-                          : [...open, i],
-                      )
-                    }
+                    onClick={() => A(open.includes(i) ? [] : [i])}
                   >
                     <span className={m === i ? "current" : ""}>{pad(i)}</span>{" "}
                     {name}
@@ -907,6 +1013,7 @@ function App() {
                   </button>
                   {open.includes(i) && (
                     <div className="items">
+                      <p className="moduleGoal">{modules[i].goal}</p>
                       {items
                         .filter((item) => order.includes(item.id))
                         .map(({ title, id: n }) => (
@@ -976,7 +1083,27 @@ function App() {
                 </div>
               );
             })}
+            <div className="stageGoal">
+              {stages[stage][1]}
+              <a
+                href="https://beej.us/guide/bgc/html/split/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Beej’s C guide <ExternalLink />
+              </a>
+              <a
+                href="https://cs50.harvard.edu/x/2026/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Harvard CS50 <ExternalLink />
+              </a>
+            </div>
           </aside>
+          {!drawer && (
+            <Tutor key={id + "-" + tab} lesson={l} tab={tab} go={go} />
+          )}
           <article key={String(id) + tab + (user?.email ?? "")}>
             <div className="crumb">
               <button
@@ -1068,7 +1195,7 @@ function App() {
                           (guides.indexOf(id) + 1) +
                           " OF " +
                           guides.length
-                        : label(id).toUpperCase()}
+                        : "MODULE " + pad(m) + " · " + label(id).toUpperCase()}
                     </strong>
                     <h1>{l.title}</h1>
                     <div className="meta">
@@ -1082,10 +1209,18 @@ function App() {
                           700,
                       ) + 1}{" "}
                       min read <em /> <ChartNoAxesColumn />{" "}
-                      {m >= 12 ? "Intermediate" : "Beginner"}
+                      {
+                        [
+                          "Beginner",
+                          "Foundation",
+                          "Intermediate",
+                          "Advanced",
+                          "Applied",
+                        ][module.stage]
+                      }
                     </div>
                   </div>
-                  <img src="/computer.svg" alt="" />
+                  <Studio small />
                 </div>
                 {l.examples.length > 1 && (
                   <label className="platform variant">
@@ -1193,6 +1328,15 @@ function App() {
                     <summary>Expected output</summary>
                     <pre className="shell">{l.expected}</pre>
                   </details>
+                )}
+                {l.exercise && (
+                  <div className="challenge">
+                    <Lightbulb />
+                    <div>
+                      <b>Change one thing</b>
+                      <p>{l.exercise}</p>
+                    </div>
+                  </div>
                 )}
                 <Practice key={id} lesson={l} />
                 {!isGuide && (

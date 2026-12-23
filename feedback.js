@@ -1,11 +1,12 @@
 // Suggestions describe observable symptoms, rather than guessing the student's algorithm.
 export const percentage = (n, total) => Math.round((n * 100) / total);
 export function diagnostic(message) {
-  const line = message.match(/(?:main\.c|<stdin>):(\d+):/);
+  const text = String(message ?? "");
+  const line = text.match(/(?:main\.c|<stdin>):(\d+):/);
   const at = line ? "Line " + line[1] + ". " : "";
-  if (message === "timeout")
+  if (text === "timeout")
     return "The program took too long. Check that your loop counter changes and that recursion has a stopping case.";
-  if (message === "download")
+  if (text === "download")
     return "The compiler could not load. Check your connection and try again. Your score has not changed.";
   const hints = [
     [
@@ -47,7 +48,7 @@ export function diagnostic(message) {
     ],
   ];
   for (const [rule, hint] of hints) {
-    const match = message.match(rule);
+    const match = text.match(rule);
     if (match) return at + (typeof hint === "function" ? hint(...match) : hint);
   }
   return (
@@ -58,8 +59,8 @@ export function advice(task, results) {
   const i = results.findIndex((r) => !r.ok);
   if (i < 0) return "All test cases passed. " + task.why;
   const input = task.tests[i].input,
-    wanted = task.tests[i].output.trim(),
-    got = results[i].output.trim();
+    wanted = (task.tests[i].output ?? "").trim(),
+    got = (results[i].output ?? "").trim();
   const start = "Test " + (i + 1) + " · ";
   if (results[i].runtime)
     return (
@@ -120,7 +121,7 @@ export function advice(task, results) {
       "Divide by 60 for minutes, use the remainder for seconds and pad both parts to two digits."
     );
   if (
-    results.every((r) => r.output.trim() === got) &&
+    results.every((r) => (r.output ?? "").trim() === got) &&
     new Set(task.tests.map((t) => t.output)).size > 1
   )
     return (

@@ -1,3 +1,4 @@
+import {capstone} from "./capstone.js";
 // Original questions keyed by permanent lesson IDs. Each row has a reference,
 // a question, the correct answer, two alternatives and a short explanation.
 const rows = String.raw`
@@ -224,3 +225,8 @@ export const questions = rows
     options.splice(slot, 0, answer);
     return { question, answer, options, why, source: reference(key) };
   });
+
+for (const {id,q:[question,answer,a,b,why],reference:source} of capstone){
+ const options=[a,b];options.splice(id%3,0,answer);
+ questions.push({question,answer,options,why,source});
+}

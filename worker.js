@@ -11,9 +11,9 @@ onmessage = async ({ data: { code, input, tests } }) => {
       postMessage({ ready: true });
       const { errors, stdout, output, exitCode } = await compiler.run(
         code,
-        sample + "\n",
+        (sample ?? "") + "\n",
       );
-      if (errors.length) {
+      if (errors?.length) {
         postMessage({ result: errors.join("\n") });
         return;
       }
@@ -31,6 +31,6 @@ onmessage = async ({ data: { code, input, tests } }) => {
     }
     postMessage({ results });
   } catch (e) {
-    postMessage({ result: e.message });
+    postMessage({ result: e?.message || String(e) });
   }
 };

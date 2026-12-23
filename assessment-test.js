@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 const cwd = mkdtempSync("/tmp/codnivo-assess-");
 const compiler = await createCompiler("c", { std: "gnu17" });
-assert.equal(Object.keys(assessments).length, 19);
+assert.equal(Object.keys(assessments).length, 20);
 assert.ok(!validGrades({ 11: { passed: [3, 4] } }));
 for (const { id, quiz, tasks } of Object.values(assessments)) {
   assert.equal(quiz.length, 4);
@@ -19,7 +19,7 @@ for (const { id, quiz, tasks } of Object.values(assessments)) {
     assert.equal(task.tests.length, 3);
     assert.ok(task.solution !== task.code && !task.code.includes("@"));
     writeFileSync(cwd + "/main.c", task.solution);
-    execFileSync("gcc", ["-std=c17", "-Wall", "-Werror", "main.c"], {
+    execFileSync("gcc", ["-std=c17", "-Wall", "-Werror", "main.c", "-lm"], {
       cwd,
       timeout: 5000,
     });

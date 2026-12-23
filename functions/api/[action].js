@@ -47,10 +47,11 @@ export async function onRequest(context) {
       .get("cookie")
       ?.match(/(?:^|;\s*)(sid=[a-f0-9]{64})(?:;|$)/);
     if (session) headers.set("cookie", session[1]);
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
     const response = await fetch(target.origin + "/api/" + action, {
       headers,
       method: request.method,
-      body: request.body,
+      ...(hasBody ? { body: request.body, duplex: "half" } : {}),
       redirect: "manual",
     });
     if (!response.headers.get("content-type")?.includes("application/json"))

@@ -1,4 +1,4 @@
-// Modules are keyed by their last lesson so adding a course won't change old scores.
+// Modules keep stable assessment IDs so adding a course won't change old scores.
 // Input and output are fixtures for local practice, never sent to a native compiler.
 import { questions } from "./practice.js";
 import { modules, lessons } from "./catalog.js";
@@ -963,11 +963,60 @@ const tasks = [
     ),
   ],
 ];
+extra.push([
+  173,
+  174,
+  quiz(
+    175,
+    "Why sort the inventory before using bsearch?",
+    "Each comparison can rule out one side",
+    "It removes missing IDs",
+    "It checks quantities",
+    "An ordered array lets the search discard the side that cannot contain the key.",
+  ),
+  quiz(
+    177,
+    "A shop has 4 items and someone orders 5. What stock remains after rejection?",
+    "4",
+    "0",
+    "−1",
+    "Check the amount before changing stock. A rejected order leaves all four items in place.",
+  ),
+]);
+tasks.push([
+  task(
+    "Test a shipping rule",
+    "Complete fee. Return 0 for orders of Rs 500 or more and 40 for smaller orders. Test both sides of the threshold.",
+    'printf("%d",fee(x));',
+    "return total >= 500 ? 0 : 40;",
+    "Use >= so an order of exactly 500 also gets free delivery.",
+    [
+      [499, 40],
+      [500, 0],
+      [501, 0],
+    ],
+    "int fee(int total) {~    @~}",
+  ),
+  task(
+    "Protect the stock count",
+    "Complete sell. Reduce the stock only for a positive quantity that is available. Print the remaining stock using the supplied code.",
+    'Product tea={x};~sell(&tea,y);~printf("%d",tea.stock);',
+    "if (qty > 0 && qty <= p->stock) p->stock -= qty;",
+    "Validate both limits before subtracting. Rejected orders leave the original stock unchanged.",
+    [
+      ["8 3", 5],
+      ["5 6", 5],
+      ["4 -1", 4],
+    ],
+    "typedef struct { int stock; } Product;~void sell(Product *p, int qty) {~    @~}",
+    pair,
+  ),
+]);
 export const assessments = {};
 // These keys identify the existing submissions independently of syllabus order.
 const keys = [
   11, 17, 20, 27, 31, 39, 44, 49, 52, 56, 69, 93, 111, 126, 138, 150, 159, 167,
-  172,
+  172, 177,
 ];
 keys.forEach((id, i) => {
   const module = modules.find((m) => m.key === id);

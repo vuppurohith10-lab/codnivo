@@ -13,6 +13,14 @@ const hex = (b) =>
 const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async (s) =>
   hex(await crypto.subtle.digest("SHA-256", bytes(s)));
+function safeEqual(a, b) {
+  const ba = bytes(String(a ?? ""));
+  const bb = bytes(String(b ?? ""));
+  if (ba.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
+  return diff === 0;
+}
 const lifetime = 604800;
 const schema = [
   "CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,google TEXT UNIQUE,salt TEXT,password TEXT,progress TEXT,version INTEGER NOT NULL DEFAULT 0,otp TEXT,expires INTEGER,tries INTEGER)",
@@ -54,12 +62,19 @@ function reply(data, status = 200, cookie) {
   return Response.json(data, { status, headers });
 }
 const fail = (error, status = 400) => reply({ error }, status);
+function safeParse(raw) {
+  try {
+    return JSON.parse(raw || "null");
+  } catch {
+    return null;
+  }
+}
 const profile = (u) =>
   u
     ? {
         email: u.email,
         name: u.name,
-        progress: JSON.parse(u.progress || "null"),
+        progress: safeParse(u.progress),
       }
     : null;
 export async function accounts({ request, env, params, waitUntil }) {
@@ -166,6 +181,8 @@ export async function accounts({ request, env, params, waitUntil }) {
   }
   if (action === "google") {
     if (!env.GOOGLE_CLIENT_ID) return fail("Google sign-in is unavailable.");
+    if (typeof body.credential !== "string" || !body.credential)
+      return fail("Google verification failed.");
     const result = await jwtVerify(body.credential, keys, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
       audience: env.GOOGLE_CLIENT_ID,
@@ -281,7 +298,7 @@ export async function accounts({ request, env, params, waitUntil }) {
       now,
     );
     const expected = await codeHash(otp);
-    if (attempt && attempt.otp === expected) {
+    if (attempt && safeEqual(attempt.otp, expected)) {
       const changed = await get(
         "UPDATE students SET salt=?,password=?,version=version+1,otp=NULL,expires=NULL,tries=NULL WHERE id=? AND otp=? AND expires>? RETURNING id",
         salt,
