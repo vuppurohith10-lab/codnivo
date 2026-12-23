@@ -16,7 +16,12 @@ export default function StudyNotes({
   onAskAi,
 }) {
   if (!note) return null;
-  const label = track === "arduino" ? "Arduino Uno R3" : "C17 Programming";
+  const label =
+    track === "esp32"
+      ? "ESP32 DevKit V1"
+      : track === "arduino"
+        ? "Arduino Uno R3"
+        : "C17 Programming";
   const pad = (n) => String(n + 1).padStart(2, "0");
 
   return (

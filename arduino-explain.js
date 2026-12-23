@@ -3,6 +3,71 @@
 
 const rules = [
   {
+    re: /ledcAttach\s*\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Configures ESP32 hardware PWM on GPIO ${m[1].trim()} at ${m[2].trim()} Hz with ${m[3].trim()}-bit resolution.`,
+  },
+  {
+    re: /ledcWrite\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Sets the ESP32 LEDC PWM duty cycle on GPIO ${m[1].trim()} to ${m[2].trim()} to adjust brightness or speed.`,
+  },
+  {
+    re: /touchRead\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Measures the built-in capacitive touch sensor on pin ${m[1].trim()} — the number drops sharply when touched.`,
+  },
+  {
+    re: /analogReadResolution\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Sets analog reading resolution to ${m[1].trim()} bits (12-bit gives 0 to 4095 on ESP32).`,
+  },
+  {
+    re: /WiFi\.begin\s*\(/,
+    explain: () =>
+      `Starts connecting the ESP32 to the configured Wi-Fi network in Station (STA) mode.`,
+  },
+  {
+    re: /WiFi\.softAP\s*\(/,
+    explain: () =>
+      `Broadcasts a Wi-Fi Access Point directly from the ESP32 so phones or laptops can connect to it.`,
+  },
+  {
+    re: /WiFi\.localIP\s*\(\s*\)/,
+    explain: () =>
+      `Returns the IP address assigned to the ESP32 by the Wi-Fi router.`,
+  },
+  {
+    re: /WiFi\.RSSI\s*\(\s*\)/,
+    explain: () =>
+      `Measures the Wi-Fi signal strength in dBm (numbers closer to 0 mean a stronger signal).`,
+  },
+  {
+    re: /EEPROM\.begin\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Prepares ${m[1].trim()} bytes of Flash-backed EEPROM storage on ESP32.`,
+  },
+  {
+    re: /EEPROM\.commit\s*\(\s*\)/,
+    explain: () =>
+      `Permanently saves pending EEPROM changes to Flash so they survive power loss.`,
+  },
+  {
+    re: /esp_sleep_enable_timer_wakeup\s*\(\s*([^)]+)\s*\)/,
+    explain: (m) =>
+      `Sets the ESP32 deep-sleep wake-up timer to ${m[1].trim()} microseconds.`,
+  },
+  {
+    re: /esp_deep_sleep_start\s*\(\s*\)/,
+    explain: () =>
+      `Puts the ESP32 into ultra-low-power deep sleep until the wake-up timer fires.`,
+  },
+  {
+    re: /ESP\.get(?:ChipModel|CpuFreqMHz|FreeHeap|FlashChipSize)\s*\(\s*\)/,
+    explain: () =>
+      `Reads hardware diagnostics (chip model, clock speed, free RAM, or flash size) from the ESP32.`,
+  },
+  {
     re: /^\s*#\s*include\s*[<"]([^>"]+)[>"]/,
     explain: (m) =>
       `Loads the ${m[1].replace(/\.h$/, "")} helper library so this sketch can use its ready-made commands.`,
@@ -215,7 +280,7 @@ const rules = [
   },
 ];
 
-export function explainArduinoCode(source) {
+export function explainArduinoCode(source, board = "uno") {
   const lines = String(source || "").split("\n");
   const steps = [];
   let inBlockComment = false;
@@ -256,18 +321,23 @@ export function explainArduinoCode(source) {
   const hasLoop = /\bvoid\s+loop\s*\(/.test(source);
   const usesMillis = /\bmillis\s*\(/.test(source);
   const usesDelay = /\bdelay\s*\(/.test(source);
+  const usesWifi = /\bWiFi\./.test(source);
+  const usesSleep = /\besp_deep_sleep_start\s*\(/.test(source);
   const usesSerial = /\bSerial\./.test(source);
 
   const flowParts = [];
   if (hasSetup) flowParts.push("runs setup() once at power-on");
   if (hasLoop) flowParts.push("repeats loop() endlessly");
+  if (usesWifi) flowParts.push("uses built-in ESP32 Wi-Fi");
+  if (usesSleep) flowParts.push("enters ultra-low-power deep sleep");
   if (usesMillis) flowParts.push("uses non-blocking millis() timing");
   else if (usesDelay) flowParts.push("uses delay() pauses between actions");
   if (usesSerial) flowParts.push("prints live info to the Serial Monitor");
 
+  const boardLabel = board === "esp32" ? "ESP32 DevKit V1" : "Arduino Uno R3";
   const overview = flowParts.length
-    ? `In simple words: this sketch ${flowParts.join(", ")}.`
-    : "In simple words: this sketch runs on the Arduino Uno R3 pin by pin from top to bottom.";
+    ? `In simple words: this ${boardLabel} sketch ${flowParts.join(", ")}.`
+    : `In simple words: this sketch runs on the ${boardLabel} pin by pin from top to bottom.`;
 
   return { overview, steps };
 }

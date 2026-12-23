@@ -14,7 +14,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm run test:cloud && npm run test:pages && npm run test:arduino
+      - run: npm run test:cloud && npm run test:pages && npm run test:arduino && npm run test:esp32
       - run: npm test && npm run test:assessments
       - run: npm run build
       - run: npm run test:reviews && npm run smoke

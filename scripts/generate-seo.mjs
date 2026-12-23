@@ -6,6 +6,11 @@ import {
   arduinoModules,
   arduinoLessons,
 } from "../arduino-course.js";
+import {
+  esp32Stages,
+  esp32Modules,
+  esp32Lessons,
+} from "../esp32-course.js";
 
 const site = "https://codnivo.in";
 const esc = (s) =>
@@ -55,6 +60,18 @@ const aPages = arduinoLessons.map((item) => {
 });
 for (const entry of aPages) entry.urlPath = `/learn/arduino/${entry.slug}`;
 
+const eUsed = new Set();
+const ePages = esp32Lessons.map((item) => {
+  const mod = esp32Modules.find((m) => m.ids.includes(item.id));
+  return {
+    item,
+    mod,
+    slug: slugify(item.title, eUsed),
+    urlPath: "",
+  };
+});
+for (const entry of ePages) entry.urlPath = `/learn/esp32/${entry.slug}`;
+
 const pageStyle = `
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
@@ -69,20 +86,24 @@ const pageStyle = `
   .cta:hover { text-decoration: none; background: #0039cc; }
   .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
   .badge.ard { color: #0b6e85; background: #e0f5f9; }
+  .badge.esp { color: #5b21b6; background: #ede9fe; }
   h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
   .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
   .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
   .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
   .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
+  .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
   .tabs a:hover { text-decoration: none; color: #0f172a; }
-  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 24px; }
+  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
   .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
   .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
   .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
+  .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
   .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
   .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
   .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
   .trackCard.ard .go { color: #0b6e85; }
+  .trackCard.esp .go { color: #6d28d9; }
   article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
   pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
   dl { display: grid; gap: 8px; margin: 0; }
@@ -103,9 +124,11 @@ const pageStyle = `
     a { color: #60a5fa; }
     .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
     .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tabs a.active.esp { color: #a78bfa; border-bottom-color: #a78bfa; }
     .tabs a:hover { color: #fff; }
     .badge { background: #1e293b; color: #93c5fd; }
     .badge.ard { background: #12343d; color: #7dd3fc; }
+    .badge.esp { background: #2e1065; color: #c4b5fd; }
   }
 `;
 
@@ -199,10 +222,12 @@ function renderLessonPage({
 const publicDir = path.join(process.cwd(), "public");
 const learnDir = path.join(publicDir, "learn");
 const learnArdDir = path.join(learnDir, "arduino");
+const learnEspDir = path.join(learnDir, "esp32");
 const syllabusDir = path.join(publicDir, "syllabus");
 rmSync(learnDir, { recursive: true, force: true });
 rmSync(syllabusDir, { recursive: true, force: true });
 mkdirSync(learnArdDir, { recursive: true });
+mkdirSync(learnEspDir, { recursive: true });
 mkdirSync(syllabusDir, { recursive: true });
 
 // Generate C & Beyond C lesson pages
@@ -242,6 +267,25 @@ aPages.forEach((entry, i) => {
   writeFileSync(path.join(learnArdDir, `${entry.slug}.html`), html);
 });
 
+// Generate ESP32 lab pages (each linking to its own unique ?page=esp32&lab=<id>)
+ePages.forEach((entry, i) => {
+  const html = renderLessonPage({
+    title: entry.item.title,
+    badge: `ESP32 DevKit V1 · ${entry.mod?.name ?? "Lab"}`,
+    isArduino: true,
+    summary: entry.item.plain || entry.item.detail || "",
+    keywords: entry.item.keywords,
+    code: entry.item.code,
+    runUrl: `/?page=esp32&lab=${entry.item.id}`,
+    runLabel: "Open in ESP32 simulator",
+    reference: entry.item.reference,
+    canonicalPath: entry.urlPath,
+    prev: ePages[i - 1],
+    next: ePages[i + 1],
+  });
+  writeFileSync(path.join(learnEspDir, `${entry.slug}.html`), html);
+});
+
 // Generate /learn/ index page
 const learnIndex = `<!doctype html>
 <html lang="en">
@@ -259,7 +303,7 @@ const learnIndex = `<!doctype html>
       ${headerHtml("/?lesson=0", "Try a lesson")}
       <span class="badge">Embedded Systems from Scratch</span>
       <h1>All Codnivo Lessons</h1>
-      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming Syllabus</a> or <a href="/syllabus/arduino">Arduino Uno R3 Syllabus</a>.</p>
+      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, or <a href="/syllabus/esp32">ESP32 DevKit V1</a>.</p>
       <section class="mod">
         <h2>C17 &amp; Beyond C (${cPages.length} lessons)</h2>
         <ul class="grid">
@@ -272,6 +316,12 @@ const learnIndex = `<!doctype html>
           ${aPages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=arduino&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
         </ul>
       </section>
+      <section class="mod">
+        <h2>ESP32 DevKit V1 Labs (${ePages.length} labs)</h2>
+        <ul class="grid">
+          ${ePages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=esp32&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
+        </ul>
+      </section>
       ${footerHtml}
     </main>
   </body>
@@ -281,6 +331,7 @@ writeFileSync(path.join(learnDir, "index.html"), learnIndex);
 
 const cPageById = new Map(cPages.map((p) => [p.item.id, p]));
 const aPageById = new Map(aPages.map((p) => [p.item.id, p]));
+const ePageById = new Map(ePages.map((p) => [p.item.id, p]));
 
 const stageSections = stages
   .map(([stageName, summary], stageIdx) => {
@@ -344,16 +395,46 @@ const arduinoSections = arduinoStages
   })
   .join("\n");
 
-// 1) /syllabus — Clean chooser page (C and Arduino kept SEPARATE, never merged!)
+// 1) /syllabus — Clean chooser page (C, Arduino & ESP32 kept SEPARATE, never merged!)
+const esp32Sections = esp32Stages
+  .map(([stageName, summary], stageIdx) => {
+    const stageMods = esp32Modules
+      .filter((m) => m.stage === stageIdx)
+      .map((m) => {
+        const items = m.items
+          .map((item) => {
+            const p = ePageById.get(item.id);
+            return `<li><a href="/?page=esp32&amp;lab=${item.id}">${esc(item.title)}</a> · <a href="${p.urlPath}" style="font-size:12.5px;opacity:.8">Notes</a></li>`;
+          })
+          .join("\n            ");
+        return `
+        <section class="mod">
+          <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
+          <p>${esc(m.goal)}</p>
+          <ul class="grid">
+            ${items}
+          </ul>
+        </section>`;
+      })
+      .join("\n");
+    return `
+      <section>
+        <h2>ESP32 Stage ${stageIdx + 1}: ${esc(stageName)}</h2>
+        <p>${esc(summary)}</p>
+        ${stageMods}
+      </section>`;
+  })
+  .join("\n");
+
 const syllabusHub = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Embedded Systems Syllabus — C &amp; Arduino | Codnivo</title>
+    <title>Embedded Systems Syllabus — C, Arduino &amp; ESP32 | Codnivo</title>
     <meta
       name="description"
-      content="Choose your syllabus separately: C17 Programming (${modules.length} modules, ${core.length} lessons) or Arduino Uno R3 Embedded C (${arduinoModules.length} modules, ${arduinoLessons.length} labs)."
+      content="Choose your syllabus separately: C17 (${modules.length} modules, ${core.length} lessons), Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs), or ESP32 DevKit V1 (${esp32Modules.length} modules, ${esp32Lessons.length} labs)."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${site}/syllabus" />
@@ -365,19 +446,25 @@ const syllabusHub = `<!doctype html>
       ${headerHtml("/?page=library", "Open Dashboard")}
       <span class="badge">Learn Embedded Systems from Scratch</span>
       <h1>Choose a Syllabus</h1>
-      <p>C Programming and Arduino Uno R3 are listed separately so you can follow each embedded systems track cleanly step by step.</p>
+      <p>C Programming, Arduino Uno R3, and ESP32 DevKit V1 are listed separately so you can follow each embedded systems track cleanly step by step.</p>
       <div class="chooser">
         <a class="trackCard" href="/syllabus/c">
           <span class="badge">Track 1 · Software Foundations</span>
           <h2>C Programming Syllabus</h2>
-          <p>${core.length} lessons across ${modules.length} modules and ${stages.length} stages — from printf to pointers, memory, structs, data structures, and Beyond C.</p>
+          <p>${core.length} lessons across ${modules.length} modules — printf to pointers, memory, structs, data structures, and Beyond C.</p>
           <span class="go">View C Syllabus (${modules.length} modules) →</span>
         </a>
         <a class="trackCard ard" href="/syllabus/arduino">
-          <span class="badge ard">Track 2 · Hardware Labs</span>
+          <span class="badge ard">Track 2 · 5V Hardware Labs</span>
           <h2>Arduino Uno R3 Syllabus</h2>
-          <p>${arduinoLessons.length} hands-on labs across ${arduinoModules.length} modules — LEDs, PWM, sensors, servo, LCD1602, interrupts, EEPROM, parking &amp; climate stations.</p>
+          <p>${arduinoLessons.length} hands-on labs across ${arduinoModules.length} modules — LEDs, PWM, sensors, servo, LCD1602, interrupts, EEPROM &amp; stations.</p>
           <span class="go">View Arduino Syllabus (${arduinoModules.length} modules) →</span>
+        </a>
+        <a class="trackCard esp" href="/syllabus/esp32">
+          <span class="badge esp">Track 3 · 3.3V Wi-Fi &amp; IoT</span>
+          <h2>ESP32 DevKit V1 Syllabus</h2>
+          <p>${esp32Lessons.length} hands-on labs across ${esp32Modules.length} modules — 12-bit ADC, LEDC PWM, touch, deep sleep, Wi-Fi STA/AP &amp; IoT Hub.</p>
+          <span class="go">View ESP32 Syllabus (${esp32Modules.length} modules) →</span>
         </a>
       </div>
       ${footerHtml}
@@ -407,8 +494,9 @@ const syllabusC = `<!doctype html>
       ${headerHtml("/?lesson=0", "Start C Course")}
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
-        <a class="active" href="/syllabus/c">C Programming (${modules.length} modules)</a>
-        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+        <a class="active" href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a href="/contact">Contact me</a>
       </nav>
       <span class="badge">Embedded Systems · Track 1</span>
@@ -445,8 +533,9 @@ const syllabusArduino = `<!doctype html>
       ${headerHtml("/?page=arduino&lab=0", "Open Arduino Lab")}
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
-        <a href="/syllabus/c">C Programming (${modules.length} modules)</a>
-        <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+        <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a href="/contact">Contact me</a>
       </nav>
       <span class="badge ard">Embedded Systems · Track 2</span>
@@ -461,16 +550,56 @@ const syllabusArduino = `<!doctype html>
 </html>
 `;
 
+// 4) /syllabus/esp32 — ONLY ESP32 DevKit V1
+const syllabusEsp32 = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ESP32 DevKit V1 Syllabus — Codnivo Embedded Systems</title>
+    <meta
+      name="description"
+      content="Complete ESP32 DevKit V1 Wi-Fi & IoT syllabus (${esp32Modules.length} modules, ${esp32Lessons.length} interactive labs) with live browser simulator."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/esp32" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+  </head>
+  <body>
+    <main>
+      ${headerHtml("/?page=esp32&lab=0", "Open ESP32 Lab")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a class="active esp" href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/contact">Contact me</a>
+      </nav>
+      <span class="badge esp">Embedded Systems · Track 3</span>
+      <h1>ESP32 DevKit V1 Syllabus</h1>
+      <p>
+        ${esp32Lessons.length} interactive labs across ${esp32Modules.length} modules and ${esp32Stages.length} stages, covering 3.3V GPIOs, 12-bit ADC, LEDC PWM, capacitive touch, I2C LCD, sensors, interrupts, Flash/EEPROM, deep sleep, Wi-Fi STA/AP, and a Smart IoT Hub capstone.
+      </p>
+      ${esp32Sections}
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+
 const sitemapEntries = [
   { loc: `${site}/`, priority: "1.0" },
   { loc: `${site}/syllabus`, priority: "0.9" },
   { loc: `${site}/syllabus/c`, priority: "0.9" },
   { loc: `${site}/syllabus/arduino`, priority: "0.9" },
+  { loc: `${site}/syllabus/esp32`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
+  ...ePages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -487,6 +616,7 @@ writeFileSync(path.join(publicDir, "sitemap.xml"), sitemap);
 writeFileSync(path.join(publicDir, "syllabus.html"), syllabusHub);
 writeFileSync(path.join(syllabusDir, "c.html"), syllabusC);
 writeFileSync(path.join(syllabusDir, "arduino.html"), syllabusArduino);
+writeFileSync(path.join(syllabusDir, "esp32.html"), syllabusEsp32);
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino, and ${cPages.length + aPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino + /syllabus/esp32, and ${cPages.length + aPages.length + ePages.length} /learn/* pages.`,
 );

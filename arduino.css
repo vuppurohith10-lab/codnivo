@@ -112,6 +112,18 @@
 .ardHero::before {
   opacity: 0.25;
 }
+.espHero {
+  background:
+    radial-gradient(ellipse at 82% 80%, #8b5cf680, transparent 48%),
+    radial-gradient(ellipse at 20% 20%, #06b6d440, transparent 52%),
+    linear-gradient(140deg, #171230, #311f63 65%, #164e63) !important;
+}
+.espHero strong {
+  color: #c4b5fd !important;
+}
+.espHero::before {
+  opacity: 0.25;
+}
 
 .wokwi {
   border-radius: 18px;

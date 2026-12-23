@@ -539,12 +539,27 @@ export function createArduinoRuntime({
   onTone,
   initialParts = [],
   speed = 1,
+  board = "uno",
 }) {
+  const isEsp32 = board === "esp32";
+  const maxAdc = isEsp32 ? 4095 : 1023;
   const pins = {};
-  for (let i = 0; i <= 13; i++) {
+  const maxPin = isEsp32 ? 39 : 13;
+  for (let i = 0; i <= maxPin; i++) {
     pins[i] = { mode: "INPUT", digital: 0, pwm: 0, isPwm: false };
   }
-  const analog = { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
+  const analog = isEsp32
+    ? { 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
+    : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
+  const touch = { 4: 68, 12: 72, 13: 70, 14: 74, 15: 69, 27: 71, 32: 75, 33: 73 };
+  let adcMax = maxAdc;
+  let wifiConnected = false;
+  let wifiSsid = "";
+  let wifiMode = "OFF";
+  let wifiAp = "";
+  let sleepMs = 0;
+  const ledcFreq = {};
+  const ledcRes = {};
   const servos = {};
   const lcds = [];
   const sensors = { distance: 80, temp: 26, humidity: 55 };
@@ -562,7 +577,10 @@ export function createArduinoRuntime({
   let toneTimer = null;
 
   for (const p of initialParts) {
-    if (p.type === "pot" && p.pin in analog) analog[p.pin] = Number(p.value ?? 512);
+    if (p.type === "pot" && p.pin in analog)
+      analog[p.pin] = Number(p.value ?? (isEsp32 ? 2048 : 512));
+    if (p.type === "touch" && p.pin in touch)
+      touch[p.pin] = Number(p.value ?? 68);
     if (p.type === "ultrasonic") sensors.distance = Number(p.distance ?? 80);
     if (p.type === "dht22") {
       sensors.temp = Number(p.temp ?? 26);
@@ -580,8 +598,20 @@ export function createArduinoRuntime({
   function snapshot() {
     return {
       running,
+      board,
+      maxAdc: adcMax,
       pins: JSON.parse(JSON.stringify(pins)),
       analog: { ...analog },
+      touch: { ...touch },
+      wifi: {
+        connected: wifiConnected,
+        ssid: wifiSsid,
+        mode: wifiMode,
+        ap: wifiAp,
+        ip: wifiConnected ? "192.168.1.42" : wifiAp ? "192.168.4.1" : "0.0.0.0",
+        rssi: wifiConnected ? -54 : 0,
+      },
+      sleepMs,
       servos: { ...servos },
       lcd: lcds[0]
         ? {
@@ -624,8 +654,12 @@ export function createArduinoRuntime({
   }
   const normPin = (p) => {
     if (typeof p === "string" && /^A[0-5]$/.test(p)) return p;
+    if (typeof p === "string" && /^T[0-9]$/.test(p)) {
+      const tMap = { T0: 4, T1: 0, T2: 2, T3: 15, T4: 13, T5: 12, T6: 14, T7: 27, T8: 33, T9: 32 };
+      return tMap[p] ?? 4;
+    }
     const n = Number(p);
-    if (n >= 14 && n <= 19) return "A" + (n - 14);
+    if (!isEsp32 && n >= 14 && n <= 19) return "A" + (n - 14);
     return n;
   };
   let serialLine = "";
@@ -656,13 +690,28 @@ export function createArduinoRuntime({
     INPUT: "INPUT",
     OUTPUT: "OUTPUT",
     INPUT_PULLUP: "INPUT_PULLUP",
-    LED_BUILTIN: 13,
-    A0: "A0",
+    LED_BUILTIN: isEsp32 ? 2 : 13,
+    A0: isEsp32 ? 34 : "A0",
     A1: "A1",
     A2: "A2",
     A3: "A3",
     A4: "A4",
     A5: "A5",
+    T0: 4,
+    T2: 2,
+    T3: 15,
+    T4: 13,
+    T5: 12,
+    T6: 14,
+    T7: 27,
+    T8: 33,
+    T9: 32,
+    WL_CONNECTED: 3,
+    WL_DISCONNECTED: 6,
+    WIFI_STA: "STA",
+    WIFI_AP: "AP",
+    WIFI_AP_STA: "AP+STA",
+    WIFI_OFF: "OFF",
     DEC: "DEC",
     HEX: "HEX",
     OCT: "OCT",
@@ -708,7 +757,100 @@ export function createArduinoRuntime({
     },
     analogRead(p) {
       const k = normPin(p);
-      return k in analog ? Math.max(0, Math.min(1023, Math.round(analog[k]))) : 0;
+      if (k in analog) {
+        return Math.max(0, Math.min(adcMax, Math.round(analog[k])));
+      }
+      return 0;
+    },
+    analogReadResolution(bits) {
+      const b = Math.max(9, Math.min(12, Math.round(Number(bits) || 12)));
+      adcMax = (1 << b) - 1;
+    },
+    ledcAttach(p, freq = 5000, resolution = 8) {
+      const k = normPin(p);
+      ledcFreq[k] = Number(freq) || 5000;
+      ledcRes[k] = Math.max(1, Math.min(16, Math.round(Number(resolution) || 8)));
+      if (k in pins) {
+        pins[k].mode = "OUTPUT";
+        pins[k].isPwm = true;
+      }
+      return 1;
+    },
+    ledcSetup(ch, freq = 5000, resolution = 8) {
+      ledcFreq["ch" + ch] = Number(freq) || 5000;
+      ledcRes["ch" + ch] = Math.max(1, Math.min(16, Math.round(Number(resolution) || 8)));
+      return ledcFreq["ch" + ch];
+    },
+    ledcAttachPin(p, ch) {
+      const k = normPin(p);
+      ledcRes[k] = ledcRes["ch" + ch] ?? 8;
+      if (k in pins) {
+        pins[k].mode = "OUTPUT";
+        pins[k].isPwm = true;
+      }
+    },
+    ledcWrite(target, duty) {
+      const k = normPin(target);
+      const res = ledcRes[k] ?? ledcRes["ch" + k] ?? 8;
+      const maxVal = (1 << res) - 1;
+      const scaled = Math.max(0, Math.min(255, Math.round(((Number(duty) || 0) / maxVal) * 255)));
+      if (k in pins) {
+        pins[k].pwm = scaled;
+        pins[k].digital = scaled > 0 ? 1 : 0;
+        pins[k].isPwm = true;
+      }
+      emit();
+    },
+    touchRead(p) {
+      const k = normPin(p);
+      return k in touch ? Math.round(touch[k]) : 70;
+    },
+    esp_sleep_enable_timer_wakeup(us) {
+      sleepMs = Math.max(0, Math.round((Number(us) || 0) / 1000));
+      emit(true);
+    },
+    async esp_deep_sleep_start() {
+      serialWrite(`[ESP32] Entering deep sleep for ${sleepMs} ms...`, true);
+      emit(true);
+      await sleep(Math.min(Math.max(200, sleepMs || 500), 1200));
+      throw new Error("__STOP__");
+    },
+    ESP: {
+      getChipModel: () => (isEsp32 ? "ESP32-D0WDQ6" : "ATmega328P"),
+      getCpuFreqMHz: () => (isEsp32 ? 240 : 16),
+      getFreeHeap: () => 284160,
+      getFlashChipSize: () => 4194304,
+      restart() {
+        serialWrite("[ESP32] Restart requested.", true);
+      },
+    },
+    WiFi: {
+      mode(m) {
+        wifiMode = String(m || "STA");
+        emit(true);
+      },
+      begin(ssid) {
+        wifiSsid = String(ssid || "Codnivo-WiFi");
+        wifiMode = "STA";
+        wifiConnected = true;
+        emit(true);
+        return 3;
+      },
+      softAP(ssid) {
+        wifiAp = String(ssid || "Codnivo-ESP32");
+        wifiMode = "AP";
+        emit(true);
+        return 1;
+      },
+      disconnect() {
+        wifiConnected = false;
+        wifiSsid = "";
+        emit(true);
+      },
+      status: () => (wifiConnected ? 3 : 6),
+      localIP: () => (wifiConnected ? "192.168.1.42" : "0.0.0.0"),
+      softAPIP: () => (wifiAp ? "192.168.4.1" : "0.0.0.0"),
+      RSSI: () => (wifiConnected ? -54 : 0),
     },
     async delay(ms) {
       const target = Math.min(Math.max(0, Number(ms) || 0), 5000);
@@ -773,6 +915,13 @@ export function createArduinoRuntime({
       flush() {},
     },
     EEPROM: {
+      begin() {
+        return 1;
+      },
+      commit() {
+        saveEEPROM(eeprom);
+        return 1;
+      },
       read: (addr) => eeprom[addr & 1023] ?? 0,
       write: (addr, val) => {
         eeprom[addr & 1023] = (Number(val) || 0) & 255;
@@ -1207,7 +1356,14 @@ export function createArduinoRuntime({
     setAnalog(pin, value) {
       const k = normPin(pin);
       if (k in analog) {
-        analog[k] = Math.max(0, Math.min(1023, Math.round(Number(value) || 0)));
+        analog[k] = Math.max(0, Math.min(adcMax, Math.round(Number(value) || 0)));
+        emit(true);
+      }
+    },
+    setTouch(pin, value) {
+      const k = normPin(pin);
+      if (k in touch) {
+        touch[k] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
         emit(true);
       }
     },

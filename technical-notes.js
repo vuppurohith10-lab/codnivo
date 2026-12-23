@@ -837,3 +837,236 @@ myServo.write(angle);
     ],
   },
 ];
+
+const ESP_DOC = (label, path = "") => [
+  "Espressif Docs · " + label,
+  "https://docs.espressif.com/projects/arduino-esp32/en/latest/" + path,
+];
+
+export const esp32ModuleNotes = [
+  // 0: ESP32 essentials
+  {
+    summary:
+      "ESP32 DevKit V1 is a 3.3V dual-core microcontroller (240 MHz) with built-in Wi-Fi, Bluetooth LE, 520 KB SRAM, and 4 MB Flash.",
+    points: [
+      "Strictly 3.3V logic on GPIO pins — never feed 5V straight into an ESP32 input.",
+      "Serial Monitor typically runs at 115200 baud instead of Arduino Uno's 9600.",
+      "Most DevKit V1 boards wire the onboard blue status LED to GPIO 2.",
+      "Use ESP.getChipModel(), ESP.getCpuFreqMHz(), and ESP.getFreeHeap() to inspect the chip.",
+    ],
+    syntax: `Serial.begin(115200);
+Serial.println(ESP.getChipModel());
+Serial.println(ESP.getFreeHeap());`,
+    watchOut: [
+      "Powering a GPIO input with 5V can permanently damage the ESP32 chip.",
+      "Mismatched Serial Monitor baud rate (9600 vs 115200) prints unreadable symbols.",
+    ],
+    sources: [
+      ESP_DOC("ESP32 API", "api/esp.html"),
+      WOK("ESP32 DevKit", "wokwi-esp32-devkit-c-v4"),
+    ],
+  },
+  // 1: GPIO & safe pins
+  {
+    summary:
+      "ESP32 exposes many GPIO pins, but some are input-only or used for boot strapping — choose safe general-purpose pins for LEDs and buttons.",
+    points: [
+      "Safe general-purpose pins: GPIO 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, and 33.",
+      "GPIOs 34, 35, 36, and 39 are strictly input-only and have no internal pull-up resistors.",
+      "Use INPUT_PULLUP on buttons wired to GND so they read HIGH normally and LOW when pressed.",
+      "Always place a 220–330 Ω resistor in series with external LEDs.",
+    ],
+    syntax: `pinMode(15, INPUT_PULLUP);
+pinMode(26, OUTPUT);
+digitalWrite(26, digitalRead(15) == LOW ? HIGH : LOW);`,
+    watchOut: [
+      "Trying to drive an LED from GPIO 34–39 will never work (input-only).",
+      "Avoid pulling boot strapping pins (GPIO 0, 2, 12) wrong at startup or flashing may fail.",
+    ],
+    sources: [
+      ESP_DOC("GPIO API", "api/gpio.html"),
+      WOK("Pushbutton", "wokwi-pushbutton"),
+    ],
+  },
+  // 2: 12-bit ADC & LEDC PWM
+  {
+    summary:
+      "ESP32 reads analog voltages at 12-bit precision (0–4095 across 0–3.3V) and generates smooth hardware PWM using the LEDC peripheral.",
+    points: [
+      "analogRead() returns 0–4095 on ESP32 (4× finer than Arduino Uno's 0–1023).",
+      "Use ADC1 pins (GPIO 32–39) whenever Wi-Fi is active; ADC2 conflicts with the Wi-Fi radio.",
+      "Modern Arduino-ESP32 v3 sets up PWM with ledcAttach(pin, freqHz, resolutionBits) and ledcWrite(pin, duty).",
+      "8-bit LEDC resolution takes duty values from 0 (off) to 255 (full).",
+    ],
+    syntax: `analogReadResolution(12);
+int raw = analogRead(34);     // 0..4095
+ledcAttach(25, 5000, 8);
+ledcWrite(25, map(raw, 0, 4095, 0, 255));`,
+    watchOut: [
+      "Avoid ADC2 pins for analog sensors while Wi-Fi is running.",
+      "Do not pass 0–4095 directly to an 8-bit ledcWrite() — map it to 0–255 first.",
+    ],
+    sources: [
+      ESP_DOC("ADC API", "api/adc.html"),
+      ESP_DOC("LEDC PWM API", "api/ledc.html"),
+    ],
+  },
+  // 3: Touch sensor & RGB
+  {
+    summary:
+      "Classic ESP32 includes 10 built-in capacitive touch pins (T0–T9), and three LEDC PWM pins easily mix any RGB color.",
+    points: [
+      "touchRead(pin) measures pin capacitance — untouched reads ~65–80 and drops sharply below ~35 when touched.",
+      "Common touch pins include T0 (GPIO 4), T3 (GPIO 15), T4 (GPIO 13), T7 (GPIO 27), T8 (GPIO 33), T9 (GPIO 32).",
+      "Drive R, G, and B channels independently with ledcWrite() to blend custom status colors.",
+      "Use RGB states (e.g., green OK, cyan connecting, red alert) to give clear visual feedback.",
+    ],
+    syntax: `if (touchRead(4) < 35) {
+  ledcWrite(25, 0); ledcWrite(26, 220); ledcWrite(27, 255);
+}`,
+    watchOut: [
+      "Calibrate your touch threshold because wire length and environment affect the baseline.",
+      "Use separate series resistors on the R, G, and B legs of your LED.",
+    ],
+    sources: [
+      ESP_DOC("Touch Sensor API", "api/touch.html"),
+      WOK("RGB LED", "wokwi-rgb-led"),
+    ],
+  },
+  // 4: I2C LCD & sound
+  {
+    summary:
+      "ESP32's default I2C pins are GPIO 21 (SDA) and GPIO 22 (SCL) — different from Uno's A4/A5 — making LCD1602 displays quick to wire.",
+    points: [
+      "Connect I2C LCD SDA → GPIO 21 and SCL → GPIO 22 (most backpacks use address 0x27 or 0x3F).",
+      "setCursor(col, row) is zero-indexed: top-left corner is (0, 0).",
+      "Overwrite padded text instead of calling lcd.clear() every loop to avoid flicker.",
+      "Use tone(pin, freqHz, durationMs) for crisp audible alerts and boot chimes.",
+    ],
+    syntax: `LiquidCrystal_I2C lcd(0x27, 16, 2);
+lcd.init(); lcd.backlight();
+lcd.setCursor(0, 0);
+lcd.print("ESP32 Online    ");`,
+    watchOut: [
+      "Remember ESP32 uses GPIO 21/22 for I2C, NOT A4/A5 like Arduino Uno.",
+      "If using a 5V LCD module on real hardware, add a bidirectional logic-level shifter for SDA/SCL.",
+    ],
+    sources: [
+      WOK("LCD1602 I2C", "wokwi-lcd1602"),
+      WOK("Piezo Buzzer", "wokwi-buzzer"),
+    ],
+  },
+  // 5: Sensors & servo
+  {
+    summary:
+      "Pair DHT22 climate sensors, HC-SR04 ultrasonic ranging, and servo motors with JSON formatting to prepare real IoT telemetry.",
+    points: [
+      "Always check isnan(t) || isnan(h) before trusting a DHT22 reading.",
+      "HC-SR04 distance in cm = (pulseIn(ECHO, HIGH, 30000) * 0.0343) / 2.",
+      "Map ESP32's 12-bit dial (0–4095) into servo angles (0–180°) with map().",
+      "Format sensor readings as JSON (e.g., {\"temp\":25,\"hum\":58}) for web dashboards and MQTT.",
+    ],
+    syntax: `long us = pulseIn(ECHO, HIGH, 30000);
+int cm = us * 0.0343 / 2;
+int angle = map(analogRead(34), 0, 4095, 0, 180);`,
+    watchOut: [
+      "Always step down a real 5V HC-SR04 ECHO pin to 3.3V using a two-resistor voltage divider.",
+      "Give servos their own stable 5V supply sharing GND with the ESP32 on physical builds.",
+    ],
+    sources: [
+      WOK("DHT22", "wokwi-dht22"),
+      WOK("HC-SR04", "wokwi-hc-sr04"),
+      WOK("Servo", "wokwi-servo"),
+    ],
+  },
+  // 6: Timing & interrupts
+  {
+    summary:
+      "Non-blocking millis() keeps Wi-Fi and buttons snappy, and ESP32 supports hardware interrupts on nearly every input GPIO.",
+    points: [
+      "Always compare (millis() - lastTick >= interval) using unsigned long timestamps.",
+      "Unlike Uno (D2 & D3 only), ESP32 allows attachInterrupt() on almost all GPIOs.",
+      "Mark variables shared between an ISR and loop() as volatile.",
+      "Keep ISRs minimal — increment a flag/counter and handle Serial or display updates in loop().",
+    ],
+    syntax: `volatile int hits = 0;
+void onEdge() { hits++; }
+attachInterrupt(digitalPinToInterrupt(15), onEdge, FALLING);`,
+    watchOut: [
+      "Never use delay() or heavy Serial prints inside an interrupt handler (ISR).",
+      "Long blocking delays starve buttons and Wi-Fi keep-alive tasks.",
+    ],
+    sources: [
+      ESP_DOC("GPIO Interrupts", "api/gpio.html"),
+      ARD("Blink Without Delay", "built-in-examples/digital/BlinkWithoutDelay/"),
+    ],
+  },
+  // 7: Flash & deep sleep
+  {
+    summary:
+      "Persist configuration in Flash-backed EEPROM with EEPROM.commit(), and stretch battery life dramatically using deep sleep.",
+    points: [
+      "Call EEPROM.begin(size) once in setup() and EEPROM.commit() after writing so Flash actually updates.",
+      "On real modern projects, Espressif also recommends the Preferences (NVS) key-value library.",
+      "esp_sleep_enable_timer_wakeup() takes microseconds (1 second = 1,000,000 µs).",
+      "During deep sleep, ESP32 turns off the CPU and Wi-Fi radio until the wake timer triggers a fresh boot.",
+    ],
+    syntax: `EEPROM.begin(64);
+EEPROM.write(0, boots);
+EEPROM.commit();
+esp_sleep_enable_timer_wakeup(5000000);
+esp_deep_sleep_start();`,
+    watchOut: [
+      "Forgetting EEPROM.commit() on ESP32 silently loses every write on reboot.",
+      "Do not write to Flash/EEPROM rapidly inside an unthrottled loop() to avoid flash wear.",
+    ],
+    sources: [
+      ESP_DOC("EEPROM Library", "api/eeprom.html"),
+      ESP_DOC("Deep Sleep", "api/deepsleep.html"),
+    ],
+  },
+  // 8: Wi-Fi & networking
+  {
+    summary:
+      "ESP32 connects to existing routers in Station (STA) mode or creates its own local configuration hotspot in SoftAP mode.",
+    points: [
+      "WIFI_STA connects to your router with WiFi.begin(ssid, password) until WiFi.status() == WL_CONNECTED.",
+      "Read WiFi.localIP() for the assigned address and WiFi.RSSI() for signal strength (dBm).",
+      "WIFI_AP starts a local hotspot with WiFi.softAP(name, pass), usually reachable at 192.168.4.1.",
+      "Signal RSSI around -50 dBm is very strong; -80 dBm or lower is weak.",
+    ],
+    syntax: `WiFi.mode(WIFI_STA);
+WiFi.begin("MyWiFi", "password");
+// Local hotspot alternative:
+WiFi.softAP("Codnivo-ESP32", "12345678");`,
+    watchOut: [
+      "Classic ESP32 supports 2.4 GHz Wi-Fi only (not 5 GHz networks).",
+      "Never hardcode real Wi-Fi passwords in public repositories.",
+    ],
+    sources: [
+      ESP_DOC("Wi-Fi API", "api/wifi.html"),
+      WOK("ESP32 Wi-Fi Guide", "wokwi-esp32-devkit-c-v4"),
+    ],
+  },
+  // 9: Capstone IoT dashboard
+  {
+    summary:
+      "The Smart IoT Hub combines sensing (DHT22), user input (GPIO 15 button & GPIO 34 dial), local display (LCD + RGB), and Wi-Fi JSON telemetry.",
+    points: [
+      "Map ADC1 GPIO 34 (0–4095) into an adjustable temperature threshold limit.",
+      "Switch operating modes cleanly using edge detection on the INPUT_PULLUP button.",
+      "Reflect status simultaneously on the 16×2 I2C LCD (GPIO 21/22), RGB LED (25/26/27), and Serial JSON.",
+      "Always check pin conflicts — keep I2C (21/22), ADC1 (34), and PWM LEDs on separate GPIOs.",
+    ],
+    syntax: `int limit = map(analogRead(34), 0, 4095, 18, 40);
+if (temp >= limit) setRgb(255, 40, 40);`,
+    watchOut: [
+      "Verify every sensor shares a common GND with the ESP32.",
+      "Keep 3.3V logic boundaries clear when mixing 5V LCD/ultrasonic parts on physical hardware.",
+    ],
+    sources: [
+      ESP_DOC("ESP32 Arduino Core", ""),
+      WOK("ESP32 DevKit", "wokwi-esp32-devkit-c-v4"),
+    ],
+  },
+];

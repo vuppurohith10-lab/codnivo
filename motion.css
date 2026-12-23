@@ -133,10 +133,10 @@ main.featuredHub {
 
 .featuredGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
-@media (max-width: 1020px) {
+@media (max-width: 980px) {
   .featuredGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -264,6 +264,9 @@ main.featuredHub {
 }
 .featuredCard.arduino .featuredProgressBar > div {
   background: #0ea5e9;
+}
+.featuredCard.esp32 .featuredProgressBar > div {
+  background: #7c3aed;
 }
 .featuredCard.notes .featuredProgressBar > div {
   background: #6366f1;

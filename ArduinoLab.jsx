@@ -15,10 +15,11 @@ import {
   Braces,
 } from "lucide-react";
 import { buildWokwiDiagram } from "./arduino-course.js";
+import { buildEsp32WokwiDiagram } from "./esp32-course.js";
 import { createArduinoRuntime } from "./arduino-sim.js";
 
 const ardToken =
-  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^\s*#\s*[a-z]+|<[^>\n]+\.h>|\b(?:void|int|long|short|float|double|bool|boolean|byte|char|unsigned|signed|const|volatile|static|if|else|for|while|do|switch|case|default|break|continue|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|DHT11|DHT22|RISING|FALLING|CHANGE|Servo|LiquidCrystal_I2C|DHT|Serial|EEPROM)\b|\b(?:0[bB][01]+|0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[a-zA-Z_]\w*(?=\())/gm;
+  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^\s*#\s*[a-z]+|<[^>\n]+\.h>|\b(?:void|int|long|short|float|double|bool|boolean|byte|char|unsigned|signed|const|volatile|static|if|else|for|while|do|switch|case|default|break|continue|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|T[0-9]|DHT11|DHT22|RISING|FALLING|CHANGE|WIFI_STA|WIFI_AP|WIFI_AP_STA|WIFI_OFF|WL_CONNECTED|WL_DISCONNECTED|Servo|LiquidCrystal_I2C|DHT|Serial|EEPROM|WiFi|ESP)\b|\b(?:0[bB][01]+|0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[a-zA-Z_]\w*(?=\())/gm;
 
 function highlightArduino(src) {
   return src.split(ardToken).map((t, i) => {
@@ -28,9 +29,9 @@ function highlightArduino(src) {
     else if (/^["'<]/.test(t)) color = "#a5df93";
     else if (/^\s*#/.test(t)) color = "#e5a0ff";
     else if (/^\d/.test(t)) color = "#ffb579";
-    else if (/^(HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|DHT11|DHT22|RISING|FALLING|CHANGE)$/.test(t))
+    else if (/^(HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|T[0-9]|DHT11|DHT22|RISING|FALLING|CHANGE|WIFI_STA|WIFI_AP|WIFI_AP_STA|WIFI_OFF|WL_CONNECTED|WL_DISCONNECTED)$/.test(t))
       color = "#7dd3fc";
-    else if (/^(Serial|EEPROM|Servo|LiquidCrystal_I2C|DHT)$/.test(t))
+    else if (/^(Serial|EEPROM|Servo|LiquidCrystal_I2C|DHT|WiFi|ESP)$/.test(t))
       color = "#ffd166";
     else if (/^(void|int|long|short|float|double|bool|boolean|byte|char|unsigned|signed|const|volatile|static|if|else|for|while|do|switch|case|default|break|continue|return|true|false)$/.test(t))
       color = "#da9aff";
@@ -222,7 +223,126 @@ function UnoBoard({ snap, onReset }) {
   );
 }
 
-function PartCard({ part, snap, runtime }) {
+function Esp32Board({ snap, onReset }) {
+  const blueLed = snap.pins[2]?.pwm ?? 0;
+  const wifiOn = !!(snap.wifi?.connected || snap.wifi?.ap);
+  const leftPins = ["EN", "36", "39", "34", "35", "32", "33", "25", "26", "27", "14", "12", "13"];
+  const rightPins = ["23", "22", "TX", "RX", "21", "19", "18", "5", "17", "16", "4", "2", "15"];
+  return (
+    <svg
+      className="unoBoard"
+      viewBox="0 0 380 265"
+      role="img"
+      aria-label="ESP32 DevKit V1 board"
+    >
+      {/* Matte dark ESP32 PCB */}
+      <rect x="66" y="10" width="248" height="245" rx="14" fill="#1e222b" stroke="#0f1218" strokeWidth="3" />
+      {/* Gold PCB Wi-Fi Meander Antenna */}
+      <rect x="132" y="18" width="116" height="40" rx="4" fill="#141820" stroke="#374151" strokeWidth="1.2" />
+      <path
+        d="M142 50 V26 H154 V46 H166 V26 H178 V46 H190 V26 H202 V46 H214 V26 H226 V46 H238 V26"
+        fill="none"
+        stroke="#d4af37"
+        strokeWidth="3.2"
+        strokeLinecap="square"
+      />
+      {/* Metallic ESP-WROOM-32 RF Shield */}
+      <rect x="128" y="62" width="124" height="92" rx="6" fill="url(#espShield)" stroke="#64748b" strokeWidth="1.8" />
+      <defs>
+        <linearGradient id="espShield" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e2e8f0" />
+          <stop offset="50%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+      </defs>
+      <text x="190" y="99" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#1e293b" fontFamily="Inter Variable, sans-serif">
+        ESP-WROOM-32
+      </text>
+      <text x="190" y="114" textAnchor="middle" fontSize="7.6" fill="#334155" fontFamily="JetBrains Mono, monospace">
+        240 MHz • Wi-Fi / BLE
+      </text>
+      <text x="190" y="128" textAnchor="middle" fontSize="7" fill="#475569" fontFamily="JetBrains Mono, monospace">
+        {wifiOn ? (snap.wifi.connected ? `STA ${snap.wifi.ip}` : `AP ${snap.wifi.ip}`) : "3.3V LOGIC"}
+      </text>
+      {wifiOn && (
+        <g stroke="#38bdf8" strokeWidth="1.8" fill="none" opacity="0.9">
+          <path d="M270 30 Q282 40 270 50" />
+          <path d="M277 24 Q295 40 277 56" />
+        </g>
+      )}
+      {/* Left pin header */}
+      {leftPins.map((lbl, i) => {
+        const y = 28 + i * 17;
+        const p = /^\d+$/.test(lbl) ? snap.pins[Number(lbl)] : null;
+        const active = p && p.digital > 0;
+        return (
+          <g key={"l" + lbl}>
+            <circle cx="80" cy={y} r="4.5" fill={active ? "#a78bfa" : "#d4af37"} stroke="#111827" strokeWidth="1" />
+            <text x="90" y={y + 2.5} fontSize="7" fill="#cbd5e1" fontFamily="JetBrains Mono, monospace">
+              {lbl}
+            </text>
+          </g>
+        );
+      })}
+      {/* Right pin header */}
+      {rightPins.map((lbl, i) => {
+        const y = 28 + i * 17;
+        const p = /^\d+$/.test(lbl) ? snap.pins[Number(lbl)] : null;
+        const active = p && p.digital > 0;
+        return (
+          <g key={"r" + lbl}>
+            <circle cx="300" cy={y} r="4.5" fill={active ? "#38bdf8" : "#d4af37"} stroke="#111827" strokeWidth="1" />
+            <text x="290" y={y + 2.5} textAnchor="end" fontSize="7" fill="#cbd5e1" fontFamily="JetBrains Mono, monospace">
+              {lbl}
+            </text>
+          </g>
+        );
+      })}
+      {/* USB-UART chip & voltage regulator */}
+      <rect x="166" y="176" width="48" height="32" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1.2" />
+      <text x="190" y="195" textAnchor="middle" fontSize="6.5" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">
+        CP2102
+      </text>
+      {/* Status LEDs */}
+      <rect x="134" y="182" width="10" height="6" rx="1.5" fill={snap.running ? "#ef4444" : "#450a0a"} />
+      {snap.running && <circle cx="139" cy="185" r="8" fill="#ef4444" opacity="0.4" />}
+      <text x="139" y="198" textAnchor="middle" fontSize="6" fill="#cbd5e1" fontFamily="JetBrains Mono, monospace">PWR</text>
+
+      <rect x="236" y="182" width="10" height="6" rx="1.5" fill={blueLed > 0 ? "#38bdf8" : "#1e3a5f"} />
+      {blueLed > 0 && <circle cx="241" cy="185" r="10" fill="#38bdf8" opacity={(blueLed / 255) * 0.6} />}
+      <text x="241" y="198" textAnchor="middle" fontSize="6" fill="#cbd5e1" fontFamily="JetBrains Mono, monospace">IO2</text>
+
+      {/* EN / Reset button */}
+      <g
+        role="button"
+        tabIndex={0}
+        aria-label="Reset ESP32 board"
+        style={{ cursor: "pointer" }}
+        onClick={() => onReset?.()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onReset?.();
+          }
+        }}
+      >
+        <rect x="128" y="216" width="22" height="18" rx="3" fill="#475569" />
+        <circle cx="139" cy="225" r="5" fill="#e2e8f0" />
+        <text x="139" y="244" textAnchor="middle" fontSize="6" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">EN</text>
+      </g>
+      {/* BOOT button */}
+      <rect x="230" y="216" width="22" height="18" rx="3" fill="#475569" />
+      <circle cx="241" cy="225" r="5" fill="#e2e8f0" />
+      <text x="241" y="244" textAnchor="middle" fontSize="6" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">BOOT</text>
+
+      {/* Micro-USB Port */}
+      <rect x="166" y="232" width="48" height="28" rx="4" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function PartCard({ part, snap, runtime, board = "uno" }) {
+  const isEsp32 = board === "esp32";
   if (part.type === "led") {
     const val = snap.pins[part.pin]?.pwm ?? 0;
     const [base, bright] = ledColors[part.color] || ledColors.red;
@@ -305,9 +425,11 @@ function PartCard({ part, snap, runtime }) {
     );
   }
   if (part.type === "pot") {
-    const val = snap.analog[part.pin] ?? part.value ?? 512;
-    const deg = -135 + (val / 1023) * 270;
-    const volts = ((val * 5) / 1023).toFixed(2);
+    const maxVal = isEsp32 ? 4095 : 1023;
+    const refV = isEsp32 ? 3.3 : 5;
+    const val = snap.analog[part.pin] ?? part.value ?? Math.round(maxVal / 2);
+    const deg = -135 + (val / maxVal) * 270;
+    const volts = ((val * refV) / maxVal).toFixed(2);
     return (
       <div className="ardPart ardPartWide">
         <svg viewBox="0 0 60 60" className="ardSvg" aria-hidden="true">
@@ -322,12 +444,34 @@ function PartCard({ part, snap, runtime }) {
           <input
             type="range"
             min="0"
-            max="1023"
+            max={maxVal}
             value={val}
             aria-label={part.label}
             onChange={(e) => runtime.current?.setAnalog(part.pin, Number(e.target.value))}
           />
-          <small>{val} / 1023 · {volts} V</small>
+          <small>{val} / {maxVal} · {volts} V</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "touch") {
+    const val = snap.touch?.[part.pin] ?? part.value ?? 68;
+    const touched = val < 35;
+    return (
+      <div className="ardPart ardPartWide">
+        <div className="ardPartMeta" style={{ width: "100%" }}>
+          <b>{part.label}</b>
+          <input
+            type="range"
+            min="5"
+            max="100"
+            value={val}
+            aria-label={part.label}
+            onChange={(e) => runtime.current?.setTouch(part.pin, Number(e.target.value))}
+          />
+          <small>
+            touchRead: {val} {touched ? "· TOUCHED" : "· Idle"}
+          </small>
         </div>
       </div>
     );
@@ -385,7 +529,9 @@ function PartCard({ part, snap, runtime }) {
         </div>
         <div className="ardPartMeta">
           <b>{part.label}</b>
-          <small>I2C 0x27 · SDA=A4, SCL=A5</small>
+          <small>
+            {isEsp32 ? "I2C 0x27 · SDA=GPIO21, SCL=GPIO22" : "I2C 0x27 · SDA=A4, SCL=A5"}
+          </small>
         </div>
       </div>
     );
@@ -511,14 +657,68 @@ void loop() {
 }`,
 };
 
-export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) {
+export const esp32PlaygroundLesson = {
+  id: "esp32-playground",
+  title: "ESP32 DevKit V1 Playground",
+  parts: [
+    { type: "led", id: "led_b", pin: 2, color: "blue", label: "Onboard LED (GPIO 2)" },
+    { type: "led", id: "led_g", pin: 25, color: "green", label: "Green LED (GPIO 25)" },
+    { type: "button", id: "btn1", pin: 15, color: "blue", label: "Button (GPIO 15)" },
+    { type: "pot", id: "pot1", pin: 34, label: "ADC1 Dial (GPIO 34)", value: 2048 },
+    { type: "touch", id: "tch1", pin: 4, label: "Touch T0 (GPIO 4)", value: 68 },
+    { type: "lcd", id: "lcd1", label: "LCD1602 I2C (21/22)" },
+  ],
+  code: `#include <WiFi.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  pinMode(2, OUTPUT);
+  pinMode(25, OUTPUT);
+  pinMode(15, INPUT_PULLUP);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(115200);
+  WiFi.begin("Codnivo-IoT", "demo-pass");
+  Serial.print("ESP32 WiFi IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  int raw = analogRead(34);
+  int touched = touchRead(4) < 35;
+  int pressed = digitalRead(15) == LOW;
+  digitalWrite(2, touched ? HIGH : LOW);
+  digitalWrite(25, pressed ? HIGH : LOW);
+  lcd.setCursor(0, 0);
+  lcd.print("ADC:"); lcd.print(raw); lcd.print("       ");
+  lcd.setCursor(0, 1);
+  lcd.print(touched ? "TOUCHED!        " : pressed ? "BTN PRESSED!    " : "WiFi Connected  ");
+  delay(200);
+}`,
+};
+
+export default function ArduinoLab({
+  lesson,
+  board = "uno",
+  onCodeChange,
+}) {
+  const isEsp32 = board === "esp32";
+  const activeLesson =
+    lesson ?? (isEsp32 ? esp32PlaygroundLesson : playgroundLesson);
   const storageKey =
-    lesson.id === "playground" ? "ard_playground" : "ard_code_" + lesson.id;
+    activeLesson.id === "playground" || activeLesson.id === "esp32-playground"
+      ? isEsp32
+        ? "esp32_playground"
+        : "ard_playground"
+      : (isEsp32 ? "esp32_code_" : "ard_code_") + activeLesson.id;
   const [code, setCode] = useState(() => {
     try {
-      return localStorage.getItem(storageKey) ?? lesson.code;
+      return localStorage.getItem(storageKey) ?? activeLesson.code;
     } catch {
-      return lesson.code;
+      return activeLesson.code;
     }
   });
   const [editorTab, setEditorTab] = useState("sketch");
@@ -536,12 +736,19 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
   const logRef = useRef(null);
 
   const diagramJson = useMemo(
-    () => JSON.stringify(buildWokwiDiagram(lesson), null, 2),
-    [lesson],
+    () =>
+      JSON.stringify(
+        isEsp32
+          ? buildEsp32WokwiDiagram(activeLesson)
+          : buildWokwiDiagram(activeLesson),
+        null,
+        2,
+      ),
+    [activeLesson, isEsp32],
   );
 
   const [snap, setSnap] = useState(() => {
-    const temp = createArduinoRuntime({ initialParts: lesson.parts });
+    const temp = createArduinoRuntime({ board, initialParts: activeLesson.parts });
     return temp.snapshot();
   });
 
@@ -593,7 +800,8 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
     setError("");
     setSerial([]);
     const rt = createArduinoRuntime({
-      initialParts: lesson.parts,
+      board,
+      initialParts: activeLesson.parts,
       speed,
       onState: (s) => setSnap(s),
       onSerial: (line) => setSerial((prev) => [...prev.slice(-149), line]),
@@ -610,14 +818,14 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
   }
   function resetSketch() {
     stopSim();
-    setCode(lesson.code);
-    onCodeChange?.(lesson.code);
+    setCode(activeLesson.code);
+    onCodeChange?.(activeLesson.code);
     setSerial([]);
     setError("");
     try {
       localStorage.removeItem(storageKey);
     } catch {}
-    const temp = createArduinoRuntime({ initialParts: lesson.parts });
+    const temp = createArduinoRuntime({ board, initialParts: activeLesson.parts });
     setSnap(temp.snapshot());
   }
   function sendSerial(e) {
@@ -638,7 +846,11 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
   }
 
   const activePins = Object.entries(snap.pins).filter(
-    ([k, p]) => p.mode !== "INPUT" || p.digital > 0 || p.pressed || Number(k) === 13,
+    ([k, p]) =>
+      p.mode !== "INPUT" ||
+      p.digital > 0 ||
+      p.pressed ||
+      Number(k) === (isEsp32 ? 2 : 13),
   );
 
   return (
@@ -807,7 +1019,7 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
           )}
           <div className="wokwiSerial">
             <div className="wokwiSerialHead">
-              <span>Serial Monitor · 9600 baud</span>
+              <span>Serial Monitor · {isEsp32 ? "115200" : "9600"} baud</span>
               <button
                 type="button"
                 title="Clear serial monitor"
@@ -822,7 +1034,9 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
                 ? serial.join("\n")
                 : snap.running
                   ? "Running… waiting for Serial output."
-                  : "Click Start to simulate this Arduino Uno R3 sketch."}
+                  : isEsp32
+                    ? "Click Start to simulate this ESP32 DevKit V1 sketch."
+                    : "Click Start to simulate this Arduino Uno R3 sketch."}
             </pre>
             <form onSubmit={sendSerial}>
               <input
@@ -846,10 +1060,20 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
           <div className="wokwiCanvasTop">
             <span className={"wokwiStatus " + (snap.running ? "on" : "")}>
               <i />
-              {snap.running ? "Simulating · 16 MHz" : "Ready · Uno R3"}
+              {snap.running
+                ? isEsp32
+                  ? "Simulating · 240 MHz"
+                  : "Simulating · 16 MHz"
+                : isEsp32
+                  ? "Ready · ESP32 DevKit V1"
+                  : "Ready · Uno R3"}
             </span>
             <a
-              href="https://wokwi.com/projects/new/arduino-uno"
+              href={
+                isEsp32
+                  ? "https://wokwi.com/projects/new/esp32"
+                  : "https://wokwi.com/projects/new/arduino-uno"
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="wokwiExt"
@@ -858,20 +1082,31 @@ export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) 
             </a>
           </div>
           <div className="wokwiBoardWrap">
-            <UnoBoard snap={snap} onReset={restartBoard} />
+            {isEsp32 ? (
+              <Esp32Board snap={snap} onReset={restartBoard} />
+            ) : (
+              <UnoBoard snap={snap} onReset={restartBoard} />
+            )}
           </div>
-          {(lesson.parts?.length ?? 0) > 0 && (
+          {(activeLesson.parts?.length ?? 0) > 0 && (
             <div className="ardParts">
-              {lesson.parts.map((part) => (
-                <PartCard key={part.id} part={part} snap={snap} runtime={runtime} />
+              {activeLesson.parts.map((part) => (
+                <PartCard
+                  key={part.id}
+                  part={part}
+                  snap={snap}
+                  runtime={runtime}
+                  board={board}
+                />
               ))}
             </div>
           )}
           <div className="wokwiPins">
             <Cpu aria-hidden="true" />
-            {activePins.map(([pin, state]) => (
+            {activePins.slice(0, 12).map(([pin, state]) => (
               <span key={pin} className={state.digital > 0 ? "hi" : ""}>
-                D{pin}: {state.isPwm ? `${state.pwm}` : state.digital ? "HIGH" : "LOW"}
+                {isEsp32 ? "IO" : "D"}
+                {pin}: {state.isPwm ? `${state.pwm}` : state.digital ? "HIGH" : "LOW"}
               </span>
             ))}
           </div>
