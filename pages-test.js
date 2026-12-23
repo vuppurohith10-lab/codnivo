@@ -4,15 +4,27 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 const port = 3287;
 const server = spawn(process.execPath, ["server.js"], {
-  env: { ...process.env, DB_PATH: ":memory:", PORT: String(port) },
+  env: {
+    ...process.env,
+    ACCOUNT_PROXY_SECRET: "proxy-test",
+    TUTOR_URL: "https://127.0.0.1/api/tutor",
+    DB_PATH: ":memory:",
+    PORT: String(port),
+  },
 });
 const nativeFetch = globalThis.fetch;
 try {
   await once(server.stdout, "data");
   // Stand in for the TLS origin, keeping the real Node API and database.
-  const env = { ACCOUNT_ORIGIN: "https://api.example.test" };
+  let ip = "192.0.2.4";
+  const env = {
+    ACCOUNT_PROXY_SECRET: "proxy-test",
+    ACCOUNT_ORIGIN: "https://api.example.test",
+  };
   globalThis.fetch = (url, options) => {
     assert.equal(new URL(url).origin, env.ACCOUNT_ORIGIN);
+    assert.ok(options.signal);
+    assert.equal(options.headers.get("x-forwarded-for"), ip);
     return nativeFetch("http://127.0.0.1:" + port + new URL(url).pathname, {
       ...options,
       duplex: "half",
@@ -22,7 +34,12 @@ try {
   function call(action, data, config = env) {
     const request = new Request("https://learn.example.test/api/" + action, {
       method: data ? "POST" : "GET",
-      headers: { "x-codnivo": "1", "content-type": "application/json", cookie },
+      headers: {
+        "cf-connecting-ip": ip,
+        "x-codnivo": "1",
+        "content-type": "application/json",
+        cookie,
+      },
       body: JSON.stringify(data),
     });
     return onRequest({ request, params: { action }, env: config });
@@ -39,7 +56,18 @@ try {
   assert.equal((await (await call("me")).json()).user.name, "Student");
   assert.equal((await call("logout", {})).status, 200);
   assert.equal((await (await call("me")).json()).user, undefined);
-  console.log("Pages account proxy passed");
+  for (let i = 0; i < 5; i++)
+    assert.equal((await call("forgot", {})).status, 400);
+  assert.equal((await call("forgot", {})).status, 429);
+  ip = "192.0.2.5";
+  assert.equal((await call("forgot", {})).status, 400);
+  const self = await nativeFetch("http://127.0.0.1:" + port + "/api/tutor", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-codnivo": "1" },
+    body: "{}",
+  });
+  assert.deepEqual(await self.json(), { offline: true });
+  console.log("Pages account proxy and tutor checks passed");
 } finally {
   globalThis.fetch = nativeFetch;
   server.kill();

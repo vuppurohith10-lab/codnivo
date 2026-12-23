@@ -26,11 +26,25 @@ try {
   page.on("pageerror", (e) => console.error(e));
   page.on("console", (m) => console.log(m.text().slice(0, 160)));
   await new Promise((r) => setTimeout(r, 350));
+  const blocked = await browser.newPage();
+  await blocked.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw Error("Storage blocked");
+      },
+    }),
+  );
+  await blocked.goto("http://127.0.0.1:3193/?lesson=12&tab=coding");
+  await blocked.locator(".codingNav").waitFor({ timeout: 10000 });
+  await blocked.getByTitle("Toggle theme").click();
+  await blocked.close();
   await page.goto("http://127.0.0.1:3193");
   await page.getByText("Welcome back", { exact: true }).waitFor();
   await page.getByText("Continue as guest").waitFor();
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.getByText(/Google sign-in is not available yet/).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Continue with Google" }).count(),
+    0,
+  );
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await page.getByRole("button", { name: "Back to sign in" }).click();
   await page.evaluate(() => document.fonts.ready);
@@ -93,6 +107,15 @@ try {
     .screenshot({ path: "/tmp/tutor-dialog.png", animations: "disabled" });
   await page.getByTitle("Close tutor").click();
   await page.locator(".askNivo").waitFor();
+  await page.locator(".moduleTabs button").last().click();
+  assert.match(page.url(), /lesson=0&tab=coding/);
+  assert.equal(await page.locator(".bubble.assistant").count(), 1);
+  await page.goBack();
+  await page.locator(".hero").waitFor();
+  await page.goForward();
+  await page.locator(".codingNav").waitFor();
+  await page.goBack();
+  await page.locator(".hero").waitFor();
   await page.screenshot({ animations: "disabled", path: "/tmp/cod.png" });
   const click = (t) => page.getByText(t, { exact: true }).first().click();
   const fill = (n, t) => page.locator("input[name=" + n + "]").fill(t);
@@ -139,6 +162,7 @@ try {
     Linux: ["Install GCC on Linux"],
   })) {
     await platform.selectOption(key);
+    if ((await heading()) !== "Install VS Code") await click("Install VS Code");
     assert.equal(await heading(), "Install VS Code");
 
     assert.match(await page.locator(".row").innerText(), /^0 of 139/);
@@ -200,6 +224,7 @@ try {
   await page.locator("form .orange").click();
   const start = page.getByRole("button", { name: "Start learning" });
   await start.waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("guest")), null);
   assert.equal(await page.locator(".hero").count(), 0);
   await page.screenshot({
     path: "/tmp/library-mobile.png",
@@ -325,6 +350,9 @@ try {
   await tab("Coding");
   assert.equal(await heading(), "Walk the list");
   assert.equal(await page.locator('a[href*="youtu"]').count(), 0);
+  await page.goto("http://127.0.0.1:3193/?lesson=11");
+  await page.getByText("Test", { exact: true }).first().waitFor();
+  assert.equal(await heading(), "Your first C program");
   console.log("Passed");
 } finally {
   await browser.close();

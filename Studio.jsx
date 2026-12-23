@@ -10,18 +10,28 @@ export default function Studio({ small = false }) {
     )
       return;
     let live = true,
-      release;
+      release,
+      timer;
     const fail = () => {
       delete el.dataset.drawn;
     };
     el.addEventListener("webglcontextlost", fail);
-    import("./studio.js")
-      .then(({ mount }) => {
-        if (live) release = mount(el);
-      })
-      .catch(fail);
+    const start = () => {
+      import("./studio.js")
+        .then(({ mount }) => {
+          if (live) release = mount(el);
+        })
+        .catch(fail);
+    };
+    const idle =
+      typeof requestIdleCallback === "function"
+        ? requestIdleCallback(start, { timeout: 1500 })
+        : (timer = setTimeout(start, 250));
     return () => {
       live = false;
+      if (typeof cancelIdleCallback === "function" && timer === undefined)
+        cancelIdleCallback(idle);
+      clearTimeout(timer);
       el.removeEventListener("webglcontextlost", fail);
       release?.();
     };

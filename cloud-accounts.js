@@ -29,7 +29,7 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,expires INTEGER,hits INTEGER)",
   "CREATE INDEX IF NOT EXISTS deadlines ON attempts(expires)",
 ];
-let initialized = false;
+const initialized = new WeakSet();
 async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -81,9 +81,9 @@ export async function accounts({ request, env, params, waitUntil }) {
   const db = env.CODNIVO_DB,
     action = params.action,
     now = Date.now();
-  if (!initialized) {
+  if (!initialized.has(db)) {
     await db.batch(schema.map((s) => db.prepare(s)));
-    initialized = true;
+    initialized.add(db);
   }
   const sql = (s, ...args) => db.prepare(s).bind(...args);
   const get = (s, ...args) => sql(s, ...args).first();
@@ -108,7 +108,8 @@ export async function accounts({ request, env, params, waitUntil }) {
     });
   if (
     request.headers.get("x-codnivo") !== "1" ||
-    request.headers.get("content-type")?.split(";")[0] !== "application/json"
+    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+      "application/json"
   )
     return fail("Invalid request.", 403);
   if (Number(request.headers.get("content-length")) > 12288)
@@ -150,6 +151,12 @@ export async function accounts({ request, env, params, waitUntil }) {
     return reply({});
   }
   const forgot = action === "forgot";
+  if (Math.random() < 0.05) {
+    await db.batch([
+      sql("DELETE FROM attempts WHERE expires<=?", now),
+      sql("DELETE FROM sessions WHERE expires<=?", now),
+    ]);
+  }
   const ip = await digest(
     (forgot ? "reset" : "login") +
       (request.headers.get("cf-connecting-ip") || "local"),
@@ -195,7 +202,7 @@ export async function accounts({ request, env, params, waitUntil }) {
     await sql(
       "INSERT OR IGNORE INTO students(email,name,google) VALUES(?,?,?)",
       g.email.toLowerCase(),
-      g.name || g.email,
+      (String(g.name || "").trim() || g.email).slice(0, 60),
       g.sub,
     ).run();
     const student = await get("SELECT * FROM students WHERE google=?", g.sub);
@@ -237,6 +244,7 @@ export async function accounts({ request, env, params, waitUntil }) {
       waitUntil(
         fetch("https://api.resend.com/emails", {
           method: "POST",
+          signal: AbortSignal.timeout(8000),
           headers: {
             Authorization: "Bearer " + env.RESEND_API_KEY,
             "Content-Type": "application/json",
@@ -248,9 +256,11 @@ export async function accounts({ request, env, params, waitUntil }) {
             text:
               "Your Codnivo code is " + code + ". It expires in 10 minutes.",
           }),
-        }).then((r) => {
-          if (!r.ok) console.error("Email delivery failed", r.status);
-        }),
+        })
+          .then((r) => {
+            if (!r.ok) console.error("Email delivery failed", r.status);
+          })
+          .catch((e) => console.error("Email delivery failed", e.name)),
       );
     return reply({});
   }

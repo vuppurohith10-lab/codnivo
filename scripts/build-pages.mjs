@@ -13,6 +13,13 @@ const clangSrc = path.join(
   "assets",
 );
 
+const seo = spawnSync(
+  process.execPath,
+  [path.join(root, "scripts", "generate-seo.mjs")],
+  { cwd: root, stdio: "inherit" },
+);
+if (seo.status !== 0) process.exit(seo.status ?? 1);
+
 const build = spawnSync(
   process.execPath,
   [viteBin, "build", "--configLoader", "native"],

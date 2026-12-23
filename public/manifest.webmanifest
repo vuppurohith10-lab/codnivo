@@ -1,0 +1,17 @@
+{
+  "name": "Codnivo — C Programming",
+  "short_name": "Codnivo",
+  "description": "Interactive C programming course with an in-browser Clang compiler, quizzes, and coding exercises.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fa",
+  "theme_color": "#ff6325",
+  "icons": [
+    {
+      "src": "/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

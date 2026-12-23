@@ -43,6 +43,15 @@ export async function onRequest(context) {
     for (const key of ["content-type", "x-codnivo"]) {
       if (request.headers.has(key)) headers.set(key, request.headers.get(key));
     }
+    const clientIp = request.headers.get("cf-connecting-ip");
+    if (clientIp) {
+      headers.set("x-forwarded-for", clientIp);
+      headers.set("cf-connecting-ip", clientIp);
+      if (env.ACCOUNT_PROXY_SECRET) {
+        headers.set("x-codnivo-client", clientIp);
+        headers.set("x-codnivo-proxy", env.ACCOUNT_PROXY_SECRET);
+      }
+    }
     const session = request.headers
       .get("cookie")
       ?.match(/(?:^|;\s*)(sid=[a-f0-9]{64})(?:;|$)/);
@@ -52,11 +61,22 @@ export async function onRequest(context) {
       headers,
       method: request.method,
       ...(hasBody ? { body: request.body, duplex: "half" } : {}),
+      signal: AbortSignal.timeout(10000),
       redirect: "manual",
     });
-    if (!response.headers.get("content-type")?.includes("application/json"))
+    if (
+      !response.headers
+        .get("content-type")
+        ?.toLowerCase()
+        .includes("application/json")
+    )
       return unavailable();
-    return response;
+    const outHeaders = new Headers(response.headers);
+    outHeaders.set("Cache-Control", "no-store");
+    return new Response(response.body, {
+      status: response.status,
+      headers: outHeaders,
+    });
   } catch {
     return unavailable();
   }

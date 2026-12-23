@@ -2,16 +2,29 @@ import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, X, ArrowUp, BookOpen, Trash2 } from "lucide-react";
 import { studyNotes } from "./tutor.js";
 import { reference } from "./catalog.js";
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+function Inline({ text }) {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
+      return <code key={i}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4)
+      return <strong key={i}>{part.slice(2, -2)}</strong>;
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
 function Bubble({ text }) {
-  return text
-    .split("```")
-    .map((part, i) =>
-      i % 2 ? (
-        <pre key={i}>{part.replace(/^c?\n/i, "")}</pre>
-      ) : (
-        <span key={i}>{part.replace(/\*\*|`/g, "")}</span>
-      ),
+  const parts = text.split("```");
+  return parts.map((part, i) => {
+    const isCodeBlock = i % 2 === 1 && i < parts.length - 1;
+    if (isCodeBlock) return <pre key={i}>{part.replace(/^c?\n/i, "")}</pre>;
+    return (
+      <span key={i}>
+        <Inline text={part} />
+      </span>
     );
+  });
 }
 export default function Tutor({ lesson, tab, go }) {
   const [opened, set] = useState(false),
@@ -30,7 +43,7 @@ export default function Tutor({ lesson, tab, go }) {
         set(false);
         button.current.focus({ preventScroll: true });
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         set((v) => !v);
       }
@@ -44,7 +57,7 @@ export default function Tutor({ lesson, tab, go }) {
   async function send(q) {
     if (waiting || !q.trim()) return;
     const question = q.trim(),
-      next = [...history, { from: "student", text: question }].slice(-15);
+      next = [...history, { from: "student", text: question }];
     save(next);
     type("");
     wait(true);
@@ -90,8 +103,8 @@ export default function Tutor({ lesson, tab, go }) {
         onClick={() => set(true)}
         inert={opened}
       >
-        <Sparkles />
-        Ask Nivo AI<kbd>⌘ K</kbd>
+        <Sparkles aria-hidden="true" />
+        Ask Nivo AI<kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd>
       </button>
       <section
         className="chat"
@@ -100,24 +113,26 @@ export default function Tutor({ lesson, tab, go }) {
         inert={!opened}
       >
         <div className="chatHeader">
-          <Sparkles />
+          <Sparkles aria-hidden="true" />
           <b>Nivo AI</b>
           <span className="grow" />
           <button
             disabled={waiting || !history.length}
             title="Clear conversation"
+            aria-label="Clear conversation"
             onClick={() => save([])}
           >
-            <Trash2 />
+            <Trash2 aria-hidden="true" />
           </button>
           <button
             title="Close tutor"
+            aria-label="Close tutor"
             onClick={() => {
               set(false);
               button.current.focus({ preventScroll: true });
             }}
           >
-            <X />
+            <X aria-hidden="true" />
           </button>
         </div>
         <div className="chatLesson">
@@ -187,8 +202,14 @@ export default function Tutor({ lesson, tab, go }) {
           </button>
         </form>
         <small>
-          Chat uses Cloudflare AI. Omit private details.{" "}
-          <a href={reference(lesson.id)[1]} target="_blank" rel="noreferrer">
+          {history.some((h) => h.from === "notes")
+            ? "Showing matching course notes when AI is unavailable. "
+            : "Replies may use external AI. Omit private details. "}
+          <a
+            href={reference(lesson.id)[1]}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Check the lesson source
           </a>
         </small>

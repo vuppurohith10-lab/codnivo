@@ -71,6 +71,8 @@ PORT=3000
 NODE_ENV=production
 DB_PATH=$DB_DIR/codnivo.sqlite
 DEV_OTP=false
+OFFLINE_TUTOR=true
+MAX_SCRYPT=2
 GOOGLE_CLIENT_ID=
 SMTP_HOST=
 SMTP_PORT=587
@@ -95,17 +97,39 @@ After=network.target
 Type=simple
 User=$APP_USER
 WorkingDirectory=$APP_DIR
+Environment=NODE_ENV=production
 ExecStart=$NODE_BIN --env-file-if-exists=.env server.js
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=$DB_DIR
+UMask=0077
+MemoryMax=768M
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
+sudo tee /etc/systemd/system/codnivo-backup.service >/dev/null <<EOF
+[Unit]
+Description=Back up Codnivo SQLite
+
+[Service]
+Type=oneshot
+User=$APP_USER
+WorkingDirectory=$APP_DIR
+ExecStart=$NODE_BIN --env-file-if-exists=.env scripts/backup.mjs
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=$DB_DIR
+NoNewPrivileges=true
+PrivateTmp=true
+EOF
+sudo install -m 644 deploy/codnivo-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
+sudo systemctl enable --now codnivo-backup.timer
 sudo systemctl enable --now codnivo
 sudo systemctl restart codnivo
 

@@ -84,10 +84,10 @@ function Quiz({ quiz, answers, onSubmit }) {
                 className="reference"
                 href={q.source[1]}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 {q.source[0]}
-                <ExternalLink />
+                <ExternalLink aria-hidden="true" />
               </a>
             </>
           )}
@@ -107,16 +107,23 @@ function Quiz({ quiz, answers, onSubmit }) {
       ) : (
         <div className="reviewRow">
           <span>{chosen.filter(Number.isInteger).length} of 4 answered</span>
-          <button
-            className="orange"
-            disabled={!ready}
-            onClick={() => {
-              onSubmit(chosen);
-              setDraft(null);
-            }}
-          >
-            Submit quiz
-          </button>
+          <div className="exampleLinks">
+            {draft && answers && (
+              <button className="complete" onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            )}
+            <button
+              className="orange"
+              disabled={!ready}
+              onClick={() => {
+                onSubmit(chosen);
+                setDraft(null);
+              }}
+            >
+              Submit quiz
+            </button>
+          </div>
         </div>
       )}
     </section>
@@ -137,7 +144,11 @@ function CodingTask({ task, best, submit, Editor }) {
       board.current &&
       board.current.getBoundingClientRect().top > window.innerHeight - 190
     ) {
-      board.current.scrollIntoView({ block: "start" });
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      board.current.scrollIntoView({
+        block: "nearest",
+        behavior: reduced ? "auto" : "smooth",
+      });
     }
   }, [attempt]);
   const current = attempt?.count;

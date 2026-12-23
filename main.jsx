@@ -28,8 +28,7 @@ import {
   Layers,
   GraduationCap,
 } from "lucide-react";
-import "@fontsource-variable/inter/index.css";
-import "@fontsource/jetbrains-mono/latin-400.css";
+import "./fonts.css";
 import "./style.css";
 import "./welcome.css";
 import Studio from "./Studio.jsx";
@@ -58,13 +57,73 @@ import {
 const pad = (n) => String(n + 1).padStart(2, "0");
 const empty = { done: [], saved: [], current: 0 };
 
+function storageGet(k, fallback = "") {
+  try {
+    return localStorage.getItem(k) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function storageSet(k, v) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+}
+function storageRemove(k) {
+  try {
+    localStorage.removeItem(k);
+  } catch {}
+}
 const read = () => {
   try {
-    return normalize(JSON.parse(localStorage.guest || "null") || empty);
+    return normalize(JSON.parse(storageGet("guest") || "null") || empty);
   } catch {
     return normalize(empty);
   }
 };
+function parseUrlRoute() {
+  const q = new URLSearchParams(location.search);
+  const rawLesson = q.get("lesson");
+  const lessonId =
+    rawLesson !== null && /^\d+$/.test(rawLesson) ? Number(rawLesson) : null;
+  const tabParam = q.get("tab");
+  const tab =
+    tabParam === "quiz" || tabParam === "coding" || tabParam === "lesson"
+      ? tabParam
+      : "lesson";
+  const pageParam = q.get("page");
+  const page =
+    pageParam === "compiler"
+      ? "Compiler"
+      : pageParam === "bookmarks"
+        ? "Bookmarks"
+        : pageParam === "library"
+          ? "Library"
+          : "Course";
+  const hasDeepLink =
+    (lessonId !== null && !!lessons[lessonId]) ||
+    pageParam === "compiler" ||
+    pageParam === "bookmarks" ||
+    pageParam === "library";
+  return {
+    lessonId: lessonId !== null && lessons[lessonId] ? lessonId : null,
+    tab,
+    page,
+    hasDeepLink,
+  };
+}
+function buildUrl(page, lessonId, tab) {
+  const q = new URLSearchParams();
+  if (page === "Compiler") q.set("page", "compiler");
+  else if (page === "Bookmarks") q.set("page", "bookmarks");
+  else if (page === "Library") q.set("page", "library");
+  else if (Number.isInteger(lessonId) && lessons[lessonId]) {
+    q.set("lesson", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
+  }
+  const s = q.toString();
+  return location.pathname + (s ? "?" + s : "");
+}
 async function api(path, data) {
   const r = await fetch(
     "/api/" + path,
@@ -73,6 +132,7 @@ async function api(path, data) {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
           body: JSON.stringify(data),
+          signal: AbortSignal.timeout(12000),
         }
       : { signal: AbortSignal.timeout(9000) },
   );
@@ -86,6 +146,7 @@ function Auth({ config, login, guest, dark, toggle }) {
   const [mode, set] = state("login"),
     [email, E] = state(""),
     [error, err] = state(""),
+    [notice, isNotice] = state(false),
     [pending, busy] = state(false),
     [visible, show] = state(false),
     [delay, countdown] = state(0);
@@ -106,6 +167,7 @@ function Auth({ config, login, guest, dark, toggle }) {
     set(m);
     show(false);
     err("");
+    isNotice(false);
   }
   effect(() => {
     if (!normal || !config.google || !config.ready) return;
@@ -169,9 +231,11 @@ function Auth({ config, login, guest, dark, toggle }) {
         change("reset");
       } else {
         change("login");
+        isNotice(true);
         err("Password updated. Sign in to continue.");
       }
     } catch (e) {
+      isNotice(false);
       err(e.message);
     } finally {
       busy(false);
@@ -213,8 +277,13 @@ function Auth({ config, login, guest, dark, toggle }) {
         </h1>
       </section>
       <section className="entry">
-        <button className="themeSwitch" title="Toggle theme" onClick={toggle}>
-          {dark ? <Sun /> : <Moon />}
+        <button
+          className="themeSwitch"
+          title="Toggle theme"
+          aria-label="Toggle theme"
+          onClick={toggle}
+        >
+          {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
         </button>
         <div className="credentials">
           <h2>{titles[mode]}</h2>
@@ -229,42 +298,9 @@ function Auth({ config, login, guest, dark, toggle }) {
                   <button onClick={() => location.reload()}>try again</button>.
                 </div>
               )}
-              {normal && (
+              {normal && config.google && (
                 <>
-                  <div ref={ref} className="provider">
-                    {!config.google && (
-                      <button
-                        type="button"
-                        disabled={config.offline}
-                        title="Google sign-in is not set up yet"
-                        onClick={() =>
-                          err(
-                            "Google sign-in is not available yet. Use your email and password to sign in.",
-                          )
-                        }
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            fill="#4285f4"
-                            d="M22.6 12.25c0-.78-.07-1.54-.2-2.25H12v4.26h5.95c-.26 1.37-1.04 2.53-2.21 3.31v2.76h3.57c2.09-1.92 3.29-4.75 3.29-8.08Z"
-                          />
-                          <path
-                            fill="#34a853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.67l-3.56-2.76c-.98.66-2.23 1.05-3.72 1.05-2.87 0-5.31-1.94-6.18-4.55H2.14v2.85A11 11 0 0012 23Z"
-                          />
-                          <path
-                            fill="#fbbc05"
-                            d="M5.82 14.07a6.6 6.6 0 010-4.14V7.08H2.14a11 11 0 000 9.84Z"
-                          />
-                          <path
-                            fill="#ea4335"
-                            d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0012 1a11 11 0 00-9.86 6.08l3.68 2.85A6.51 6.51 0 0112 5.38Z"
-                          />
-                        </svg>
-                        Continue with Google
-                      </button>
-                    )}
-                  </div>
+                  <div ref={ref} className="provider" />
                   <div className="or">or continue with email</div>
                 </>
               )}
@@ -361,23 +397,22 @@ function Auth({ config, login, guest, dark, toggle }) {
                         <button
                           type="button"
                           title={visible ? "Hide password" : "Show password"}
+                          aria-label={
+                            visible ? "Hide password" : "Show password"
+                          }
                           onClick={() => show(!visible)}
                         >
-                          {visible ? <EyeOff /> : <Eye />}
+                          {visible ? (
+                            <EyeOff aria-hidden="true" />
+                          ) : (
+                            <Eye aria-hidden="true" />
+                          )}
                         </button>
                       </span>
                     </div>
                   )}
                   {error && (
-                    <div
-                      role={
-                        error.startsWith("Password updated")
-                          ? "status"
-                          : "alert"
-                      }
-                    >
-                      {error}
-                    </div>
+                    <div role={notice ? "status" : "alert"}>{error}</div>
                   )}
                   <button
                     disabled={pending || (mode === "forgot" && !config.reset)}
@@ -425,36 +460,40 @@ function Auth({ config, login, guest, dark, toggle }) {
     </div>
   );
 }
+const cToken =
+  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^\s*#\s*[a-z]+|<[^>\n]+\.h>|\b(?:void|int|char|short|long|float|double|unsigned|signed|const|static|extern|volatile|register|auto|typedef|struct|union|enum|sizeof|return|if|else|switch|case|default|for|while|do|break|continue|goto|bool|true|false|NULL|size_t|FILE|stdin|stdout|stderr)\b|\b(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?[uUlLfF]*)\b|\b[a-zA-Z_]\w*(?=\())/gm;
+const cBuiltins =
+  /^(main|printf|fprintf|sprintf|snprintf|puts|putchar|scanf|sscanf|fgets|getchar|fopen|fclose|fread|fwrite|malloc|calloc|realloc|free|strlen|strcmp|strcpy|strncpy|memcpy|memset|qsort|bsearch|pow|sqrt|abs|fabs|exit|assert)$/;
 function highlight(s) {
-  return s
-    .split(
-      /(".*?"|#include|<[^>]+\.h>|\b(?:void|int|return|if|else|for|char|while|double|struct|switch|break)\b|\b\d+\b|\b\w+(?=\())/g,
+  return s.split(cToken).map((t, i) => {
+    if (!(i % 2)) return t;
+    let color = "#da9aff";
+    if (t.startsWith("//") || t.startsWith("/*")) color = "#7c8294";
+    else if (/^["'<]/.test(t)) color = "#a5df93";
+    else if (/^\s*#/.test(t)) color = "#e5a0ff";
+    else if (/^\d/.test(t)) color = "#ffb579";
+    else if (cBuiltins.test(t)) color = "#88c9ff";
+    else if (/^(NULL|FILE|stdin|stdout|stderr|size_t|bool|true|false)$/.test(t))
+      color = "#7dd3fc";
+    else if (
+      /^(void|int|char|short|long|float|double|unsigned|signed|const|static|extern|volatile|register|auto|typedef|struct|union|enum|sizeof|return|if|else|switch|case|default|for|while|do|break|continue|goto)$/.test(
+        t,
+      )
     )
-    .map((t, i) =>
-      i % 2 ? (
-        <span
-          key={i}
-          style={{
-            color: /^["<]/.test(t)
-              ? "#a5df93"
-              : /^\d/.test(t)
-                ? "#ffb579"
-                : /^(main|printf|puts|scanf|free|malloc|pow|sqrt)$/.test(t)
-                  ? "#88c9ff"
-                  : "#da9aff",
-          }}
-        >
-          {t}
-        </span>
-      ) : (
-        t
-      ),
+      color = "#da9aff";
+    else color = "#88c9ff";
+    return (
+      <span key={i} style={{ color }}>
+        {t}
+      </span>
     );
+  });
 }
 function Editor({ lesson, full, onGrade, onEdit, onError }) {
   const key = full ? "playground" : "code" + lesson.id;
-  const [code, C] = state(localStorage[key] ?? lesson.code),
-    [input, I] = state(lesson.input),
+  const inputKey = "stdin_" + key;
+  const [code, C] = state(() => storageGet(key, lesson.code)),
+    [input, I] = state(() => storageGet(inputKey, lesson.input)),
     [busy, B] = state(false),
     [out, O] = state(""),
     [copied, P] = state(false);
@@ -534,19 +573,22 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
         <div className="grow" />
         <button
           title="Reset code"
+          aria-label="Reset code"
           disabled={busy}
           onClick={() => {
             onEdit?.();
             C(lesson.code);
             I(lesson.input);
             O("");
-            localStorage.removeItem(key);
+            storageRemove(key);
+            storageRemove(inputKey);
           }}
         >
-          <RotateCcw />
+          <RotateCcw aria-hidden="true" />
         </button>
         <button
           title="Copy code"
+          aria-label="Copy code"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(code);
@@ -559,7 +601,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
             }
           }}
         >
-          {copied ? <Check /> : <Copy />}
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         </button>
         <button className="orange" onClick={run}>
           {busy ? <Square /> : <Play fill="currentColor" />}
@@ -585,11 +627,53 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
               e.target.scrollTop;
             pre.current.scrollLeft = e.target.scrollLeft;
           }}
+          onKeyDown={(e) => {
+            if (
+              busy ||
+              e.nativeEvent.isComposing ||
+              e.altKey ||
+              e.ctrlKey ||
+              e.metaKey ||
+              e.shiftKey
+            )
+              return;
+            const el = e.currentTarget;
+            const start = el.selectionStart,
+              end = el.selectionEnd;
+            if (e.key === "Tab" && start === end) {
+              e.preventDefault();
+              const next = code.slice(0, start) + "    " + code.slice(end);
+              onEdit?.();
+              O("");
+              C(next);
+              storageSet(key, next);
+              requestAnimationFrame(() => {
+                el.selectionStart = el.selectionEnd = start + 4;
+              });
+            } else if (e.key === "Enter" && !e.shiftKey) {
+              const lineStart = code.lastIndexOf("\n", start - 1) + 1;
+              const currentLine = code.slice(lineStart, start);
+              const indent = currentLine.match(/^\s*/)?.[0] || "";
+              const extra = /\{\s*$/.test(currentLine) ? "    " : "";
+              if (indent || extra) {
+                e.preventDefault();
+                const insert = "\n" + indent + extra;
+                const next = code.slice(0, start) + insert + code.slice(end);
+                onEdit?.();
+                O("");
+                C(next);
+                storageSet(key, next);
+                requestAnimationFrame(() => {
+                  el.selectionStart = el.selectionEnd = start + insert.length;
+                });
+              }
+            }
+          }}
           onChange={(e) => {
             onEdit?.();
             O("");
             C(e.target.value);
-            localStorage[key] = e.target.value;
+            storageSet(key, e.target.value);
           }}
         />
       </div>
@@ -604,6 +688,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
             onChange={(e) => {
               onEdit?.();
               I(e.target.value);
+              storageSet(inputKey, e.target.value);
             }}
           />
         </details>
@@ -617,20 +702,32 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
   );
 }
 function App() {
-  const [dark, D] = state(localStorage.theme === "dark"),
-    [p, set] = state(read),
+  const initialRoute = useRef(parseUrlRoute()).current;
+  const [dark, D] = state(() => storageGet("theme") === "dark"),
+    [p, set] = state(() => {
+      const saved = read();
+      if (initialRoute.lessonId !== null) {
+        return {
+          ...saved,
+          current: initialRoute.lessonId,
+          tab: initialRoute.tab,
+        };
+      }
+      return saved;
+    }),
     [open, A] = state(() => {
-      const c = read().current;
+      const c =
+        initialRoute.lessonId !== null ? initialRoute.lessonId : read().current;
       return [c === 0 ? 0 : (lessons[c]?.module ?? 0)];
     }),
-    [page, V] = state("Course"),
+    [page, V] = state(initialRoute.page),
     [modal, M] = state(""),
     [cfg, F] = state({}),
     [guest, enter] = state(false),
     [drawer, S] = state(false),
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
-  const [preference, choose] = state(localStorage.platform || "Browser");
+  const [preference, choose] = state(() => storageGet("platform", "Browser"));
   const { current: id, saved, done } = p,
     l = lessons[id],
     m = l.module,
@@ -687,67 +784,134 @@ function App() {
   effect(() => {
     if (platform !== preference) {
       choose(platform);
-      localStorage.platform = platform;
+      storageSet("platform", platform);
     }
   }, [platform, preference]);
   function selectPlatform(e) {
     const key = e.target.value;
-    localStorage.platform = key;
+    storageSet("platform", key);
     choose(key);
-    go(setups[key][0] ?? (id === 0 ? 0 : 11));
+    // Keep learners on their current lesson when already past setup.
+    if (isGuide && !setups[key].includes(id)) go(setups[key][0] ?? 11);
   }
   const dialog = useRef(),
-    queue = useRef(Promise.resolve());
+    queue = useRef(Promise.resolve()),
+    articleHeading = useRef(null),
+    navigated = useRef(false);
+  function syncUrl(nextPage, lessonId, nextTab, replace = false) {
+    const url = buildUrl(nextPage, lessonId, nextTab);
+    if (url === location.pathname + location.search) return;
+    const nextState = {
+      ...history.state,
+      openCourse: nextPage === "Course",
+    };
+    if (replace) history.replaceState(nextState, "", url);
+    else history.pushState(nextState, "", url);
+  }
   function showLibrary(openCourse = false) {
-    history.replaceState({ ...history.state, openCourse }, "");
+    const nextPage = openCourse ? "Course" : "Library";
+    syncUrl(nextPage, latest.current.current, latest.current.tab);
     setDemo(null);
     S(false);
-    V(openCourse ? "Course" : "Library");
+    V(nextPage);
     window.scrollTo(0, 0);
   }
   function login(u, restoring = false) {
     chooseStage(null);
     enter(false);
-    showLibrary(!u || (restoring && history.state?.openCourse === true));
+    const route = parseUrlRoute();
+    const data = normalize(u?.progress || read());
+    const target =
+      restoring && route.hasDeepLink ? route.page : u ? "Library" : "Course";
+    if (restoring && route.lessonId !== null) {
+      data.current = route.lessonId;
+      data.tab = route.tab;
+    }
+    V(target);
+    setDemo(null);
+    S(false);
+    if (u) syncUrl(target, data.current, data.tab, true);
+    else history.replaceState(null, "", location.pathname);
     T("");
     F((old) => ({ ...old, user: u }));
-    const data = normalize(u?.progress || read());
     latest.current = data;
     set(data);
-    A([lessons[data.current]?.module ?? 0]);
+    A([lessons[data.current].module]);
     M("");
-    if (u && !u.progress)
-      api("progress", data).catch(() => T("Could not save progress."));
+    if (u && !u.progress) {
+      storageRemove("guest");
+      enqueue(data);
+    }
+  }
+  function startGuest() {
+    enter(true);
+    syncUrl(page, latest.current.current, latest.current.tab, true);
   }
   effect(() => {
     api("me")
       .then((c) => {
         F({ ...c, ready: true });
         if (c.user) login(c.user, true);
+        else if (initialRoute.hasDeepLink) startGuest();
       })
-      .catch(() => F({ ready: true, offline: true }));
+      .catch(() => {
+        F({ ready: true, offline: true });
+        if (initialRoute.hasDeepLink) startGuest();
+      });
   }, []);
   effect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.theme = dark ? "dark" : "light";
+    storageSet("theme", dark ? "dark" : "light");
   }, [dark]);
   effect(() => {
-    if (modal) dialog.current.showModal();
-    else dialog.current?.close();
+    if (!dialog.current) return;
+    if (modal && !dialog.current.open) dialog.current.showModal();
+    else if (!modal && dialog.current.open) dialog.current.close();
   }, [modal]);
+  effect(() => {
+    const pop = () => {
+      const route = parseUrlRoute();
+      chooseStage(null);
+      navigated.current = true;
+      if (route.lessonId !== null) {
+        update({ current: route.lessonId, tab: route.tab });
+        A([lessons[route.lessonId].module]);
+      }
+      V(route.page);
+      setDemo(null);
+      S(false);
+    };
+    if (!guest && !user) return;
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [guest, user]);
+  effect(() => {
+    if (!navigated.current) return;
+    navigated.current = false;
+    const heading =
+      articleHeading.current ?? document.querySelector("article h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [id, tab, page]);
+  function enqueue(data) {
+    queue.current = queue.current
+      .then(() => api("progress", data))
+      .catch(() => T("Could not sync. Try signing in again."));
+  }
   function update(changes) {
     const data = { ...latest.current, ...changes };
     latest.current = data;
     set(data);
-    if (!user) localStorage.guest = JSON.stringify(data);
-    else
-      queue.current = queue.current
-        .then(() => api("progress", data))
-        .catch(() => T("Could not sync. Try signing in again."));
+    if (!user) storageSet("guest", JSON.stringify(data));
+    else enqueue(data);
   }
   function go(n, tab = "lesson") {
+    navigated.current = true;
     chooseStage(null);
     update({ current: n, tab });
+    syncUrl("Course", n, tab);
     A([lessons[n].module]);
     V("Course");
     S(false);
@@ -764,7 +928,7 @@ function App() {
       <Auth
         config={cfg}
         login={login}
-        guest={() => enter(true)}
+        guest={startGuest}
         dark={dark}
         toggle={() => D(!dark)}
       />
@@ -791,6 +955,7 @@ function App() {
                   onClick={() => {
                     setDemo(null);
                     V(name);
+                    syncUrl(name, id, tab);
                     S(false);
                     scrollTo(0, 0);
                   }}
@@ -802,8 +967,12 @@ function App() {
             </nav>
           )}
           <div className="account">
-            <button title="Toggle theme" onClick={() => D(!dark)}>
-              {dark ? <Sun /> : <Moon />}
+            <button
+              title="Toggle theme"
+              aria-label="Toggle theme"
+              onClick={() => D(!dark)}
+            >
+              {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
             </button>
 
             <button
@@ -883,7 +1052,7 @@ function App() {
                       <button
                         key={item.key}
                         onClick={() => {
-                          showLibrary(true);
+                          setDemo(null);
                           go(item.items[0].id);
                         }}
                       >
@@ -1101,17 +1270,16 @@ function App() {
               </a>
             </div>
           </aside>
-          {!drawer && (
-            <Tutor key={id + "-" + tab} lesson={l} tab={tab} go={go} />
-          )}
+          {!drawer && <Tutor key={id} lesson={l} tab={tab} go={go} />}
           <article key={String(id) + tab + (user?.email ?? "")}>
             <div className="crumb">
               <button
                 className="mobile"
                 title="Course content"
+                aria-label="Course content"
                 onClick={() => S(true)}
               >
-                <PanelLeft />
+                <PanelLeft aria-hidden="true" />
               </button>
               <div
                 className="moduleTabs"
@@ -1142,9 +1310,13 @@ function App() {
                   title={
                     saved.includes(id) ? "Remove bookmark" : "Bookmark lesson"
                   }
+                  aria-label={
+                    saved.includes(id) ? "Remove bookmark" : "Bookmark lesson"
+                  }
                   onClick={() => toggle("saved", id)}
                 >
                   <Bookmark
+                    aria-hidden="true"
                     fill={saved.includes(id) ? "currentColor" : "none"}
                   />
                 </button>
@@ -1153,16 +1325,18 @@ function App() {
                 <>
                   <button
                     title="Previous lesson"
+                    aria-label="Previous lesson"
                     disabled={previous === undefined}
                     onClick={() => go(previous)}
                   >
-                    <ChevronLeft />
+                    <ChevronLeft aria-hidden="true" />
                   </button>
                   <button
                     title={atEnd ? "Start quiz" : "Next lesson"}
+                    aria-label={atEnd ? "Start quiz" : "Next lesson"}
                     onClick={forward}
                   >
-                    <ChevronRight />
+                    <ChevronRight aria-hidden="true" />
                   </button>
                 </>
               ) : (
@@ -1197,7 +1371,9 @@ function App() {
                           guides.length
                         : "MODULE " + pad(m) + " · " + label(id).toUpperCase()}
                     </strong>
-                    <h1>{l.title}</h1>
+                    <h1 ref={articleHeading} tabIndex={-1}>
+                      {l.title}
+                    </h1>
                     <div className="meta">
                       <Clock3 />{" "}
                       {Math.ceil(
@@ -1314,6 +1490,7 @@ function App() {
                     onClick={() => {
                       setDemo(l);
                       V("Compiler");
+                      syncUrl("Compiler", id, tab);
                       window.scrollTo(0, 0);
                     }}
                   >
@@ -1396,6 +1573,7 @@ function App() {
                   {label(n)} · {lessons[n].title}
                 </button>
                 <button
+                  aria-label="Remove bookmark"
                   title="Remove bookmark"
                   onClick={() => toggle("saved", n)}
                 >
@@ -1421,8 +1599,13 @@ function App() {
         }}
       >
         <div>
-          <button className="close" title="Close" onClick={() => M("")}>
-            <X />
+          <button
+            className="close"
+            title="Close"
+            aria-label="Close"
+            onClick={() => M("")}
+          >
+            <X aria-hidden="true" />
           </button>
           {user && (
             <>

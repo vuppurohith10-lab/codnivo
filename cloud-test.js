@@ -56,6 +56,34 @@ async function call(action, data, status = 200) {
   return json;
 }
 try {
+  const chat = (lesson) =>
+    tutor({
+      request: new Request("https://example.org/api/tutor", {
+        method: "POST",
+        headers: { "X-Codnivo": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({ lesson, question: "How does this work?" }),
+      }),
+      env,
+    });
+  env.AI = {
+    run: async (_, params) => {
+      assert.ok(params.messages[0].content.includes("Introduction to C"));
+      return { response: "Test answer" };
+    },
+  };
+  // First request to an empty database must work without an account visit.
+  assert.equal((await chat(0)).status, 200);
+  const expiry = db.prepare("SELECT expires FROM attempts").get().expires;
+  assert.equal(expiry, (Math.floor(Date.now() / 86400000) + 1) * 86400000);
+  const large = await tutor({
+    env,
+    request: new Request("https://example.org/api/tutor", {
+      method: "POST",
+      headers: { "x-codnivo": "1", "content-type": "application/json" },
+      body: JSON.stringify({ lesson: 0, question: "界".repeat(4200) }),
+    }),
+  });
+  assert.equal(large.status, 413);
   const account = {
     name: "Example",
     email: "example@example.com",
@@ -79,24 +107,9 @@ try {
   await call("reset", changed, 400);
   await call("login", account, 400);
   await call("login", changed);
-  const chat = (lesson) =>
-    tutor({
-      request: new Request("https://example.org/api/tutor", {
-        method: "POST",
-        headers: { "X-Codnivo": "1", "Content-Type": "application/json" },
-        body: JSON.stringify({ lesson, question: "How does this work?" }),
-      }),
-      env,
-    });
-  env.AI = {
-    run: async (_, params) => {
-      assert.ok(params.messages[0].content.includes("Introduction to C"));
-      return { response: "Test answer" };
-    },
-  };
   assert.equal((await chat(-7)).status, 400);
   assert.equal((await (await chat(0)).json()).text, "Test answer");
-  for (let n = 1; n < 12; n++) await chat(0);
+  for (let n = 2; n < 12; n++) await chat(0);
   assert.equal((await chat(0)).status, 429);
   console.log("Cloud account and AI handler checks passed");
 } finally {

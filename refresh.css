@@ -403,7 +403,6 @@ aside {
   background: var(--soft);
   color: var(--text);
   font-size: 13px;
-  line-height: 1.5;
 }
 .module > button {
   font-size: 14px;
@@ -626,6 +625,16 @@ article p {
   margin-bottom: 8px;
   color: var(--accent);
 }
+.bubble strong {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.bubble code {
+  font-size: 12.5px;
+  padding: 1px 5px;
+}
 .bubble pre {
   background: #1c1a32;
   color: #fdf5ea;
@@ -648,7 +657,6 @@ article p {
 }
 .chat textarea {
   min-width: 0;
-  flex: 1;
   resize: none;
   border: none;
   background: none;
@@ -833,7 +841,19 @@ article p {
     text-overflow: ellipsis;
   }
 }
-.chat form button {width:34px;flex:0 0 34px}
-.chat form {width:100%;min-width:0}
-.chat textarea {width:0;flex:1 1 auto}
-.path details {color:var(--ink);padding:0}
+.chat form button {
+  width: 34px;
+  flex: 0 0 34px;
+}
+.chat form {
+  width: 100%;
+  min-width: 0;
+}
+.chat textarea {
+  width: 0;
+  flex: 1 1 auto;
+}
+.path details {
+  color: var(--ink);
+  padding: 0;
+}

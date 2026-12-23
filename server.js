@@ -1,7 +1,8 @@
 import { validGrades } from "./assessments.js";
 import express from "express";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
+import { isIP } from "node:net";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
 import {
   randomBytes,
@@ -29,6 +30,9 @@ const smtp =
     port: +env.SMTP_PORT || 587,
     secure: env.SMTP_PORT === "465",
     requireTLS: env.SMTP_PORT !== "465",
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
   });
 const devOTP = !prod && !smtp && env.DEV_OTP === "true";
@@ -48,14 +52,38 @@ const digest = (id, otp) =>
   createHmac("sha256", secret)
     .update(id + ":" + otp)
     .digest("hex");
+const maxScrypt = Math.min(
+  4,
+  Math.max(1, Math.floor(Number(env.MAX_SCRYPT)) || 2),
+);
+let activeScrypt = 0;
+const scryptWaiters = [];
+function acquireScrypt() {
+  if (activeScrypt < maxScrypt) {
+    activeScrypt++;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => scryptWaiters.push(resolve));
+}
+function releaseScrypt() {
+  const next = scryptWaiters.shift();
+  if (next) next();
+  else activeScrypt--;
+}
 async function passwordHash(p, salt = token()) {
-  const key = await promisify(scrypt)(p, salt, 64, {
-    N: 131072,
-    r: 8,
-    p: 1,
-    maxmem: 160 * 1024 * 1024,
-  });
-  return salt + ":" + key.toString("hex");
+  if (scryptWaiters.length >= 16) throw new Error("Server busy");
+  await acquireScrypt();
+  try {
+    const key = await promisify(scrypt)(p, salt, 64, {
+      N: 131072,
+      r: 8,
+      p: 1,
+      maxmem: 160 * 1024 * 1024,
+    });
+    return salt + ":" + key.toString("hex");
+  } finally {
+    releaseScrypt();
+  }
 }
 const cookie = { httpOnly: true, sameSite: "lax", secure: prod, path: "/" },
   lifetime = 604800000;
@@ -96,12 +124,15 @@ app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
     (!req.is("application/json") || req.headers["x-codnivo"] !== "1")
   )
     return res.sendStatus(403);
-  req.sid = hash(
-    req.headers.cookie?.match(/(?:^|; )sid=([a-f0-9]{64})/)?.[1] || "",
-  );
-  req.user = sql(
-    "SELECT users.* FROM sessions JOIN users ON users.id=sessions.user WHERE token=? AND expires>?",
-  ).get(req.sid, Date.now());
+  const rawSid = req.headers.cookie?.match(
+    /(?:^|;\s*)sid=([a-f0-9]{64})(?:;|$)/,
+  )?.[1];
+  req.sid = rawSid ? hash(rawSid) : null;
+  req.user = req.sid
+    ? sql(
+        "SELECT users.* FROM sessions JOIN users ON users.id=sessions.user WHERE token=? AND expires>?",
+      ).get(req.sid, Date.now())
+    : undefined;
   next();
 });
 app.get("/api/me", (req, res) =>
@@ -131,27 +162,64 @@ app.post("/api/progress", (req, res) => {
   res.json({});
 });
 app.post("/api/logout", (req, res) => {
-  sql("DELETE FROM sessions WHERE token=?").run(req.sid);
+  if (req.sid) sql("DELETE FROM sessions WHERE token=?").run(req.sid);
   res.clearCookie("sid", cookie).json({});
 });
 const limit = (max, minutes) =>
   rateLimit({
     limit: max,
+    keyGenerator(req) {
+      // Caddy overwrites X-Forwarded-For. Only accept the original visitor
+      // address from a Pages proxy authenticated with our shared secret.
+      const visitor = req.get("x-codnivo-client");
+      if (
+        env.ACCOUNT_PROXY_SECRET &&
+        safeEqual(req.get("x-codnivo-proxy"), env.ACCOUNT_PROXY_SECRET) &&
+        isIP(visitor)
+      )
+        return ipKeyGenerator(visitor);
+      return ipKeyGenerator(req.ip);
+    },
     windowMs: minutes * 60000,
     message: { error: "Too many attempts. Please try again later." },
   });
 app.use("/api/forgot", limit(5, 15));
 app.post("/api/tutor", limit(12, 10), async (req, res) => {
-  if (env.NODE_ENV === "test" || env.OFFLINE_TUTOR === "true")
+  if (
+    req.get("x-codnivo-forwarded") ||
+    env.NODE_ENV === "test" ||
+    env.OFFLINE_TUTOR === "true"
+  )
     return res.json({ offline: true });
+  // In production on a standalone Node server, never forward back to self.
+  const rawTarget = env.TUTOR_URL;
+  if (!rawTarget) return res.json({ offline: true });
   try {
-    const response = await fetch("https://codnivo.in/api/tutor", {
+    const target = new URL(rawTarget);
+    const reqHost = String(req.headers.host || "")
+      .split(":")[0]
+      .toLowerCase();
+    if (
+      target.protocol !== "https:" ||
+      target.hostname.toLowerCase() === reqHost ||
+      ["127.0.0.1", "localhost", "[::1]"].includes(
+        target.hostname.toLowerCase(),
+      )
+    )
+      return res.json({ offline: true });
+    const response = await fetch(target.toString(), {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(21000),
-      headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Codnivo": "1",
+        "X-Codnivo-Forwarded": "1",
+      },
       body: JSON.stringify(req.body),
     });
+    if (!response.headers.get("content-type")?.includes("application/json"))
+      return res.json({ offline: true });
     res.status(response.status).json(await response.json());
   } catch {
     res.json({ offline: true });
@@ -165,8 +233,9 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
     const raw = token();
     sql("DELETE FROM sessions WHERE expires<=? OR token=?").run(
       Date.now(),
-      req.sid,
+      req.sid || "",
     );
+    sql("DELETE FROM resets WHERE expires<=?").run(Date.now());
     sql("INSERT INTO sessions VALUES(?,?,?)").run(
       hash(raw),
       u.id,
@@ -184,18 +253,24 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
       .verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID })
       .catch(() => null);
     const g = ticket?.getPayload();
-    if (!g?.email_verified) return fail("Google verification failed.");
+    if (!g?.email_verified || !g.email || !g.sub)
+      return fail("Google verification failed.");
     email = g.email.toLowerCase();
     const existing = sql("SELECT * FROM users WHERE google=?").get(g.sub);
     if (existing) return login(existing);
     if (sql("SELECT id FROM users WHERE email=?").get(email))
       return fail("Please sign in with your existing password.");
-    sql("INSERT INTO users(email,name,google) VALUES(?,?,?)").run(
+    const displayName = String(g.name || email)
+      .trim()
+      .slice(0, 60);
+    sql("INSERT OR IGNORE INTO users(email,name,google) VALUES(?,?,?)").run(
       email,
-      g.name || email,
+      displayName || email.slice(0, 60),
       g.sub,
     );
-    return login(sql("SELECT * FROM users WHERE google=?").get(g.sub));
+    const created = sql("SELECT * FROM users WHERE google=?").get(g.sub);
+    if (!created) return fail("Please sign in with your existing password.");
+    return login(created);
   }
   email = String(email || "")
     .trim()
@@ -259,23 +334,22 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
     return login(u);
   }
   if (action === "reset") {
-    const row = u && sql("SELECT * FROM resets WHERE user=?").get(u.id);
     const bad = () => fail("Invalid or expired code.");
-    if (
-      !row ||
-      row.expires < Date.now() ||
-      row.tries <= 0 ||
-      typeof otp !== "string" ||
-      !/^\d{6}$/.test(otp)
-    )
-      return bad();
-    sql("UPDATE resets SET tries=tries-1 WHERE user=?").run(u.id);
-    if (!safeEqual(row.digest, digest(u.id, otp))) return bad();
+    const now = Date.now();
+    const attempt =
+      u &&
+      typeof otp === "string" &&
+      /^\d{6}$/.test(otp) &&
+      sql(
+        "UPDATE resets SET tries=tries-1 WHERE user=? AND tries>0 AND expires>? RETURNING digest",
+      ).get(u.id, now);
+    if (!attempt) return bad();
+    if (!safeEqual(attempt.digest, digest(u.id, otp))) return bad();
     const encoded = await passwordHash(password);
     if (
       !sql("DELETE FROM resets WHERE user=? AND digest=? AND expires>?").run(
         u.id,
-        row.digest,
+        attempt.digest,
         Date.now(),
       ).changes
     )

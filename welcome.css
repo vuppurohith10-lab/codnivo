@@ -1,7 +1,6 @@
 .welcome {
   min-height: 100svh;
   display: grid;
-  grid-template-columns: 50% 1fr;
   background: var(--panel);
 }
 .vista {
@@ -10,16 +9,7 @@
   isolation: isolate;
   color: #fffaf4;
   background: #17152d;
-  padding: clamp(38px, 6vh, 76px) 5vw;
   container-type: inline-size;
-}
-.sunset {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  stroke-width: 1;
 }
 .identity {
   display: flex;
@@ -33,16 +23,12 @@
   width: 39px;
 }
 .vista h1 {
-  font-size: min(6.7vh, 4.55vw);
   font-weight: 680;
-  letter-spacing: -0.057em;
-  line-height: 1.08;
   margin: clamp(44px, 8vh, 105px) 0 0;
   color: #fff9ed;
   animation: rise 0.7s ease-out;
 }
 .vista em {
-  color: #ff965e;
   font-style: normal;
 }
 .entry {
@@ -62,7 +48,6 @@
 }
 .credentials {
   width: min(100%, 392px);
-  animation: rise 0.55s ease-out;
 }
 .credentials h2 {
   font-size: 36px;
@@ -138,7 +123,6 @@
   margin-right: -9px;
 }
 .credentials input {
-  background: none;
   color: var(--ink);
   border: none;
   padding: 0;
@@ -166,7 +150,6 @@
   height: 50px;
   margin-top: 4px;
   gap: 10px;
-  background: #eb5318;
   border-radius: 11px;
   font-size: 15px;
   box-shadow: 0 4px 12px #ff723326;
@@ -206,78 +189,6 @@
     transform: translateY(15px);
   }
 }
-@keyframes flicker {
-  50% {
-    opacity: 0.25;
-  }
-}
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-@keyframes drift {
-  to {
-    transform: translateX(24px);
-  }
-}
-@keyframes vapor {
-  from {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-  45% {
-    opacity: 0.7;
-  }
-  to {
-    opacity: 0;
-    transform: translate(-7px, -22px);
-  }
-}
-@keyframes streak {
-  0%,
-  80% {
-    opacity: 0;
-    transform: translate(120px, -64px);
-  }
-  85% {
-    opacity: 1;
-  }
-  94%,
-  100% {
-    opacity: 0;
-    transform: translate(-260px, 140px);
-  }
-}
-@keyframes dawn {
-  from {
-    opacity: 0;
-    transform: scale(1.05);
-  }
-}
-.sunset {
-  animation: dawn 1.25s ease-out;
-  transform-origin: 50% 80%;
-}
-.spark {
-  animation: flicker 3s ease-in-out infinite;
-}
-.clouds {
-  animation: drift 12s ease-in-out infinite alternate;
-}
-.steam {
-  animation: vapor 3.4s ease-in-out infinite;
-}
-.caret {
-  animation: blink 1.2s steps(1) infinite;
-}
-.prompt {
-  filter: drop-shadow(0 0 7px #ff8729);
-}
-.shoot {
-  opacity: 0;
-  animation: streak 7s ease-out -5s infinite;
-}
 @media (min-width: 801px) and (min-aspect-ratio: 8/5) {
   .vista {
     padding-top: 4vh;
@@ -285,11 +196,6 @@
   .vista h1 {
     margin-top: 5vh;
     font-size: min(6vh, 4.3vw);
-  }
-  .sunset {
-    height: 100%;
-    width: 100%;
-    mask-image: linear-gradient(transparent, #000 39%);
   }
 }
 @media (max-width: 800px) {
@@ -313,18 +219,6 @@
       #211b33cf 37%,
       transparent 72%
     );
-    z-index: -1;
-  }
-  .sunset {
-    width: min(90%, 49svh, 465px);
-    height: auto;
-    right: auto;
-    left: 74%;
-    translate: -50% 0;
-    bottom: -1px;
-    mask-image: linear-gradient(90deg, transparent, #000 29%);
-  }
-  .vista:before {
     z-index: 0;
     pointer-events: none;
   }
@@ -408,17 +302,6 @@
   text-decoration: underline;
 }
 @media (max-width: 800px) {
-  .sunset {
-    width: min(90%, 49svh, 465px);
-    max-width: none;
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 29%,
-      #000 86%,
-      transparent
-    );
-  }
   .vista {
     background: linear-gradient(125deg, #17152d, #593347);
   }
@@ -426,7 +309,6 @@
 
 .library {
   width: min(1080px, 92%);
-  margin: clamp(34px, 7vh, 86px) auto;
   animation: rise 0.42s ease-out;
 }
 .library h1 {
@@ -441,13 +323,6 @@
   background: linear-gradient(125deg, #19162e, #352345);
   border-radius: 26px;
   color: white;
-}
-.courseBanner .sunset {
-  inset: auto 0 0 auto;
-  width: 59%;
-  height: 100%;
-  translate: none;
-  mask-image: linear-gradient(90deg, transparent, #000 42%);
 }
 .bannerCopy {
   padding: clamp(48px, 5vw, 80px) 0 clamp(48px, 5vw, 80px) 6%;
@@ -493,7 +368,6 @@
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  padding: 26px 4px;
   align-items: center;
 }
 .courseResume p {
@@ -517,11 +391,6 @@
   .bannerCopy {
     width: 100%;
     padding: 30px 7% calc(57% + 22px);
-  }
-  .courseBanner .sunset {
-    width: 100%;
-    height: 65%;
-    mask-image: linear-gradient(transparent, #000 49%);
   }
   .courseBanner p {
     font-size: 15px;

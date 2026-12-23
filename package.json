@@ -1,14 +1,24 @@
 {
   "name": "codnivo",
   "version": "1.0.0",
-  "description": "",
+  "description": "Interactive C programming course with in-browser WebAssembly Clang compiler, quizzes, and coding exercises.",
+  "engines": {
+    "node": ">=22.23"
+  },
   "scripts": {
     "test": "node test.js",
-    "build": "vite build --configLoader native",
+    "test:assessments": "node assessment-test.js",
+    "test:cloud": "node cloud-test.js",
+    "test:pages": "node pages-test.js",
+    "test:reviews": "node review-check.js",
+    "build:seo": "node scripts/generate-seo.mjs",
+    "build": "node scripts/generate-seo.mjs && vite build --configLoader native",
     "build:pages": "node scripts/build-pages.mjs",
     "start": "node --env-file-if-exists=.env server.js",
     "smoke": "node smoke.js",
-    "test:assessments": "node assessment-test.js"
+    "render:studio": "node render-studio.js",
+    "lint": "biome lint --only=correctness/noUndeclaredVariables --only=correctness/noUnreachable --only=suspicious/noDuplicateObjectKeys --only=correctness/noInvalidUseBeforeDeclaration *.jsx *.js functions scripts",
+    "format": "prettier --write \"*.jsx\" \"*.js\" \"*.css\" scripts functions"
   },
   "keywords": [],
   "author": "",
@@ -29,7 +39,9 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "vite": "^7.3.8"
   },
   "type": "module"

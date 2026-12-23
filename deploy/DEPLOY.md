@@ -57,3 +57,7 @@ Edit `/var/www/codnivo/.env` (keep `chmod 600`), add `GOOGLE_CLIENT_ID` (with au
 ```bash
 sudo systemctl restart codnivo
 ```
+
+## Daily SQLite backups
+
+The setup script enables codnivo-backup.timer. Run `sudo systemctl start codnivo-backup.service` for a manual snapshot. Check `sudo journalctl -u codnivo-backup.service` for failures. The seven latest verified daily snapshots stay under /var/lib/codnivo/backups. Keep an encrypted copy off the machine. For recovery stop Codnivo, preserve the current database and sidecars, restore a verified snapshot to DB_PATH with the original permissions, then restart Codnivo. Backups contain private account data.
