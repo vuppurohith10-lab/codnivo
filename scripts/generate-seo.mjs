@@ -8,8 +8,6 @@ import {
 } from "../arduino-course.js";
 
 const site = "https://codnivo.in";
-const email = "vuppurohith10@gmail.com";
-const linkedin = "https://www.linkedin.com/in/rohithvuppu/";
 const esc = (s) =>
   String(s ?? "")
     .replaceAll("&", "&amp;")
@@ -123,10 +121,8 @@ const headerHtml = (ctaHref = "/?lesson=0", ctaText = "Start learning") => `
 const footerHtml = `<footer>
   <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
   <span>
-    Contact me:
-    <a href="mailto:${email}">${email}</a> ·
-    <a href="${linkedin}" target="_blank" rel="noopener noreferrer">linkedin.com/in/rohithvuppu</a> ·
     <a href="/syllabus">Syllabus</a> ·
+    <a href="/contact">Contact me</a> ·
     <a href="/security">Security</a>
   </span>
 </footer>`;
@@ -413,6 +409,7 @@ const syllabusC = `<!doctype html>
         <a href="/syllabus">All Syllabi</a>
         <a class="active" href="/syllabus/c">C Programming (${modules.length} modules)</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+        <a href="/contact">Contact me</a>
       </nav>
       <span class="badge">Embedded Systems · Track 1</span>
       <h1>C Programming Syllabus</h1>
@@ -450,6 +447,7 @@ const syllabusArduino = `<!doctype html>
         <a href="/syllabus">All Syllabi</a>
         <a href="/syllabus/c">C Programming (${modules.length} modules)</a>
         <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+        <a href="/contact">Contact me</a>
       </nav>
       <span class="badge ard">Embedded Systems · Track 2</span>
       <h1>Arduino Uno R3 Syllabus</h1>
@@ -469,6 +467,7 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/c`, priority: "0.9" },
   { loc: `${site}/syllabus/arduino`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
+  { loc: `${site}/contact`, priority: "0.5" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),

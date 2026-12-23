@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact me — Codnivo</title>
+    <meta
+      name="description"
+      content="Contact details for Codnivo — reach out via email or LinkedIn."
+    />
+    <link rel="canonical" href="https://codnivo.in/contact" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+      body { margin: 0; background: #f6f7fa; color: #181a29; }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; text-decoration: none; }
+      .brand img { width: 32px; height: 32px; }
+      .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 18px 0 28px; flex-wrap: wrap; }
+      .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; font-weight: 600; text-decoration: none; }
+      .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
+      .card { background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 28px 30px; box-shadow: 0 12px 30px -20px rgba(15, 23, 42, .18); }
+      h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.03em; }
+      .sub { margin: 0 0 22px; color: #64748b; font-size: 15px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid #e4e5ed; border-radius: 14px; background: #f8fafc; margin-top: 12px; }
+      .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; display: block; margin-bottom: 2px; }
+      a.val { color: #0047ff; font-weight: 650; text-decoration: none; font-size: 15.5px; }
+      a.val:hover { text-decoration: underline; }
+      .cta { background: #0047ff; color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 650; text-decoration: none; font-size: 14px; }
+      .cta:hover { background: #0039cc; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #11121a; color: #f6f6fe; }
+        .brand { color: #f8fafc; }
+        .card { background: #1a1b26; border-color: #303243; }
+        .row { background: #232534; border-color: #303243; }
+        .tabs { border-color: #303243; }
+        .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+        a.val { color: #60a5fa; }
+        .sub, .label { color: #94a3b8; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="/">
+          <img src="/mark.svg" alt="Codnivo" />
+          Codnivo
+        </a>
+        <a class="cta" href="/">Back to Dashboard →</a>
+      </header>
+
+      <nav class="tabs" aria-label="Navigation">
+        <a href="/syllabus">Syllabi</a>
+        <a href="/syllabus/c">C Programming</a>
+        <a href="/syllabus/arduino">Arduino Uno R3</a>
+        <a class="active" href="/contact">Contact me</a>
+      </nav>
+
+      <section class="card">
+        <h1>Contact details</h1>
+        <p class="sub">Have a question or feedback about Codnivo? Reach out directly below.</p>
+
+        <div class="row">
+          <div>
+            <span class="label">Email</span>
+            <a class="val" href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
+          </div>
+          <a class="cta" href="mailto:vuppurohith10@gmail.com">Send Email</a>
+        </div>
+
+        <div class="row">
+          <div>
+            <span class="label">LinkedIn</span>
+            <a class="val" href="https://www.linkedin.com/in/rohithvuppu/" target="_blank" rel="noopener noreferrer">linkedin.com/in/rohithvuppu</a>
+          </div>
+          <a class="cta" href="https://www.linkedin.com/in/rohithvuppu/" target="_blank" rel="noopener noreferrer">Open LinkedIn</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

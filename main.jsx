@@ -362,15 +362,7 @@ function Auth({ config, login, guest, dark, toggle }) {
           <span>·</span>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <span>·</span>
-          <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
-          <span>·</span>
-          <a
-            href="https://www.linkedin.com/in/rohithvuppu/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            LinkedIn
-          </a>
+          <a href="/contact">Contact me</a>
         </div>
       </section>
       <section className="entry">
@@ -1188,6 +1180,7 @@ function App() {
               ["software", "C Programming"],
               ["hardware", "Arduino & IoT"],
               ["notes", "Notes & Labs"],
+              ["contact", "Contact me"],
             ].map(([key, text]) => (
               <button
                 key={key}
@@ -1200,7 +1193,60 @@ function App() {
             ))}
           </div>
 
-          <div className="featuredGrid" role="group" aria-label="Choose a course">
+          {hubCategory === "contact" ? (
+            <section
+              className="contactDetailsCard"
+              aria-labelledby="contact-details-heading"
+            >
+              <h2 id="contact-details-heading">
+                <Mail aria-hidden="true" />
+                Contact details
+              </h2>
+              <p>
+                Have a question or feedback about Codnivo? Reach out directly
+                below.
+              </p>
+              <div className="contactRow">
+                <div>
+                  <span>Email</span>
+                  <a
+                    className="contactValue"
+                    href="mailto:vuppurohith10@gmail.com"
+                  >
+                    vuppurohith10@gmail.com
+                  </a>
+                </div>
+                <a
+                  className="contactAction"
+                  href="mailto:vuppurohith10@gmail.com"
+                >
+                  Send Email
+                </a>
+              </div>
+              <div className="contactRow">
+                <div>
+                  <span>LinkedIn</span>
+                  <a
+                    className="contactValue"
+                    href="https://www.linkedin.com/in/rohithvuppu/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    linkedin.com/in/rohithvuppu
+                  </a>
+                </div>
+                <a
+                  className="contactAction"
+                  href="https://www.linkedin.com/in/rohithvuppu/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open LinkedIn <ExternalLink aria-hidden="true" />
+                </a>
+              </div>
+            </section>
+          ) : (
+            <div className="featuredGrid" role="group" aria-label="Choose a course">
             {(hubCategory === "all" || hubCategory === "software") && (
               <button
                 type="button"
@@ -1405,8 +1451,10 @@ function App() {
                 </div>
               </button>
             )}
-          </div>
+            </div>
+          )}
 
+          {hubCategory !== "contact" && (
           <div className="featuredFooterCta">
             <button
               type="button"
@@ -1428,6 +1476,7 @@ function App() {
               <ArrowRight aria-hidden="true" />
             </button>
           </div>
+          )}
         </main>
       ) : page === "Arduino" ? (
         <Suspense
@@ -2102,14 +2151,10 @@ function App() {
           <a href="/syllabus/c">C Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/learn/">All lessons</a>
-          <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
-          <a
-            href="https://www.linkedin.com/in/rohithvuppu/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            LinkedIn
-          </a>
+          <button type="button" onClick={() => M("contact")}>
+            <Mail aria-hidden="true" />
+            Contact me
+          </button>
           <button type="button" onClick={() => M("security")}>
             <ShieldCheck aria-hidden="true" />
             Security policy
@@ -2132,7 +2177,50 @@ function App() {
           >
             <X aria-hidden="true" />
           </button>
-          {modal === "security" ? (
+          {modal === "contact" ? (
+            <>
+              <h2>Contact details</h2>
+              <p>Reach out to Codnivo directly via email or LinkedIn.</p>
+              <div className="contactRow">
+                <div>
+                  <span>Email</span>
+                  <a
+                    className="contactValue"
+                    href="mailto:vuppurohith10@gmail.com"
+                  >
+                    vuppurohith10@gmail.com
+                  </a>
+                </div>
+                <a
+                  className="contactAction"
+                  href="mailto:vuppurohith10@gmail.com"
+                >
+                  Send Email
+                </a>
+              </div>
+              <div className="contactRow">
+                <div>
+                  <span>LinkedIn</span>
+                  <a
+                    className="contactValue"
+                    href="https://www.linkedin.com/in/rohithvuppu/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    linkedin.com/in/rohithvuppu
+                  </a>
+                </div>
+                <a
+                  className="contactAction"
+                  href="https://www.linkedin.com/in/rohithvuppu/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open LinkedIn
+                </a>
+              </div>
+            </>
+          ) : modal === "security" ? (
             <>
               <h2>Codnivo Security Policy</h2>
               <p>
@@ -2156,17 +2244,7 @@ function App() {
                   Full Security Policy <ExternalLink aria-hidden="true" />
                 </a>
                 {" · "}
-                <a href="mailto:vuppurohith10@gmail.com">
-                  vuppurohith10@gmail.com
-                </a>
-                {" · "}
-                <a
-                  href="https://www.linkedin.com/in/rohithvuppu/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  LinkedIn <ExternalLink aria-hidden="true" />
-                </a>
+                <a href="/contact">Contact me</a>
               </p>
             </>
           ) : (
