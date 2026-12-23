@@ -31,6 +31,16 @@ import {
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
+import "./welcome.css";
+import Sunset from "./Sunset.jsx";
+import {
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
+  KeyRound,
+} from "lucide-react";
 import Practice from "./Practice.jsx";
 import { setups, routeFor, commands, builds } from "./course";
 import {
@@ -44,7 +54,7 @@ import {
 } from "./catalog.js";
 const pad = (n) => String(n + 1).padStart(2, "0");
 const empty = { done: [], saved: [], current: 0 };
-const staticMode = import.meta.env.VITE_STATIC === "true";
+
 const read = () => normalize(JSON.parse(localStorage.guest || "null") || empty);
 async function api(path, data) {
   const r = await fetch(
@@ -55,17 +65,26 @@ async function api(path, data) {
           headers: { "Content-Type": "application/json", "X-Codnivo": "1" },
           body: JSON.stringify(data),
         }
-      : {},
+      : { signal: AbortSignal.timeout(9000) },
   );
+  if (!r.headers.get("content-type")?.includes("application/json"))
+    throw Error("Account service unavailable. Please try again later.");
   const out = await r.json();
   if (!r.ok) throw Error(out.error || "Please sign in again.");
   return out;
 }
-function Auth({ config, login, close }) {
+function Auth({ config, login, guest, dark, toggle }) {
   const [mode, set] = state("login"),
     [email, E] = state(""),
     [error, err] = state(""),
-    [pending, busy] = state(false);
+    [pending, busy] = state(false),
+    [visible, show] = state(false),
+    [delay, countdown] = state(0);
+  effect(() => {
+    if (!delay) return;
+    const t = setTimeout(() => countdown(delay - 1), 1000);
+    return () => clearTimeout(t);
+  }, [delay]);
   const ref = useRef();
   const titles = {
     login: "Welcome back",
@@ -76,10 +95,11 @@ function Auth({ config, login, close }) {
   const normal = ["login", "signup"].includes(mode);
   function change(m) {
     set(m);
+    show(false);
     err("");
   }
   effect(() => {
-    if (!normal || !config.google) return;
+    if (!normal || !config.google || !config.ready) return;
     const button = ref.current;
     function init() {
       if (!button?.isConnected) return;
@@ -100,16 +120,19 @@ function Auth({ config, login, close }) {
         size: "large",
       });
     }
-    if (window.google) init();
+    if (window.google?.accounts?.id) init();
     else {
       const s = document.createElement("script");
       s.src = "https://accounts.google.com/gsi/client";
       s.onload = init;
+      s.onerror = () =>
+        err("Google could not load. Try refreshing the page or use email.");
       document.head.append(s);
     }
-  }, [normal, config.google]);
+  }, [normal, config.google, config.ready]);
   async function submit(e) {
     e.preventDefault();
+    if (config.offline) return;
     busy(true);
     err("");
     try {
@@ -118,8 +141,10 @@ function Auth({ config, login, close }) {
         Object.fromEntries(new FormData(e.currentTarget)),
       );
       if (r.user) login(r.user);
-      else if (mode === "forgot") change("reset");
-      else {
+      else if (mode === "forgot") {
+        countdown(60);
+        change("reset");
+      } else {
         change("login");
         err("Password updated. Sign in to continue.");
       }
@@ -129,98 +154,253 @@ function Auth({ config, login, close }) {
       busy(false);
     }
   }
+  async function resend() {
+    busy(true);
+    err("");
+    try {
+      await api("forgot", { email });
+      countdown(60);
+    } catch (e) {
+      err(e.message);
+    } finally {
+      busy(false);
+    }
+  }
+  const descriptions = {
+    login: "Sign in to continue learning.",
+    signup: "Save your progress and pick up where you left off.",
+    forgot: "Enter your account email to get a one-time password (OTP).",
+    reset:
+      "If this email has a password account, enter the six-digit code within 10 minutes.",
+  };
   return (
-    <>
-      <h2>{titles[mode]}</h2>
-      {normal && (
-        <>
-          <div ref={ref}>
-            {!config.google && (
-              <button
-                disabled
-                title="Set GOOGLE_CLIENT_ID to enable"
-                className="google"
-              >
-                Google sign-in unavailable
-              </button>
-            )}
-          </div>
-          <p className="small">
-            {config.google ? "or continue with email" : "Continue with email"}
-          </p>
-        </>
-      )}
-      {mode === "reset" && (
-        <p>
-          If an email account exists, enter the six-digit code within 10
-          minutes.
-        </p>
-      )}
-      <form onSubmit={submit} key={mode}>
-        {mode === "signup" && (
-          <input required name="name" placeholder="Full name" maxLength="60" />
-        )}
-        <input
-          required
-          name="email"
-          autoComplete="username"
-          type="email"
-          placeholder="Email address"
-          value={email}
-          readOnly={mode === "reset"}
-          onChange={(e) => E(e.target.value)}
-        />
-        {mode === "reset" && (
-          <input
-            name="otp"
-            autoComplete="one-time-code"
-            required
-            placeholder="Six-digit code"
-            pattern="[0-9]{6}"
-            inputMode="numeric"
-          />
-        )}
-        {mode !== "forgot" && (
-          <input
-            name="password"
-            required
-            type="password"
-            minLength={10}
-            maxLength={256}
-            placeholder="Password (10+ characters)"
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
-          />
-        )}
-        {mode === "login" && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => change("forgot")}
-          >
-            Forgot password?
-          </button>
-        )}
-        <button disabled={pending} className="orange">
-          {pending
-            ? "Please wait…"
-            : {
-                login: "Sign in",
-                signup: "Create account",
-                forgot: "Send code",
-                reset: "Reset password",
-              }[mode]}
+    <div className="welcome">
+      <section className="vista">
+        <Sunset />
+        <div className="identity">
+          <img alt="" src="/mark.svg" />
+          Codnivo
+        </div>
+        <h1>
+          Open source
+          <br />
+          platform to <em>learn.</em>
+        </h1>
+      </section>
+      <section className="entry">
+        <button className="themeSwitch" title="Toggle theme" onClick={toggle}>
+          {dark ? <Sun /> : <Moon />}
         </button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      <button
-        className="link"
-        onClick={() => change(mode === "login" ? "signup" : "login")}
-      >
-        {mode === "login" ? "New here? Create account" : "Back to sign in"}
-      </button>
-    </>
+        <div className="credentials">
+          <h2>{titles[mode]}</h2>
+          <p>{descriptions[mode]}</p>
+          {!config.ready ? (
+            <p role="status">Checking your session…</p>
+          ) : (
+            <>
+              {config.offline && (
+                <div className="offline" role="alert">
+                  Accounts are temporarily unavailable. Continue as a guest or{" "}
+                  <button onClick={() => location.reload()}>try again</button>.
+                </div>
+              )}
+              {mode === "forgot" && !config.reset && !config.offline && (
+                <p role="alert">
+                  Email recovery is not configured yet. Please contact the site
+                  owner.
+                </p>
+              )}
+              {normal && (
+                <>
+                  <div ref={ref} className="provider">
+                    {!config.google && (
+                      <button
+                        type="button"
+                        disabled={config.offline}
+                        aria-disabled="true"
+                        title="Google sign-in needs a configured Google client ID"
+                        onClick={() =>
+                          err(
+                            "Google sign-in is not configured yet. Please use email.",
+                          )
+                        }
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#4285f4"
+                            d="M22.6 12.25c0-.78-.07-1.54-.2-2.25H12v4.26h5.95c-.26 1.37-1.04 2.53-2.21 3.31v2.76h3.57c2.09-1.92 3.29-4.75 3.29-8.08Z"
+                          />
+                          <path
+                            fill="#34a853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.67l-3.56-2.76c-.98.66-2.23 1.05-3.72 1.05-2.87 0-5.31-1.94-6.18-4.55H2.14v2.85A11 11 0 0012 23Z"
+                          />
+                          <path
+                            fill="#fbbc05"
+                            d="M5.82 14.07a6.6 6.6 0 010-4.14V7.08H2.14a11 11 0 000 9.84Z"
+                          />
+                          <path
+                            fill="#ea4335"
+                            d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0012 1a11 11 0 00-9.86 6.08l3.68 2.85A6.51 6.51 0 0112 5.38Z"
+                          />
+                        </svg>
+                        Sign in with Google
+                      </button>
+                    )}
+                  </div>
+                  <div className="or">or continue with email</div>
+                </>
+              )}
+              <form onSubmit={submit} key={mode}>
+                <fieldset disabled={config.offline}>
+                  {mode === "signup" && (
+                    <label>
+                      Full name
+                      <span>
+                        <UserRound />
+                        <input
+                          required
+                          autoComplete="name"
+                          name="name"
+                          placeholder="Your name"
+                          maxLength="60"
+                        />
+                      </span>
+                    </label>
+                  )}
+                  <label>
+                    Email address
+                    <span>
+                      <Mail />
+                      <input
+                        required
+                        name="email"
+                        autoComplete="username"
+                        type="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        readOnly={mode === "reset"}
+                        onChange={(e) => E(e.target.value)}
+                      />
+                    </span>
+                  </label>
+                  {mode === "reset" && (
+                    <label>
+                      One-time password
+                      <span>
+                        <KeyRound />
+                        <input
+                          name="otp"
+                          autoComplete="one-time-code"
+                          required
+                          placeholder="Six-digit code"
+                          pattern="[0-9]{6}"
+                          maxLength="6"
+                          inputMode="numeric"
+                        />
+                      </span>
+                    </label>
+                  )}
+                  {mode !== "forgot" && (
+                    <div>
+                      <div className="pw">
+                        <label htmlFor="pwd">
+                          {mode === "reset" ? "New password" : "Password"}
+                        </label>
+                        {mode === "login" && (
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => change("forgot")}
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
+                      <span>
+                        <LockKeyhole />
+                        <input
+                          id="pwd"
+                          name="password"
+                          required
+                          type={visible ? "text" : "password"}
+                          minLength={10}
+                          maxLength={256}
+                          placeholder={
+                            mode === "login"
+                              ? "Enter your password"
+                              : "At least 10 characters"
+                          }
+                          autoComplete={
+                            mode === "login"
+                              ? "current-password"
+                              : "new-password"
+                          }
+                        />
+                        <button
+                          type="button"
+                          title={visible ? "Hide password" : "Show password"}
+                          onClick={() => show(!visible)}
+                        >
+                          {visible ? <EyeOff /> : <Eye />}
+                        </button>
+                      </span>
+                    </div>
+                  )}
+                  {error && (
+                    <div
+                      role={
+                        error.startsWith("Password updated")
+                          ? "status"
+                          : "alert"
+                      }
+                    >
+                      {error}
+                    </div>
+                  )}
+                  <button
+                    disabled={pending || (mode === "forgot" && !config.reset)}
+                    className="orange"
+                  >
+                    {pending
+                      ? "Please wait…"
+                      : {
+                          login: "Sign in",
+                          signup: "Create account",
+                          forgot: "Send code",
+                          reset: "Reset password",
+                        }[mode]}
+                    <ArrowRight />
+                  </button>
+                </fieldset>
+              </form>
+              {mode === "reset" && (
+                <button
+                  className="swap"
+                  disabled={pending || delay > 0}
+                  onClick={resend}
+                >
+                  {delay ? "Resend code in " + delay + "s" : "Resend code"}
+                </button>
+              )}
+              <div className="join">
+                {mode === "login" && "Don’t have an account?"}
+                <button
+                  disabled={pending || config.offline}
+                  onClick={() => change(mode === "login" ? "signup" : "login")}
+                >
+                  {mode === "login" ? "Create account" : "Back to sign in"}
+                </button>
+              </div>
+            </>
+          )}
+          {config.ready && (
+            <button className="tryGuest" disabled={pending} onClick={guest}>
+              Continue as guest <ChevronRight />
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
 function highlight(s) {
@@ -416,6 +596,7 @@ function App() {
     [page, V] = state("Course"),
     [modal, M] = state(""),
     [cfg, F] = state({}),
+    [guest, enter] = state(false),
     [drawer, S] = state(false),
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
@@ -486,6 +667,11 @@ function App() {
   const dialog = useRef(),
     queue = useRef(Promise.resolve());
   function login(u) {
+    enter(false);
+    V("Course");
+    S(false);
+    setDemo(null);
+    T("");
     F((old) => ({ ...old, user: u }));
     const data = normalize(u?.progress || read());
     latest.current = data;
@@ -496,13 +682,12 @@ function App() {
       api("progress", data).catch(() => T("Could not save progress."));
   }
   effect(() => {
-    if (staticMode) return;
     api("me")
       .then((c) => {
-        F(c);
+        F({ ...c, ready: true });
         if (c.user) login(c.user);
       })
-      .catch(() => T("Offline. Account features unavailable."));
+      .catch(() => F({ ready: true, offline: true }));
   }, []);
   effect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -510,7 +695,7 @@ function App() {
   }, [dark]);
   effect(() => {
     if (modal) dialog.current.showModal();
-    else dialog.current.close();
+    else dialog.current?.close();
   }, [modal]);
   function update(changes) {
     const data = { ...latest.current, ...changes };
@@ -536,6 +721,16 @@ function App() {
         : [...p[key], n],
     });
   }
+  if (!user && !guest)
+    return (
+      <Auth
+        config={cfg}
+        login={login}
+        guest={() => enter(true)}
+        dark={dark}
+        toggle={() => D(!dark)}
+      />
+    );
   const nav = [
     ["Course", BookOpen],
     ["Compiler", Terminal],
@@ -570,14 +765,13 @@ function App() {
             <button title="Toggle theme" onClick={() => D(!dark)}>
               {dark ? <Sun /> : <Moon />}
             </button>
-            {!staticMode && (
-              <button
-                className="signin"
-                onClick={() => M(user ? "account" : "auth")}
-              >
-                {user ? user.name : "Sign in"}
-              </button>
-            )}
+
+            <button
+              className="signin"
+              onClick={() => (user ? M("account") : enter(false))}
+            >
+              {user ? user.name : "Sign in"}
+            </button>
           </div>
         </div>
       </header>
@@ -1034,25 +1228,26 @@ function App() {
           <button className="close" title="Close" onClick={() => M("")}>
             <X />
           </button>
-          {modal === "auth" ? (
-            <Auth config={cfg} login={login} />
-          ) : (
-            user && (
-              <>
-                <h2>{user.name}</h2>
-                <p>{user.email}</p>
-                <button
-                  className="orange"
-                  onClick={async () => {
-                    await queue.current;
+          {user && (
+            <>
+              <h2>{user.name}</h2>
+              <p>{user.email}</p>
+              <button
+                className="orange"
+                onClick={async () => {
+                  await queue.current;
+                  try {
                     await api("logout", {});
                     login(null);
-                  }}
-                >
-                  Sign out
-                </button>
-              </>
-            )
+                  } catch {
+                    M("");
+                    T("Sign out failed. Check your connection and try again.");
+                  }
+                }}
+              >
+                Sign out
+              </button>
+            </>
           )}
         </div>
       </dialog>

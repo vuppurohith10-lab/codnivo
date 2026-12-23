@@ -43,6 +43,8 @@ try {
     console.log(e.message);
   });
   await page.goto("http://127.0.0.1:3213");
+  await page.getByText("Welcome back", { exact: true }).waitFor();
+  await page.getByText("Continue as guest").click();
   const tab = (t) =>
     page.locator(".moduleTabs").getByText(t, { exact: true }).click();
   await page.locator(".hero").waitFor();

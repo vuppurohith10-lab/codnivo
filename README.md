@@ -43,3 +43,11 @@ The module score combines the latest submitted quiz with the highest number of t
 Guests save their scores locally. Account scores sync through the progress endpoint. These are self-study scores. Code runs in a browser worker and the server validates the shape of the result. The server does not independently verify code or prevent changes to client-side scores. The module tests check results, not which algorithm was used. Run npm run test:assessments to test the supplied solutions against GCC and browser Clang.
 
 Run node review-check.js after building to check the merged course in Chromium. Run npm run smoke to check error feedback, partial scores, account saves and reloads.
+
+## Welcome page and Cloudflare Pages
+
+The Node build serves the welcome page and account API together. For a split deployment, run the Node server behind HTTPS on a separate hostname with persistent SQLite storage. In the Cloudflare Pages project use the repository root, build command `npm run build:pages`, output directory `dist`, and configure the production Pages Function variable `ACCOUNT_ORIGIN` with the Node server's HTTPS origin. Use a separate test backend for previews. Redeploy with the repository's `functions` directory included. A static upload of `dist` alone supports guest study only. Check that `/api/me` on the public site returns JSON, then test login, progress sync, logout and email delivery.
+
+Register the public page origin with Google. Keep the Google client ID and SMTP settings on the Node server. Never put SMTP credentials in the client build. Google sign-in and email recovery need their respective providers. Account creation and email sign-in work with just the Node server.
+
+See [Pages Functions routing](https://developers.cloudflare.com/pages/functions/routing/) and [Google Identity setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).

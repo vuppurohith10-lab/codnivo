@@ -1,0 +1,52 @@
+// Only the account endpoints are handled here. Course assets stay on Pages.
+const routes = new Set([
+  "login",
+  "signup",
+  "google",
+  "forgot",
+  "reset",
+  "logout",
+  "progress",
+]);
+export async function onRequest({ request, env, params }) {
+  const action = params.action;
+  const unavailable = () =>
+    Response.json(
+      { error: "The account server is unavailable." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  if (
+    !(action === "me" && request.method === "GET") &&
+    !(routes.has(action) && request.method === "POST")
+  ) {
+    return new Response(null, { status: 404 });
+  }
+  if (!env.ACCOUNT_ORIGIN) return unavailable();
+  try {
+    const target = new URL(env.ACCOUNT_ORIGIN);
+    if (
+      target.protocol !== "https:" ||
+      target.origin === new URL(request.url).origin
+    )
+      return unavailable();
+    const headers = new Headers();
+    for (const key of ["content-type", "x-codnivo"]) {
+      if (request.headers.has(key)) headers.set(key, request.headers.get(key));
+    }
+    const session = request.headers
+      .get("cookie")
+      ?.match(/(?:^|;\s*)(sid=[a-f0-9]{64})(?:;|$)/);
+    if (session) headers.set("cookie", session[1]);
+    const response = await fetch(target.origin + "/api/" + action, {
+      headers,
+      method: request.method,
+      body: request.body,
+      redirect: "manual",
+    });
+    if (!response.headers.get("content-type")?.includes("application/json"))
+      return unavailable();
+    return response;
+  } catch {
+    return unavailable();
+  }
+}

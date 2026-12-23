@@ -21,6 +21,25 @@ try {
   page.on("console", (m) => console.log(m.text().slice(0, 160)));
   await new Promise((r) => setTimeout(r, 350));
   await page.goto("http://127.0.0.1:3193");
+  await page.getByText("Welcome back", { exact: true }).waitFor();
+  await page.getByText("Continue as guest").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [1366, 850],
+    [390, 844],
+    [1024, 768],
+    [1600, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await page.screenshot({
+      animations: "disabled",
+      path: "/tmp/login" + width + ".png",
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await page.getByText("Continue as guest").click();
   await page.waitForSelector(".hero");
   await page.evaluate(() => document.fonts.ready);
   async function checkNotes(term) {
@@ -136,18 +155,21 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ animations: "disabled", path: "/tmp/mob.png" });
   await click("Sign in");
-  await click("New here? Create account");
+  await click("Create account");
   await fill("name", "Test");
   await fill("email", "test@example.com");
   await fill("password", "somethinglong");
   await page.locator("form .orange").click();
   await click("Test");
   await click("Sign out");
-  await click("Sign in");
   await click("Forgot password?");
   await fill("email", "test@example.com");
   await click("Send code");
   await page.waitForSelector("input[name=otp]");
+  await fill("otp", "000000");
+  await fill("password", "changedpassword");
+  await click("Reset password");
+  await page.getByText("Invalid or expired code.").waitFor();
   await fill("otp", log.match(/code: (\d+)/)[1]);
   await fill("password", "changedpassword");
   await click("Reset password");
