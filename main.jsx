@@ -155,6 +155,11 @@ function parseUrlRoute() {
     tabParam === "lesson"
       ? tabParam
       : "lesson";
+  const trackParam = q.get("track");
+  const track =
+    trackParam === "c" || trackParam === "arduino" || trackParam === "esp32"
+      ? trackParam
+      : null;
   const pageParam = q.get("page");
   const page =
     pageParam === "compiler"
@@ -184,22 +189,28 @@ function parseUrlRoute() {
           ? lessonId
           : null,
     tab,
+    track,
     page,
     hasDeepLink,
   };
 }
-function buildUrl(page, lessonId, tab) {
+function buildUrl(page, lessonId, tab, track = null) {
   const q = new URLSearchParams();
-  if (page === "Compiler") q.set("page", "compiler");
-  else if (page === "Bookmarks") q.set("page", "bookmarks");
+  if (page === "Compiler") {
+    q.set("page", "compiler");
+    if (track === "c" || track === "arduino" || track === "esp32")
+      q.set("track", track);
+  } else if (page === "Bookmarks") q.set("page", "bookmarks");
   else if (page === "Arduino") {
     q.set("page", "arduino");
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lab", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
   } else if (page === "ESP32") {
     q.set("page", "esp32");
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lab", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
   } else if (page === "Library") q.set("page", "library");
   else if (Number.isInteger(lessonId) && lessons[lessonId]) {
     q.set("lesson", String(lessonId));
@@ -862,6 +873,8 @@ function App() {
   const [activeTrack, setActiveTrack] = state(() => {
     if (initialRoute.page === "Arduino") return "arduino";
     if (initialRoute.page === "ESP32") return "esp32";
+    if (initialRoute.page === "Compiler" && initialRoute.track)
+      return initialRoute.track;
     const stored = storageGet("activeTrack");
     return stored === "arduino" || stored === "esp32" ? stored : "c";
   });
@@ -870,10 +883,16 @@ function App() {
       ? initialRoute.lessonId
       : null,
   );
+  const [ardTab, setArdTab] = state(() =>
+    initialRoute.page === "Arduino" ? initialRoute.tab : "lesson",
+  );
   const [espLessonId, setEspLessonId] = state(() =>
     initialRoute.page === "ESP32" && initialRoute.lessonId !== null
       ? initialRoute.lessonId
       : null,
+  );
+  const [espTab, setEspTab] = state(() =>
+    initialRoute.page === "ESP32" ? initialRoute.tab : "lesson",
   );
   const [ardSaved, setArdSaved] = state(readArdSaved);
   const [ardMeta, setArdMeta] = state(null);
@@ -989,8 +1008,13 @@ function App() {
     queue = useRef(Promise.resolve()),
     articleHeading = useRef(null),
     navigated = useRef(false);
-  function syncUrl(nextPage, lessonId, nextTab, replace = false) {
-    const url = buildUrl(nextPage, lessonId, nextTab);
+  function syncUrl(nextPage, lessonId, nextTab, replace = false, nextTrack = null) {
+    const url = buildUrl(
+      nextPage,
+      lessonId,
+      nextTab,
+      nextTrack ?? (nextPage === "Compiler" ? activeTrack : null),
+    );
     if (url === location.pathname + location.search) return;
     const nextState = {
       ...history.state,
@@ -1013,14 +1037,35 @@ function App() {
     const data = normalize(u?.progress || read());
     const target =
       restoring && route.hasDeepLink ? route.page : u ? "Library" : "Course";
-    if (restoring && route.lessonId !== null) {
+    if (restoring && route.page === "Arduino") {
+      setActiveTrack("arduino");
+      if (route.lessonId !== null) setArdLessonId(route.lessonId);
+      setArdTab(route.tab);
+    } else if (restoring && route.page === "ESP32") {
+      setActiveTrack("esp32");
+      if (route.lessonId !== null) setEspLessonId(route.lessonId);
+      setEspTab(route.tab);
+    } else if (restoring && route.page === "Compiler" && route.track) {
+      setActiveTrack(route.track);
+    } else if (restoring && route.lessonId !== null) {
       data.current = route.lessonId;
       data.tab = route.tab;
     }
     V(target);
     setDemo(null);
     S(false);
-    if (u) syncUrl(target, data.current, data.tab, true);
+    if (u)
+      syncUrl(
+        target,
+        target === "Arduino"
+          ? (route.lessonId ?? ardLessonId ?? 0)
+          : target === "ESP32"
+            ? (route.lessonId ?? espLessonId ?? 0)
+            : data.current,
+        target === "Arduino" || target === "ESP32" ? route.tab : data.tab,
+        true,
+        target === "Compiler" ? (route.track ?? activeTrack) : null,
+      );
     else history.replaceState(null, "", location.pathname);
     T("");
     F((old) => ({ ...old, user: u }));
@@ -1074,7 +1119,17 @@ function App() {
     const pop = () => {
       const route = parseUrlRoute();
       navigated.current = true;
-      if (route.lessonId !== null) {
+      if (route.page === "Arduino") {
+        setActiveTrack("arduino");
+        if (route.lessonId !== null) setArdLessonId(route.lessonId);
+        setArdTab(route.tab);
+      } else if (route.page === "ESP32") {
+        setActiveTrack("esp32");
+        if (route.lessonId !== null) setEspLessonId(route.lessonId);
+        setEspTab(route.tab);
+      } else if (route.page === "Compiler" && route.track) {
+        setActiveTrack(route.track);
+      } else if (route.lessonId !== null) {
         update({ current: route.lessonId, tab: route.tab });
         A([lessons[route.lessonId].module]);
       }
@@ -1176,7 +1231,13 @@ function App() {
                         : name === "ESP32"
                           ? (espLessonId ?? 0)
                           : id,
-                      tab,
+                      name === "Arduino"
+                        ? ardTab
+                        : name === "ESP32"
+                          ? espTab
+                          : tab,
+                      false,
+                      name === "Compiler" ? activeTrack : null,
                     );
                     S(false);
                     scrollTo(0, 0);
@@ -1299,7 +1360,7 @@ function App() {
                 </a>
               </div>
             </section>
-          ) : (
+          ) : hubCategory === "notes" ? null : (
             <div className="featuredGrid" role="group" aria-label="Choose a course">
             {(hubCategory === "all" || hubCategory === "software") && (
               <button
@@ -1371,6 +1432,7 @@ function App() {
                 onClick={() => {
                   setDemo(null);
                   setActiveTrack("arduino");
+                  setArdTab("lesson");
                   V("Arduino");
                   syncUrl("Arduino", ardLessonId ?? 0, "lesson");
                   window.scrollTo(0, 0);
@@ -1424,6 +1486,7 @@ function App() {
                 onClick={() => {
                   setDemo(null);
                   setActiveTrack("esp32");
+                  setEspTab("lesson");
                   V("ESP32");
                   syncUrl("ESP32", espLessonId ?? 0, "lesson");
                   window.scrollTo(0, 0);
@@ -1456,108 +1519,164 @@ function App() {
                 </div>
               </button>
             )}
+            </div>
+          )}
 
-            {(hubCategory === "all" || hubCategory === "notes") && (
-              <button
-                type="button"
-                className="featuredCard notes"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
-                onClick={() => {
-                  setActiveTrack("c");
-                  go(id, "notes");
-                }}
-              >
-                <div className="featuredCardMedia">
-                  <img
-                    src="/course-notes.jpg"
-                    alt="Clean study guide cards with checkmarks and circuit icon"
-                    loading="eager"
-                  />
-                  <span className="featuredCardBadge">Verified · Simple</span>
-                  <div className="featuredCardSheen" aria-hidden="true" />
+          {(hubCategory === "all" || hubCategory === "notes") && (
+            <div className="hubSeparateLists">
+              <section className="hubListSection" aria-labelledby="hub-notes-heading">
+                <div className="hubListHead">
+                  <h2 id="hub-notes-heading">
+                    <FileText aria-hidden="true" />
+                    Simple Technical Notes
+                  </h2>
+                  <p>Open any track directly on its Notes tab.</p>
                 </div>
-                <div className="featuredCardBody">
-                  <h2>Simple Technical Notes (C, Arduino &amp; ESP32)</h2>
-                  <p>
-                    Plain-English summaries, cheat sheets &amp; trusted official
-                    sources for every module.
-                  </p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>43 module notes</span>
-                      <span>Open Notes</span>
+                <div className="hubQuickGrid">
+                  <button
+                    type="button"
+                    className="hubQuickCard c"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("c");
+                      go(id, "notes");
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <BookOpen aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>C Programming Notes</h3>
+                      <p>Pointers, memory, structs, files &amp; C17 cheat sheets.</p>
+                      <small>{modules.length} modules · Open Notes</small>
                     </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: "100%" }} />
-                    </div>
-                  </div>
-                </div>
-              </button>
-            )}
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
 
-            {(hubCategory === "all" || hubCategory === "notes") && (
-              <button
-                type="button"
-                className="featuredCard lab"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
-                onClick={() => {
-                  setDemo(null);
-                  V("Compiler");
-                  syncUrl("Compiler", id, tab);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                <div className="featuredCardMedia">
-                  <img
-                    src="/course-lab.jpg"
-                    alt="Code window connected to a microcontroller circuit board"
-                    loading="eager"
-                  />
-                  <span className="featuredCardBadge">Live Sandbox</span>
-                  <div className="featuredCardSheen" aria-hidden="true" />
-                </div>
-                <div className="featuredCardBody">
-                  <h2>Compiler, Uno R3 &amp; ESP32 Sandbox</h2>
-                  <p>
-                    Run C17 with WebAssembly Clang or simulate Uno R3 &amp;
-                    ESP32 circuits safely in your browser.
-                  </p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>Zero server execution</span>
-                      <span>Try now</span>
+                  <button
+                    type="button"
+                    className="hubQuickCard arduino"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("arduino");
+                      setArdTab("notes");
+                      V("Arduino");
+                      syncUrl("Arduino", ardLessonId ?? 0, "notes");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <Cpu aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>Arduino Uno R3 Notes</h3>
+                      <p>Pins, PWM, ADC, sensors, millis() &amp; AVR basics.</p>
+                      <small>12 modules · Open Notes</small>
                     </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: "100%" }} />
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="hubQuickCard esp32"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("esp32");
+                      setEspTab("notes");
+                      V("ESP32");
+                      syncUrl("ESP32", espLessonId ?? 0, "notes");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <Cpu aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>ESP32 DevKit V1 Notes</h3>
+                      <p>3.3V GPIOs, LEDC PWM, touch, deep sleep &amp; Wi-Fi.</p>
+                      <small>10 modules · Open Notes</small>
                     </div>
-                  </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
                 </div>
-              </button>
-            )}
+              </section>
+
+              <section className="hubListSection" aria-labelledby="hub-sandbox-heading">
+                <div className="hubListHead">
+                  <h2 id="hub-sandbox-heading">
+                    <Terminal aria-hidden="true" />
+                    Sandbox &amp; Simulators
+                  </h2>
+                  <p>Launch any compiler or hardware simulator directly.</p>
+                </div>
+                <div className="hubQuickGrid">
+                  <button
+                    type="button"
+                    className="hubQuickCard c"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("c");
+                      V("Compiler");
+                      syncUrl("Compiler", id, tab, false, "c");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <Terminal aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>C Compiler (Clang)</h3>
+                      <p>Write and run C17 code in browser with stdin support.</p>
+                      <small>WebAssembly Clang · Open Compiler</small>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="hubQuickCard arduino"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("arduino");
+                      V("Compiler");
+                      syncUrl("Compiler", ardLessonId ?? 0, "lesson", false, "arduino");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <Cpu aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>Arduino Uno R3 Simulator</h3>
+                      <p>Add LEDs, buttons, servo, sensors &amp; LCD live.</p>
+                      <small>Uno R3 · Open Simulator</small>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="hubQuickCard esp32"
+                    onClick={() => {
+                      setDemo(null);
+                      setActiveTrack("esp32");
+                      V("Compiler");
+                      syncUrl("Compiler", espLessonId ?? 0, "lesson", false, "esp32");
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="hubQuickIcon">
+                      <Cpu aria-hidden="true" />
+                    </span>
+                    <div className="hubQuickBody">
+                      <h3>ESP32 DevKit V1 Simulator</h3>
+                      <p>Wi-Fi, 12-bit ADC, touch pins &amp; addable parts.</p>
+                      <small>ESP32 · Open Simulator</small>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
             </div>
           )}
 
@@ -1600,12 +1719,17 @@ function App() {
         >
           <Esp32Course
             initialLessonId={espLessonId}
+            initialTab={espTab}
             userName={user?.name || ""}
             userKey={user?.email ? user.email.toLowerCase() : "guest"}
             onLessonChange={(nextId) => {
               setEspLessonId(nextId);
               setActiveTrack("esp32");
-              syncUrl("ESP32", nextId, "lesson", true);
+              syncUrl("ESP32", nextId, espTab, true);
+            }}
+            onTabChange={(nextTab) => {
+              setEspTab(nextTab);
+              syncUrl("ESP32", espLessonId ?? 0, nextTab, true);
             }}
             onBookmarksChange={(list) => setEspSaved(list)}
             onExploreCourses={() => showLibrary(false)}
@@ -1621,12 +1745,17 @@ function App() {
         >
           <ArduinoCourse
             initialLessonId={ardLessonId}
+            initialTab={ardTab}
             userName={user?.name || ""}
             userKey={user?.email ? user.email.toLowerCase() : "guest"}
             onLessonChange={(nextId) => {
               setArdLessonId(nextId);
               setActiveTrack("arduino");
-              syncUrl("Arduino", nextId, "lesson", true);
+              syncUrl("Arduino", nextId, ardTab, true);
+            }}
+            onTabChange={(nextTab) => {
+              setArdTab(nextTab);
+              syncUrl("Arduino", ardLessonId ?? 0, nextTab, true);
             }}
             onBookmarksChange={(list) => setArdSaved(list)}
             onExploreCourses={() => showLibrary(false)}
@@ -2168,7 +2297,10 @@ function App() {
                 <button
                   type="button"
                   aria-pressed={activeTrack === "c"}
-                  onClick={() => setActiveTrack("c")}
+                  onClick={() => {
+                    setActiveTrack("c");
+                    syncUrl("Compiler", id, tab, false, "c");
+                  }}
                 >
                   <Terminal aria-hidden="true" />
                   C Compiler (Clang)
@@ -2179,6 +2311,7 @@ function App() {
                   onClick={() => {
                     setDemo(null);
                     setActiveTrack("arduino");
+                    syncUrl("Compiler", ardLessonId ?? 0, "lesson", false, "arduino");
                   }}
                 >
                   <Cpu aria-hidden="true" />
@@ -2190,6 +2323,7 @@ function App() {
                   onClick={() => {
                     setDemo(null);
                     setActiveTrack("esp32");
+                    syncUrl("Compiler", espLessonId ?? 0, "lesson", false, "esp32");
                   }}
                 >
                   <Cpu aria-hidden="true" />

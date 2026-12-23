@@ -1166,6 +1166,142 @@ main.featuredHub {
   opacity: 1;
 }
 
+/* Separate Notes & Sandbox listing sections on Courses hub */
+.hubSeparateLists {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin: 28px 0 12px;
+  width: 100%;
+}
+.hubListSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hubListHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hubListHead h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.hubListHead h2 svg {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+.hubListHead p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.hubQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+.hubQuickCard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.hubQuickCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 28px -18px #181a2944;
+}
+.hubQuickCard.arduino:hover {
+  border-color: #0891b2;
+}
+.hubQuickCard.esp32:hover {
+  border-color: #7c3aed;
+}
+.hubQuickIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--peach);
+  color: var(--accent);
+}
+.hubQuickCard.arduino .hubQuickIcon {
+  background: #e0f5f9;
+  color: #0b6e85;
+}
+.hubQuickCard.esp32 .hubQuickIcon {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+[data-theme="dark"] .hubQuickCard.arduino .hubQuickIcon {
+  background: #12343d;
+  color: #67e8f9;
+}
+[data-theme="dark"] .hubQuickCard.esp32 .hubQuickIcon {
+  background: #2b1d4e;
+  color: #c4b5fd;
+}
+.hubQuickIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.hubQuickBody {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hubQuickBody h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.hubQuickBody p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.hubQuickBody small {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hubQuickArrow {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted);
+  transition: transform 0.2s, color 0.2s;
+}
+.hubQuickCard:hover .hubQuickArrow {
+  transform: translateX(3px);
+  color: var(--ink);
+}
+
 /* Honor reduced-motion preference everywhere */
 @media (prefers-reduced-motion: reduce) {
   *,

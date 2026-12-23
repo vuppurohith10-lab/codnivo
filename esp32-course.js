@@ -920,6 +920,14 @@ export function buildEsp32WokwiDiagram(lesson) {
       connections.push([`esp:${p.pin}`, `${p.id}:SDA`, "cyan"]);
       connections.push(["esp:3V3", `${p.id}:VCC`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
+    } else if (p.type === "touch") {
+      parts.push({
+        type: "wokwi-pushbutton",
+        id: p.id,
+        attrs: { color: "yellow", label: `T(${p.pin})` },
+      });
+      connections.push([`esp:${p.pin}`, `${p.id}:1.l`, "violet"]);
+      connections.push([`${p.id}:2.l`, "esp:GND.1", "black"]);
     }
   }
   return { version: 1, editor: "codnivo-esp32-sim", parts, connections };

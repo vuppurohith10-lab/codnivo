@@ -116,9 +116,11 @@ function ArduinoQuiz({ lesson }) {
 
 export default function ArduinoCourse({
   initialLessonId = null,
+  initialTab = "lesson",
   userName = "",
   userKey = "guest",
   onLessonChange,
+  onTabChange,
   onBookmarksChange,
   onExploreCourses,
 }) {
@@ -147,7 +149,12 @@ export default function ArduinoCourse({
     return m ? m.index : 0;
   });
   const [drawer, setDrawer] = useState(false);
-  const [tab, setTab] = useState("lesson");
+  const [tab, setTab] = useState(() =>
+    initialTab === "notes" || initialTab === "quiz" ? initialTab : "lesson",
+  );
+  useEffect(() => {
+    setTab(initialTab === "notes" || initialTab === "quiz" ? initialTab : "lesson");
+  }, [initialTab]);
   const [celebrate, setCelebrate] = useState(false);
   const outline = useRef(null);
 
@@ -381,7 +388,10 @@ export default function ArduinoCourse({
               <button
                 key={t}
                 aria-pressed={tab === t}
-                onClick={() => setTab(t)}
+                onClick={() => {
+                  setTab(t);
+                  onTabChange?.(t);
+                }}
               >
                 {t === "lesson" ? (
                   <BookOpen aria-hidden="true" />

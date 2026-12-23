@@ -13,6 +13,9 @@ import {
   Cpu,
   FileCode2,
   Braces,
+  Plus,
+  X,
+  SlidersHorizontal,
 } from "lucide-react";
 import { buildWokwiDiagram } from "./arduino-course.js";
 import { buildEsp32WokwiDiagram } from "./esp32-course.js";
@@ -341,14 +344,262 @@ function Esp32Board({ snap, onReset }) {
   );
 }
 
-function PartCard({ part, snap, runtime, board = "uno" }) {
+const UNO_DIGITAL_PINS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const UNO_PWM_PINS = new Set([3, 5, 6, 9, 10, 11]);
+const UNO_ANALOG_PINS = ["A0", "A1", "A2", "A3", "A4", "A5"];
+const ESP_OUTPUT_PINS = [
+  2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33,
+];
+const ESP_INPUT_PINS = [...ESP_OUTPUT_PINS, 34, 35, 36, 39];
+const ESP_ANALOG_PINS = [32, 33, 34, 35, 36, 39];
+const ESP_TOUCH_PINS = [4, 12, 13, 14, 15, 27, 32, 33];
+
+const PART_TYPES = [
+  { type: "led", label: "LED", espOnly: false, singletonNote: false },
+  { type: "rgb", label: "RGB LED", espOnly: false, singletonNote: false },
+  { type: "button", label: "Pushbutton", espOnly: false, singletonNote: false },
+  { type: "pot", label: "Potentiometer", espOnly: false, singletonNote: false },
+  { type: "servo", label: "Servo Motor", espOnly: false, singletonNote: false },
+  { type: "buzzer", label: "Piezo Buzzer", espOnly: false, singletonNote: false },
+  { type: "lcd", label: "LCD1602 I2C", espOnly: false, singletonNote: true },
+  { type: "ultrasonic", label: "HC-SR04 Sensor", espOnly: false, singletonNote: true },
+  { type: "dht22", label: "DHT22 Sensor", espOnly: false, singletonNote: true },
+  { type: "touch", label: "Touch Sensor", espOnly: true, singletonNote: false },
+];
+
+const VALID_PART_TYPES = new Set(PART_TYPES.map((p) => p.type));
+const COLOR_OPTIONS = ["red", "green", "yellow", "blue"];
+
+function pinName(pin, isEsp32) {
+  if (String(pin).startsWith("A")) return String(pin);
+  if (isEsp32) return `GPIO ${pin}`;
+  return UNO_PWM_PINS.has(Number(pin)) ? `~D${pin}` : `D${pin}`;
+}
+
+function getPinOptions(type, isEsp32) {
+  if (type === "pot") return isEsp32 ? ESP_ANALOG_PINS : UNO_ANALOG_PINS;
+  if (type === "touch") return ESP_TOUCH_PINS;
+  if (type === "button" || type === "dht22")
+    return isEsp32 ? ESP_INPUT_PINS : UNO_DIGITAL_PINS;
+  return isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS;
+}
+
+function collectUsedPins(parts) {
+  const used = new Set();
+  for (const p of parts) {
+    if (p.pin !== undefined) used.add(String(p.pin));
+    if (p.trigPin !== undefined) used.add(String(p.trigPin));
+    if (p.echoPin !== undefined) used.add(String(p.echoPin));
+    if (Array.isArray(p.pins)) p.pins.forEach((x) => used.add(String(x)));
+  }
+  return used;
+}
+
+function pickFreePin(options, used, fallback) {
+  for (const opt of options) {
+    if (!used.has(String(opt))) return opt;
+  }
+  return fallback ?? options[0];
+}
+
+function buildAutoLabel(part, isEsp32) {
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  if (part.type === "led")
+    return `${cap(part.color || "red")} LED (${pinName(part.pin, isEsp32)})`;
+  if (part.type === "rgb")
+    return `RGB LED (${part.pins.map((p) => (isEsp32 ? p : `D${p}`)).join("/")})`;
+  if (part.type === "button")
+    return `Button (${pinName(part.pin, isEsp32)})`;
+  if (part.type === "pot")
+    return isEsp32
+      ? `ADC Dial (GPIO ${part.pin})`
+      : `Potentiometer (${part.pin})`;
+  if (part.type === "servo")
+    return `Servo (${pinName(part.pin, isEsp32)})`;
+  if (part.type === "buzzer")
+    return `Buzzer (${pinName(part.pin, isEsp32)})`;
+  if (part.type === "lcd")
+    return isEsp32 ? "LCD1602 I2C (21/22)" : "LCD1602 I2C (A4/A5)";
+  if (part.type === "ultrasonic")
+    return `HC-SR04 (${part.trigPin}/${part.echoPin})`;
+  if (part.type === "dht22")
+    return `DHT22 (${pinName(part.pin, isEsp32)})`;
+  if (part.type === "touch") return `Touch (${pinName(part.pin, isEsp32)})`;
+  return "Component";
+}
+
+function loadSavedParts(key, fallback) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    if (
+      Array.isArray(raw) &&
+      raw.every((p) => p && typeof p.id === "string" && VALID_PART_TYPES.has(p.type))
+    ) {
+      return raw;
+    }
+  } catch {}
+  return Array.isArray(fallback) ? fallback : [];
+}
+
+function PartCard({
+  part,
+  snap,
+  runtime,
+  board = "uno",
+  onRemove,
+  onEdit,
+}) {
   const isEsp32 = board === "esp32";
+  const [editing, setEditing] = useState(false);
+  const actions = (
+    <div className="ardPartActions">
+      {part.type !== "lcd" && (
+        <button
+          type="button"
+          title={`Edit ${part.label}`}
+          aria-label={`Edit ${part.label}`}
+          aria-expanded={editing}
+          onClick={() => setEditing((v) => !v)}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        title={`Remove ${part.label}`}
+        aria-label={`Remove ${part.label}`}
+        onClick={() => onRemove?.(part.id)}
+      >
+        <X aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  const editRow = editing ? (
+    <div className="ardPartEdit">
+      {(part.type === "led" || part.type === "button") && (
+        <label>
+          Color
+          <select
+            value={part.color || "red"}
+            aria-label={`${part.label} color`}
+            onChange={(e) => {
+              const color = e.target.value;
+              const next = { ...part, color };
+              next.label = buildAutoLabel(next, isEsp32);
+              onEdit?.(next);
+            }}
+          >
+            {COLOR_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c[0].toUpperCase() + c.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {part.type !== "rgb" && part.type !== "ultrasonic" && part.type !== "lcd" && (
+        <label>
+          Pin
+          <select
+            value={String(part.pin)}
+            aria-label={`${part.label} pin`}
+            onChange={(e) => {
+              const val = e.target.value;
+              const pin = /^A\d$/.test(val) ? val : Number(val);
+              const next = { ...part, pin };
+              next.label = buildAutoLabel(next, isEsp32);
+              onEdit?.(next);
+            }}
+          >
+            {getPinOptions(part.type, isEsp32).map((p) => (
+              <option key={p} value={String(p)}>
+                {pinName(p, isEsp32)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {part.type === "ultrasonic" && (
+        <>
+          <label>
+            TRIG
+            <select
+              value={String(part.trigPin)}
+              aria-label={`${part.label} TRIG pin`}
+              onChange={(e) => {
+                const next = { ...part, trigPin: Number(e.target.value) };
+                next.label = buildAutoLabel(next, isEsp32);
+                onEdit?.(next);
+              }}
+            >
+              {(isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                <option key={p} value={String(p)}>
+                  {pinName(p, isEsp32)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            ECHO
+            <select
+              value={String(part.echoPin)}
+              aria-label={`${part.label} ECHO pin`}
+              onChange={(e) => {
+                const next = { ...part, echoPin: Number(e.target.value) };
+                next.label = buildAutoLabel(next, isEsp32);
+                onEdit?.(next);
+              }}
+            >
+              {(isEsp32 ? ESP_INPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                <option key={p} value={String(p)}>
+                  {pinName(p, isEsp32)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      {part.type === "rgb" &&
+        ["R", "G", "B"].map((ch, idx) => (
+          <label key={ch}>
+            {ch}
+            <select
+              value={String(part.pins[idx])}
+              aria-label={`${part.label} ${ch} pin`}
+              onChange={(e) => {
+                const pins = [...part.pins];
+                pins[idx] = Number(e.target.value);
+                const next = { ...part, pins };
+                next.label = buildAutoLabel(next, isEsp32);
+                onEdit?.(next);
+              }}
+            >
+              {(isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                <option key={p} value={String(p)}>
+                  {pinName(p, isEsp32)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+    </div>
+  ) : null;
+
+  const wrap = (inner, extraClass = "") => (
+    <div className={"ardPart " + extraClass + (editing ? " isEditing" : "")}>
+      {actions}
+      <div className="ardPartMain">{inner}</div>
+      {editRow}
+    </div>
+  );
+
   if (part.type === "led") {
     const val = snap.pins[part.pin]?.pwm ?? 0;
     const [base, bright] = ledColors[part.color] || ledColors.red;
     const op = val / 255;
-    return (
-      <div className="ardPart">
+    return wrap(
+      <>
         <span className="ardWireDot" style={{ background: base }} />
         <svg viewBox="0 0 60 66" className="ardSvg" aria-hidden="true">
           {op > 0.02 && (
@@ -363,7 +614,7 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           <b>{part.label}</b>
           <small>{val > 0 ? `ON · PWM ${val}/255` : "OFF"}</small>
         </div>
-      </div>
+      </>,
     );
   }
   if (part.type === "rgb") {
@@ -372,8 +623,8 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
     const b = snap.pins[part.pins[2]]?.pwm ?? 0;
     const lum = Math.max(r, g, b) / 255;
     const col = `rgb(${r},${g},${b})`;
-    return (
-      <div className="ardPart">
+    return wrap(
+      <>
         <span className="ardWireDot" style={{ background: lum > 0.05 ? col : "#64748b" }} />
         <svg viewBox="0 0 64 66" className="ardSvg" aria-hidden="true">
           {lum > 0.05 && <circle cx="32" cy="24" r={16 + lum * 10} fill={col} opacity={lum * 0.55} />}
@@ -388,14 +639,14 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           <b>{part.label}</b>
           <small>RGB({r}, {g}, {b})</small>
         </div>
-      </div>
+      </>,
     );
   }
   if (part.type === "button") {
     const pressed = snap.pins[part.pin]?.pressed;
     const [base] = ledColors[part.color] || ledColors.red;
-    return (
-      <div className="ardPart">
+    return wrap(
+      <>
         <button
           type="button"
           className={"ardBtn " + (pressed ? "down" : "")}
@@ -421,7 +672,7 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           <b>{part.label}</b>
           <small>{pressed ? "PRESSED (LOW)" : "Hold or click"}</small>
         </div>
-      </div>
+      </>,
     );
   }
   if (part.type === "pot") {
@@ -430,8 +681,8 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
     const val = snap.analog[part.pin] ?? part.value ?? Math.round(maxVal / 2);
     const deg = -135 + (val / maxVal) * 270;
     const volts = ((val * refV) / maxVal).toFixed(2);
-    return (
-      <div className="ardPart ardPartWide">
+    return wrap(
+      <>
         <svg viewBox="0 0 60 60" className="ardSvg" aria-hidden="true">
           <rect x="8" y="8" width="44" height="44" rx="8" fill="#1e3a8a" stroke="#60a5fa" strokeWidth="1.5" />
           <circle cx="30" cy="30" r="16" fill="#0f172a" stroke="#cbd5e1" strokeWidth="2" />
@@ -451,35 +702,35 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           />
           <small>{val} / {maxVal} · {volts} V</small>
         </div>
-      </div>
+      </>,
+      "ardPartWide",
     );
   }
   if (part.type === "touch") {
     const val = snap.touch?.[part.pin] ?? part.value ?? 68;
     const touched = val < 35;
-    return (
-      <div className="ardPart ardPartWide">
-        <div className="ardPartMeta" style={{ width: "100%" }}>
-          <b>{part.label}</b>
-          <input
-            type="range"
-            min="5"
-            max="100"
-            value={val}
-            aria-label={part.label}
-            onChange={(e) => runtime.current?.setTouch(part.pin, Number(e.target.value))}
-          />
-          <small>
-            touchRead: {val} {touched ? "· TOUCHED" : "· Idle"}
-          </small>
-        </div>
-      </div>
+    return wrap(
+      <div className="ardPartMeta" style={{ width: "100%" }}>
+        <b>{part.label}</b>
+        <input
+          type="range"
+          min="5"
+          max="100"
+          value={val}
+          aria-label={part.label}
+          onChange={(e) => runtime.current?.setTouch(part.pin, Number(e.target.value))}
+        />
+        <small>
+          touchRead: {val} {touched ? "· TOUCHED" : "· Idle"}
+        </small>
+      </div>,
+      "ardPartWide",
     );
   }
   if (part.type === "servo") {
     const angle = snap.servos[part.pin] ?? 90;
-    return (
-      <div className="ardPart">
+    return wrap(
+      <>
         <svg viewBox="0 0 92 70" className="ardSvgWide" aria-hidden="true">
           <rect x="8" y="28" width="76" height="32" rx="4" fill="#2563eb" stroke="#1e40af" strokeWidth="2" />
           <rect x="2" y="34" width="88" height="7" rx="2" fill="#3b82f6" />
@@ -493,13 +744,13 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           <b>{part.label}</b>
           <small>{angle}°</small>
         </div>
-      </div>
+      </>,
     );
   }
   if (part.type === "buzzer") {
     const active = snap.tone?.active;
-    return (
-      <div className="ardPart">
+    return wrap(
+      <>
         <svg viewBox="0 0 64 64" className="ardSvg" aria-hidden="true">
           {active && (
             <>
@@ -515,14 +766,14 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           <b>{part.label}</b>
           <small>{active ? `${snap.tone.freq} Hz` : "Silent"}</small>
         </div>
-      </div>
+      </>,
     );
   }
   if (part.type === "lcd") {
     const rows = snap.lcd?.rows || ["                ", "                "];
     const lit = snap.lcd?.backlight !== false;
-    return (
-      <div className="ardPart ardPartFull">
+    return wrap(
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "8px" }}>
         <div className={"ardLcd " + (lit ? "lit" : "")} aria-label="16x2 I2C LCD">
           <div className="ardLcdRow">{rows[0]}</div>
           <div className="ardLcdRow">{rows[1]}</div>
@@ -533,13 +784,14 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
             {isEsp32 ? "I2C 0x27 · SDA=GPIO21, SCL=GPIO22" : "I2C 0x27 · SDA=A4, SCL=A5"}
           </small>
         </div>
-      </div>
+      </div>,
+      "ardPartFull",
     );
   }
   if (part.type === "ultrasonic") {
     const dist = snap.sensors?.distance ?? part.distance ?? 80;
-    return (
-      <div className="ardPart ardPartWide">
+    return wrap(
+      <>
         <svg viewBox="0 0 92 52" className="ardSvgWide" aria-hidden="true">
           <rect x="4" y="6" width="84" height="40" rx="5" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.5" />
           <circle cx="24" cy="26" r="14" fill="#e2e8f0" stroke="#64748b" strokeWidth="2" />
@@ -559,42 +811,42 @@ function PartCard({ part, snap, runtime, board = "uno" }) {
           />
           <small>{dist} cm</small>
         </div>
-      </div>
+      </>,
+      "ardPartWide",
     );
   }
   if (part.type === "dht22") {
     const t = snap.sensors?.temp ?? part.temp ?? 26;
     const h = snap.sensors?.humidity ?? part.humidity ?? 55;
-    return (
-      <div className="ardPart ardPartWide">
-        <div className="ardPartMeta" style={{ width: "100%" }}>
-          <b>{part.label}</b>
-          <label className="ardSliderRow">
-            <span>Temp</span>
-            <input
-              type="range"
-              min="-10"
-              max="60"
-              value={t}
-              aria-label="DHT22 temperature"
-              onChange={(e) => runtime.current?.setSensor("temp", Number(e.target.value))}
-            />
-            <small>{t}°C</small>
-          </label>
-          <label className="ardSliderRow">
-            <span>Hum</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={h}
-              aria-label="DHT22 humidity"
-              onChange={(e) => runtime.current?.setSensor("humidity", Number(e.target.value))}
-            />
-            <small>{h}%</small>
-          </label>
-        </div>
-      </div>
+    return wrap(
+      <div className="ardPartMeta" style={{ width: "100%" }}>
+        <b>{part.label}</b>
+        <label className="ardSliderRow">
+          <span>Temp</span>
+          <input
+            type="range"
+            min="-10"
+            max="60"
+            value={t}
+            aria-label="DHT22 temperature"
+            onChange={(e) => runtime.current?.setSensor("temp", Number(e.target.value))}
+          />
+          <small>{t}°C</small>
+        </label>
+        <label className="ardSliderRow">
+          <span>Hum</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={h}
+            aria-label="DHT22 humidity"
+            onChange={(e) => runtime.current?.setSensor("humidity", Number(e.target.value))}
+          />
+          <small>{h}%</small>
+        </label>
+      </div>,
+      "ardPartWide",
     );
   }
   return null;
@@ -721,6 +973,21 @@ export default function ArduinoLab({
       return activeLesson.code;
     }
   });
+  const partsKey = storageKey + "_parts";
+  const [parts, setParts] = useState(() =>
+    loadSavedParts(partsKey, activeLesson.parts || []),
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [draftType, setDraftType] = useState("led");
+  const [draftPin, setDraftPin] = useState(() =>
+    String(pickFreePin(getPinOptions("led", isEsp32), collectUsedPins(parts), isEsp32 ? 26 : 11)),
+  );
+  const [draftPin2, setDraftPin2] = useState(() => (isEsp32 ? "18" : "10"));
+  const [draftRgb, setDraftRgb] = useState(() =>
+    isEsp32 ? ["25", "26", "27"] : ["11", "10", "9"],
+  );
+  const [draftColor, setDraftColor] = useState("red");
+  const [draftLabel, setDraftLabel] = useState("");
   const [editorTab, setEditorTab] = useState("sketch");
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(true);
@@ -735,22 +1002,120 @@ export default function ArduinoLab({
   const numRef = useRef(null);
   const logRef = useRef(null);
 
-  const diagramJson = useMemo(
-    () =>
-      JSON.stringify(
-        isEsp32
-          ? buildEsp32WokwiDiagram(activeLesson)
-          : buildWokwiDiagram(activeLesson),
-        null,
-        2,
-      ),
-    [activeLesson, isEsp32],
-  );
+  const diagramJson = useMemo(() => {
+    const withParts = { ...activeLesson, parts };
+    return JSON.stringify(
+      isEsp32
+        ? buildEsp32WokwiDiagram(withParts)
+        : buildWokwiDiagram(withParts),
+      null,
+      2,
+    );
+  }, [activeLesson, isEsp32, parts]);
 
   const [snap, setSnap] = useState(() => {
-    const temp = createArduinoRuntime({ board, initialParts: activeLesson.parts });
+    const temp = createArduinoRuntime({ board, initialParts: parts });
     return temp.snapshot();
   });
+
+  function persistParts(nextParts) {
+    setParts(nextParts);
+    try {
+      localStorage.setItem(partsKey, JSON.stringify(nextParts));
+    } catch {}
+    if (!runtime.current || !snap.running) {
+      const temp = createArduinoRuntime({ board, initialParts: nextParts });
+      setSnap(temp.snapshot());
+    }
+  }
+
+  function selectDraftType(nextType) {
+    setDraftType(nextType);
+    const used = collectUsedPins(parts);
+    const opts = getPinOptions(nextType, isEsp32);
+    const p1 = pickFreePin(opts, used, opts[0]);
+    setDraftPin(String(p1));
+    if (nextType === "ultrasonic") {
+      const echoOpts = isEsp32 ? ESP_INPUT_PINS : UNO_DIGITAL_PINS;
+      const used2 = new Set(used);
+      used2.add(String(p1));
+      setDraftPin2(String(pickFreePin(echoOpts, used2, isEsp32 ? 18 : 10)));
+    }
+    if (nextType === "rgb") {
+      setDraftRgb(isEsp32 ? ["25", "26", "27"] : ["11", "10", "9"]);
+    }
+    if (nextType === "button" || nextType === "led") {
+      setDraftColor(isEsp32 ? "blue" : "red");
+    }
+    setDraftLabel("");
+  }
+
+  function handleAddPart(e) {
+    e.preventDefault();
+    const id = `${draftType}_${Date.now().toString(36).slice(-4)}_${parts.length + 1}`;
+    const parsedPin = /^A\d$/.test(draftPin) ? draftPin : Number(draftPin);
+    let nextPart;
+    if (draftType === "led" || draftType === "button") {
+      nextPart = { type: draftType, id, pin: parsedPin, color: draftColor };
+    } else if (draftType === "rgb") {
+      nextPart = {
+        type: "rgb",
+        id,
+        pins: draftRgb.map((x) => Number(x)),
+      };
+    } else if (draftType === "pot") {
+      nextPart = {
+        type: "pot",
+        id,
+        pin: parsedPin,
+        value: isEsp32 ? 2048 : 512,
+      };
+    } else if (draftType === "touch") {
+      nextPart = { type: "touch", id, pin: Number(draftPin), value: 68 };
+    } else if (draftType === "servo") {
+      nextPart = { type: "servo", id, pin: Number(draftPin) };
+    } else if (draftType === "buzzer") {
+      nextPart = { type: "buzzer", id, pin: Number(draftPin) };
+    } else if (draftType === "lcd") {
+      nextPart = { type: "lcd", id };
+    } else if (draftType === "ultrasonic") {
+      nextPart = {
+        type: "ultrasonic",
+        id,
+        trigPin: Number(draftPin),
+        echoPin: Number(draftPin2),
+        distance: 80,
+      };
+    } else if (draftType === "dht22") {
+      nextPart = {
+        type: "dht22",
+        id,
+        pin: Number(draftPin),
+        temp: 26,
+        humidity: 55,
+      };
+    }
+    if (!nextPart) return;
+    nextPart.label = draftLabel.trim() || buildAutoLabel(nextPart, isEsp32);
+    const nextParts = [...parts, nextPart];
+    persistParts(nextParts);
+    if (runtime.current && snap.running) {
+      if (nextPart.type === "pot")
+        runtime.current.setAnalog(nextPart.pin, nextPart.value);
+      if (nextPart.type === "touch")
+        runtime.current.setTouch(nextPart.pin, nextPart.value);
+    }
+    setPickerOpen(false);
+    setDraftLabel("");
+  }
+
+  function handleRemovePart(partId) {
+    persistParts(parts.filter((p) => p.id !== partId));
+  }
+
+  function handleEditPart(updated) {
+    persistParts(parts.map((p) => (p.id === updated.id ? updated : p)));
+  }
 
   function stopAudio() {
     try {
@@ -801,7 +1166,7 @@ export default function ArduinoLab({
     setSerial([]);
     const rt = createArduinoRuntime({
       board,
-      initialParts: activeLesson.parts,
+      initialParts: parts,
       speed,
       onState: (s) => setSnap(s),
       onSerial: (line) => setSerial((prev) => [...prev.slice(-149), line]),
@@ -822,10 +1187,14 @@ export default function ArduinoLab({
     onCodeChange?.(activeLesson.code);
     setSerial([]);
     setError("");
+    const defaults = Array.isArray(activeLesson.parts) ? activeLesson.parts : [];
+    setParts(defaults);
+    setPickerOpen(false);
     try {
       localStorage.removeItem(storageKey);
+      localStorage.removeItem(partsKey);
     } catch {}
-    const temp = createArduinoRuntime({ board, initialParts: activeLesson.parts });
+    const temp = createArduinoRuntime({ board, initialParts: defaults });
     setSnap(temp.snapshot());
   }
   function sendSerial(e) {
@@ -854,7 +1223,10 @@ export default function ArduinoLab({
   );
 
   return (
-    <section className="wokwi" aria-label="Arduino Uno R3 Simulator">
+    <section
+      className="wokwi"
+      aria-label={isEsp32 ? "ESP32 DevKit V1 Simulator" : "Arduino Uno R3 Simulator"}
+    >
       <div className="wokwiBar">
         <div className="wokwiTabs" role="group" aria-label="Simulator files">
           <button
@@ -1068,19 +1440,178 @@ export default function ArduinoLab({
                   ? "Ready · ESP32 DevKit V1"
                   : "Ready · Uno R3"}
             </span>
-            <a
-              href={
-                isEsp32
-                  ? "https://wokwi.com/projects/new/esp32"
-                  : "https://wokwi.com/projects/new/arduino-uno"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="wokwiExt"
-            >
-              Open in Wokwi <ExternalLink aria-hidden="true" />
-            </a>
+            <div className="wokwiCanvasActions">
+              <button
+                type="button"
+                className="wokwiAddBtn"
+                aria-expanded={pickerOpen}
+                onClick={() => {
+                  if (!pickerOpen) selectDraftType(draftType);
+                  setPickerOpen((v) => !v);
+                }}
+              >
+                {pickerOpen ? (
+                  <X aria-hidden="true" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                {pickerOpen ? "Close" : "Add part"}
+              </button>
+              <a
+                href={
+                  isEsp32
+                    ? "https://wokwi.com/projects/new/esp32"
+                    : "https://wokwi.com/projects/new/arduino-uno"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wokwiExt"
+              >
+                Open in Wokwi <ExternalLink aria-hidden="true" />
+              </a>
+            </div>
           </div>
+          {pickerOpen && (
+            <form
+              className="wokwiPicker"
+              aria-label="Add component to board"
+              onSubmit={handleAddPart}
+            >
+              <div className="wokwiPickerTypes" role="group" aria-label="Component type">
+                {PART_TYPES.filter((pt) => !pt.espOnly || isEsp32).map((pt) => (
+                  <button
+                    key={pt.type}
+                    type="button"
+                    aria-pressed={draftType === pt.type}
+                    onClick={() => selectDraftType(pt.type)}
+                  >
+                    {pt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="wokwiPickerFields">
+                {draftType !== "rgb" &&
+                  draftType !== "ultrasonic" &&
+                  draftType !== "lcd" && (
+                    <label>
+                      Pin
+                      <select
+                        value={draftPin}
+                        aria-label="Component pin"
+                        onChange={(e) => setDraftPin(e.target.value)}
+                      >
+                        {getPinOptions(draftType, isEsp32).map((p) => (
+                          <option key={p} value={String(p)}>
+                            {pinName(p, isEsp32)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                {(draftType === "led" || draftType === "button") && (
+                  <label>
+                    Color
+                    <select
+                      value={draftColor}
+                      aria-label="Component color"
+                      onChange={(e) => setDraftColor(e.target.value)}
+                    >
+                      {COLOR_OPTIONS.map((c) => (
+                        <option key={c} value={c}>
+                          {c[0].toUpperCase() + c.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {draftType === "ultrasonic" && (
+                  <>
+                    <label>
+                      TRIG pin
+                      <select
+                        value={draftPin}
+                        aria-label="Ultrasonic TRIG pin"
+                        onChange={(e) => setDraftPin(e.target.value)}
+                      >
+                        {(isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                          <option key={p} value={String(p)}>
+                            {pinName(p, isEsp32)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      ECHO pin
+                      <select
+                        value={draftPin2}
+                        aria-label="Ultrasonic ECHO pin"
+                        onChange={(e) => setDraftPin2(e.target.value)}
+                      >
+                        {(isEsp32 ? ESP_INPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                          <option key={p} value={String(p)}>
+                            {pinName(p, isEsp32)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+                {draftType === "rgb" &&
+                  ["R", "G", "B"].map((ch, idx) => (
+                    <label key={ch}>
+                      {ch} pin
+                      <select
+                        value={draftRgb[idx]}
+                        aria-label={`RGB ${ch} pin`}
+                        onChange={(e) => {
+                          const next = [...draftRgb];
+                          next[idx] = e.target.value;
+                          setDraftRgb(next);
+                        }}
+                      >
+                        {(isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS).map((p) => (
+                          <option key={p} value={String(p)}>
+                            {pinName(p, isEsp32)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                <label className="wokwiPickerLabel">
+                  Label (optional)
+                  <input
+                    type="text"
+                    value={draftLabel}
+                    maxLength={40}
+                    placeholder="Auto-named by pin"
+                    onChange={(e) => setDraftLabel(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="wokwiPickerSubmit">
+                  <Plus aria-hidden="true" />
+                  Add to board
+                </button>
+              </div>
+              {draftType === "lcd" && (
+                <small className="wokwiPickerHint">
+                  Fixed I2C pins:{" "}
+                  {isEsp32 ? "SDA=GPIO 21, SCL=GPIO 22" : "SDA=A4, SCL=A5"} ·
+                  address 0x27. Simulator shares one LCD screen.
+                </small>
+              )}
+              {(draftType === "ultrasonic" || draftType === "dht22") &&
+                parts.some((p) => p.type === draftType) && (
+                  <small className="wokwiPickerHint">
+                    Note: the simulator shares one live{" "}
+                    {draftType === "ultrasonic"
+                      ? "distance reading"
+                      : "temperature/humidity reading"}{" "}
+                    for all {draftType === "ultrasonic" ? "HC-SR04" : "DHT22"}{" "}
+                    cards.
+                  </small>
+                )}
+            </form>
+          )}
           <div className="wokwiBoardWrap">
             {isEsp32 ? (
               <Esp32Board snap={snap} onReset={restartBoard} />
@@ -1088,17 +1619,24 @@ export default function ArduinoLab({
               <UnoBoard snap={snap} onReset={restartBoard} />
             )}
           </div>
-          {(activeLesson.parts?.length ?? 0) > 0 && (
+          {parts.length > 0 ? (
             <div className="ardParts">
-              {activeLesson.parts.map((part) => (
+              {parts.map((part) => (
                 <PartCard
                   key={part.id}
                   part={part}
                   snap={snap}
                   runtime={runtime}
                   board={board}
+                  onRemove={handleRemovePart}
+                  onEdit={handleEditPart}
                 />
               ))}
+            </div>
+          ) : (
+            <div className="ardPartsEmpty">
+              No external parts wired yet. Click <b>+ Add part</b> to wire LEDs,
+              buttons, sensors, motors, or an LCD like Wokwi.
             </div>
           )}
           <div className="wokwiPins">

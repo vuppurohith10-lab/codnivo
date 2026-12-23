@@ -371,22 +371,206 @@
   border-radius: 12px;
   padding: 10px;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  position: relative;
+}
+.ardPart.isEditing {
+  border-color: #38bdf8;
+}
+.ardPartMain {
+  display: flex;
   align-items: center;
   gap: 9px;
-  position: relative;
+  padding-right: 42px;
+}
+.ardPartFull .ardPartMain {
+  flex-direction: column;
+  align-items: stretch;
+  padding-right: 0;
+  padding-top: 16px;
+}
+.ardPartActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  gap: 2px;
+  z-index: 2;
+}
+.ardPartActions button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #94a3b8;
+  background: #1e2433cc;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.ardPartActions button svg {
+  width: 12px;
+  height: 12px;
+}
+.ardPartActions button:hover {
+  color: #f8fafc;
+  background: #334155;
+  border-color: #475569;
+}
+.ardPartEdit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #252b3b;
+}
+.ardPartEdit label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px "JetBrains Mono", monospace;
+  color: #94a3b8;
+}
+.ardPartEdit select {
+  background: #0d1016;
+  color: #eef1f7;
+  border: 1px solid #353d52;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: 11px "JetBrains Mono", monospace;
+}
+.ardPartsEmpty {
+  background: #14182299;
+  border: 1px dashed #353d52;
+  border-radius: 12px;
+  padding: 16px 14px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+.ardPartsEmpty b {
+  color: #e2e8f0;
+}
+.wokwiCanvasActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wokwiAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font: 600 12px "Inter Variable", sans-serif;
+  color: #ffffff;
+  background: #0284c7;
+  border: 1px solid #38bdf866;
+  cursor: pointer;
+}
+.wokwiAddBtn svg {
+  width: 14px;
+  height: 14px;
+}
+.wokwiAddBtn:hover {
+  background: #0369a1;
+}
+.wokwiPicker {
+  background: #121620;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wokwiPickerTypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wokwiPickerTypes button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font: 600 11.5px "Inter Variable", sans-serif;
+  color: #cbd5e1;
+  background: #1e2433;
+  border: 1px solid #2f374c;
+  cursor: pointer;
+}
+.wokwiPickerTypes button:hover {
+  color: #fff;
+  background: #283045;
+}
+.wokwiPickerTypes button[aria-pressed="true"] {
+  color: #0c2633;
+  background: #7dd3fc;
+  border-color: #bae6fd;
+}
+.wokwiPickerFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.wokwiPickerFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 11px "JetBrains Mono", monospace;
+  color: #94a3b8;
+}
+.wokwiPickerFields select,
+.wokwiPickerFields input {
+  background: #0d1016;
+  color: #f1f5f9;
+  border: 1px solid #353d52;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font: 12px "JetBrains Mono", monospace;
+}
+.wokwiPickerLabel {
+  flex: 1 1 130px;
+}
+.wokwiPickerSubmit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #fff;
+  font: 650 12px "Inter Variable", sans-serif;
+  border: 0;
+  cursor: pointer;
+}
+.wokwiPickerSubmit svg {
+  width: 14px;
+  height: 14px;
+}
+.wokwiPickerSubmit:hover {
+  background: #15803d;
+}
+.wokwiPickerHint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #93c5fd;
 }
 .ardPartWide {
   grid-column: span 2;
 }
 .ardPartFull {
   grid-column: 1 / -1;
-  flex-direction: column;
-  align-items: stretch;
 }
 .ardWireDot {
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 8px;
+  left: 8px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
