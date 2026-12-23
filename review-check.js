@@ -45,6 +45,8 @@ try {
   await page.goto("http://127.0.0.1:3213");
   await page.getByText("Welcome back", { exact: true }).waitFor();
   await page.getByText("Continue as guest").click();
+  await page.locator(".featuredHub").waitFor();
+  await page.locator(".featuredCard").first().click();
   const tab = (t) =>
     page.locator(".moduleTabs").getByText(t, { exact: true }).click();
   await page.locator(".hero").waitFor();

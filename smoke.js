@@ -64,6 +64,8 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 1024 });
   await page.getByText("Continue as guest").click();
+  await page.locator(".featuredHub").waitFor();
+  await page.locator(".featuredCard").first().click();
   await page.waitForSelector(".hero");
   await page.evaluate(() => document.fonts.ready);
   async function checkNotes(term) {
@@ -80,7 +82,7 @@ try {
   }
   await checkNotes("printf");
   await page.locator(".askNivo").click();
-  await page.getByText("Explain this lesson", { exact: true }).click();
+  await page.getByText("Explain this lesson simply", { exact: true }).click();
   await page.locator(".bubble.notes").waitFor();
   await page.getByTitle("Clear conversation").click();
   await page.route(
@@ -222,9 +224,11 @@ try {
   await fill("email", "test@example.com");
   await fill("password", "somethinglong");
   await page.locator("form .orange").click();
-  const start = page.getByRole("button", { name: "Start learning" });
+  const start = page.getByRole("button", {
+    name: /Start your first course|Continue where you left off/,
+  });
   await start.waitFor();
-  assert.equal(await page.locator(".path button:visible").count(), 21);
+  assert.equal(await page.locator(".featuredCard:visible").count(), 4);
   assert.equal(await page.evaluate(() => localStorage.getItem("guest")), null);
   assert.equal(await page.locator(".hero").count(), 0);
   await page.screenshot({
@@ -345,7 +349,7 @@ try {
   await tab("Lesson");
   await page.getByTitle("Course content").click();
   assert.equal(await page.locator(".module:visible").count(), 21);
-  await page.locator("#moduleJump").selectOption("18");
+  await page.locator("#moduleJump").selectOption("20");
   await click("Python dictionaries from 3.6 to 3.7+");
   await page.getByTitle("Start quiz").click();
   await tab("Coding");
