@@ -469,31 +469,7 @@ for (const char *p = key; *p; p++)
       GNU("Data types & structures", "Structures"),
     ],
   },
-  // 18: Collections in C & Python
-  {
-    summary:
-      "In Python, lists and dicts hide resizing and memory cleanup; in C, you manage capacity, growth, and free() yourself for maximum speed and control.",
-    points: [
-      "A dynamic array tracks three values: pointer (data), length (len), and allocated size (cap).",
-      "Doubling capacity when full gives fast O(1) average append time.",
-      "Python's dict corresponds to a hash table in C; Python's list corresponds to a dynamic array.",
-      "Learning both helps you understand what high-level languages do under the hood.",
-    ],
-    syntax: `typedef struct {
-  int *data;
-  size_t len, cap;
-} Vec;`,
-    watchOut: [
-      "Always check for integer overflow before multiplying cap * 2 * sizeof(*data).",
-      "Write one helper vec_free() to clean up every dynamic collection consistently.",
-    ],
-    sources: [
-      CPP("realloc", "memory/realloc"),
-      CPP("size_t", "types/size_t"),
-      BEEJ("Memory allocation", "manual-memory-allocation"),
-    ],
-  },
-  // 19: Testing & capstone
+  // 18: Testing & capstone
   {
     summary:
       "Reliable programs are verified with small focused tests covering normal inputs, empty cases, edge values, and invalid inputs.",
@@ -516,7 +492,7 @@ assert(add(-1, 1) == 0);`,
       GNU("Debugging & C standards", "Top"),
     ],
   },
-  // 20: Classic C projects
+  // 19: Classic C projects
   {
     summary:
       "Combining loops, arrays, structs, state updates, and clean functions lets you build complete terminal apps and games in pure C.",
@@ -540,6 +516,31 @@ while (running) {
       CPP("C language overview", "language"),
       CPP("C standard library", "header"),
       BEEJ("Complete Guide TOC", ""),
+    ],
+  },
+  // 20: Beyond C: C++, OOP & Python
+  {
+    summary:
+      "Once you understand C, languages like C++ and Python feel much clearer: C++ adds classes and destructors on top of C, while Python automates memory and resizing.",
+    points: [
+      "Object-oriented programming (OOP) groups data and the functions that act on it inside a class or struct.",
+      "Encapsulation hides internal details behind a clean public interface so callers cannot break invariants.",
+      "Python's list acts like a dynamic array in C; Python's dict acts like a hash table in C.",
+      "Learning C first explains what C++ and Python do automatically under the hood.",
+    ],
+    syntax: `// C struct + helper function (manual OOP style)
+typedef struct {
+  int *data;
+  size_t len, cap;
+} Vec;`,
+    watchOut: [
+      "Always check for integer overflow before multiplying cap * 2 * sizeof(*data).",
+      "Unlike Python, C never frees memory automatically—pair every allocation with free().",
+    ],
+    sources: [
+      CPP("realloc", "memory/realloc"),
+      CPP("size_t", "types/size_t"),
+      BEEJ("Memory allocation", "manual-memory-allocation"),
     ],
   },
 ];

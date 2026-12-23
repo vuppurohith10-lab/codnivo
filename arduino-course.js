@@ -31,7 +31,7 @@ export const arduinoModuleDefs = [
   { name: "Functions & arrays", goal: "Animate LED arrays and write non-blocking millis() code.", stage: 3, ids: [21, 22] },
   { name: "Timing & interrupts", goal: "Schedule tasks, build state machines and react with attachInterrupt.", stage: 4, ids: [23, 24, 25] },
   { name: "Memory & low-level bits", goal: "Save data in EEPROM and inspect bits & port registers.", stage: 4, ids: [26, 27] },
-  { name: "Smart station projects", goal: "Build a parking assistant and climate monitor.", stage: 5, ids: [28] },
+  { name: "Smart station projects", goal: "Build a parking assistant and climate monitor.", stage: 5, ids: [28, 30] },
   { name: "Capstone dashboard", goal: "Combine button, pot, servo, RGB LED, LCD and Serial into one Uno project.", stage: 5, ids: [29] },
 ];
 
@@ -1317,6 +1317,87 @@ void loop() {
     exercise: "Add a 3rd mode that sweeps the servo automatically without the knob.",
     reference: ARD("Language Reference", "programming/language-reference/"),
     q: ["Why did we move the RGB pins off D9 and D10 in the capstone?", "Servo uses Timer1 on Uno R3", "D5 and D6 are analog inputs", "D9 cannot output LOW", "Attaching a Servo on Uno R3 disables standard PWM on pins 9 and 10; using ~D11, ~D5 and ~D6 keeps all three RGB channels PWM-ready."],
+  },
+  {
+    id: 30,
+    title: "Smart climate monitor station",
+    heading: "DHT22 telemetry with LCD & comfort alert",
+    example: "Room temperature & humidity dashboard",
+    detail: "Read DHT22, show live climate readings on LCD1602 and alert when too hot.",
+    plain:
+      "This station pairs a digital DHT22 sensor (D2) with a 16x2 I2C LCD (A4/A5), a warning LED (D10), and a buzzer (D8). Every cycle it checks temperature and humidity, skips bad NaN reads safely, updates both display rows, and triggers a gentle alert whenever room temperature exceeds 32 C.",
+    keywords: {
+      "Comfort alert": "Turns an LED and beep ON when temperature passes a threshold.",
+      "Telemetry": "Live sensor readings formatted for both LCD and Serial.",
+      "DHT22 + LCD": "Digital sensing paired with two-wire I2C output on A4/A5.",
+    },
+    code: `#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT22
+DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int LED = 10;
+const int BUZZER = 8;
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  pinMode(LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Climate Monitor Ready");
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    lcd.setCursor(0, 0);
+    lcd.print("Sensor Error    ");
+    delay(800);
+    return;
+  }
+
+  lcd.setCursor(0, 0);
+  lcd.print("T:");
+  lcd.print(t);
+  lcd.print("C H:");
+  lcd.print(h);
+  lcd.print("%  ");
+
+  lcd.setCursor(0, 1);
+  if (t >= 32.0) {
+    lcd.print("STATUS: HOT!    ");
+    digitalWrite(LED, HIGH);
+    tone(BUZZER, 980, 150);
+  } else {
+    lcd.print("STATUS: COMFORT ");
+    digitalWrite(LED, LOW);
+    noTone(BUZZER);
+  }
+
+  Serial.print("T=");
+  Serial.print(t);
+  Serial.print("C H=");
+  Serial.print(h);
+  Serial.println("%");
+  delay(800);
+}`,
+    parts: [
+      { type: "dht22", id: "dht1", pin: 2, label: "DHT22 (D2)", temp: 26, humidity: 55 },
+      { type: "lcd", id: "lcd1", label: "LCD1602 (A4/A5)" },
+      { type: "led", id: "led1", pin: 10, color: "red", label: "Heat Alert (D10)" },
+      { type: "buzzer", id: "bz1", pin: 8, label: "Buzzer (D8)" },
+    ],
+    expected: "Slide DHT22 Temperature to 32 C or above to trigger HOT! on the LCD, red LED and beep.",
+    exercise: "Also alert when humidity climbs above 75% using || (OR).",
+    reference: WOK("DHT22 + LCD1602", "wokwi-dht22"),
+    q: ["What happens when the DHT22 reading reaches 32 C in this climate monitor?", "LCD shows HOT! and D10 LED turns HIGH", "The Uno resets automatically", "LCD turns off its backlight", "At 32.0 C or higher, the sketch displays STATUS: HOT!, lights D10 and sounds a short 980 Hz beep."],
   },
 ];
 

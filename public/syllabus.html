@@ -3,521 +3,536 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>C &amp; Arduino Programming Syllabus — Codnivo</title>
+    <title>C, Beyond C &amp; Arduino Syllabus — Codnivo</title>
     <meta
       name="description"
-      content="Complete syllabus for Codnivo's free C17 (21 modules, 145 lessons) and Arduino Uno R3 (12 modules, 30 lessons) courses."
+      content="Complete syllabus for Codnivo's free C17 & Beyond C (21 modules, 145 lessons) and Arduino Uno R3 (12 modules, 31 labs) courses."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://codnivo.in/syllabus.html" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <meta property="og:title" content="C Programming Syllabus — Codnivo" />
-    <meta
-      property="og:description"
-      content="Explore all 21 modules and 145 C programming lessons on Codnivo."
-    />
-    <meta property="og:url" content="https://codnivo.in/syllabus.html" />
-    <meta property="og:image" content="https://codnivo.in/nivo.webp" />
     <style>
-      :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
-      body { margin: 0; background: #f6f7fa; color: #181a29; }
-      main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
-      header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-      a { color: #bc4113; text-decoration: none; font-weight: 600; }
-      a:hover { text-decoration: underline; }
-      .cta { background: #ec4c11; color: #fff; padding: 10px 18px; border-radius: 10px; }
-      .cta:hover { text-decoration: none; background: #d4420e; }
-      h1 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -0.04em; margin: 0 0 8px; }
-      section { margin-top: 36px; }
-      .mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 14px; padding: 18px 20px; margin: 14px 0; }
-      .mod h3 { margin: 0 0 6px; font-size: 18px; }
-      .mod p { margin: 0 0 10px; color: #454657; font-size: 14px; }
-      ul { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
-      @media (prefers-color-scheme: dark) {
-        body { background: #11121a; color: #f6f6fe; }
-        .mod { background: #1a1b26; border-color: #303243; }
-        .mod p { color: #d5d6e6; }
-        a { color: #ffa17a; }
-      }
-    </style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f6f7fa; color: #181a29; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  a { color: #2f74d0; text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+  .cta { background: #2f74d0; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .cta:hover { text-decoration: none; background: #235fae; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2f74d0; background: #e8f1fc; padding: 4px 10px; border-radius: 999px; }
+  h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
+  article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
+  pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  dl { display: grid; gap: 8px; margin: 0; }
+  dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
+  dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
+  dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid #e4e5ed; font-size: 13px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #11121a; color: #f6f6fe; }
+    article.card, section.mod { background: #1a1b26; border-color: #303243; }
+    dl div { background: #252638; }
+    dd { color: #d5d6e6; }
+    footer { border-color: #303243; color: #94a3b8; }
+    a { color: #60a5fa; }
+    .badge { background: #1e293b; color: #93c5fd; }
+  }
+</style>
   </head>
   <body>
     <main>
       <header>
         <a href="/">← Codnivo</a>
-        <a class="cta" href="/">Start learning free</a>
+        <a class="cta" href="/?lesson=0">Try a lesson →</a>
       </header>
-      <h1>C Programming Course Syllabus</h1>
+      <h1>C &amp; Beyond C Course Syllabus</h1>
       <p>
-        145 core lessons across 21 modules and 5 stages.
-        Every module includes quizzes, graded coding exercises, and an in-browser WebAssembly Clang compiler.
+        145 core lessons across 21 modules and 6 stages.
+        Includes quizzes, graded coding exercises, simple verified notes, and an in-browser WebAssembly Clang compiler.
       </p>
 
       <section>
         <h2>Stage 1: First steps</h2>
         <p>Write a program, read input and make decisions.</p>
 
-        <article class="mod">
+        <section class="mod">
           <h3>01 · Your first program</h3>
           <p>Print a ticket with a route and a fare on separate lines.</p>
-          <ul>
-            <li><a href="/?lesson=0">Introduction to C</a></li>
-            <li><a href="/?lesson=11">Your first C program</a></li>
-            <li><a href="/?lesson=58">Print text and numbers</a></li>
-            <li><a href="/?lesson=78">A short history of C</a></li>
+          <ul class="grid">
+            <li><a href="/learn/introduction-to-c">Introduction to C</a> · <a href="/?lesson=0" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/your-first-c-program">Your first C program</a> · <a href="/?lesson=11" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/print-text-and-numbers">Print text and numbers</a> · <a href="/?lesson=58" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/a-short-history-of-c">A short history of C</a> · <a href="/?lesson=78" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>02 · Variables &amp; input</h3>
           <p>Read quantities and calculate a shopping bill.</p>
-          <ul>
-            <li><a href="/?lesson=12">Variables</a></li>
-            <li><a href="/?lesson=100">Variable names</a></li>
-            <li><a href="/?lesson=103">Declarations</a></li>
-            <li><a href="/?lesson=101">Data types and sizes</a></li>
-            <li><a href="/?lesson=13">Format specifiers</a></li>
-            <li><a href="/?lesson=14">Arithmetic operators</a></li>
-            <li><a href="/?lesson=95">Integer division in C</a></li>
-            <li><a href="/?lesson=15">User input</a></li>
-            <li><a href="/?lesson=16">Shopping cart</a></li>
+          <ul class="grid">
+            <li><a href="/learn/variables">Variables</a> · <a href="/?lesson=12" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/variable-names">Variable names</a> · <a href="/?lesson=100" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/declarations">Declarations</a> · <a href="/?lesson=103" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/data-types-and-sizes">Data types and sizes</a> · <a href="/?lesson=101" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/format-specifiers">Format specifiers</a> · <a href="/?lesson=13" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/arithmetic-operators">Arithmetic operators</a> · <a href="/?lesson=14" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/integer-division-in-c">Integer division in C</a> · <a href="/?lesson=95" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/user-input">User input</a> · <a href="/?lesson=15" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/shopping-cart">Shopping cart</a> · <a href="/?lesson=16" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>03 · Everyday math</h3>
           <p>Use decimals and math functions to price tiles and mats.</p>
-          <ul>
-            <li><a href="/?lesson=80">Convert temperatures with decimals</a></li>
-            <li><a href="/?lesson=102">Constants</a></li>
-            <li><a href="/?lesson=18">Math functions</a></li>
-            <li><a href="/?lesson=19">Circle calculator</a></li>
-            <li><a href="/?lesson=20">Compound interest</a></li>
+          <ul class="grid">
+            <li><a href="/learn/convert-temperatures-with-decimals">Convert temperatures with decimals</a> · <a href="/?lesson=80" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/constants">Constants</a> · <a href="/?lesson=102" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/math-functions">Math functions</a> · <a href="/?lesson=18" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/circle-calculator">Circle calculator</a> · <a href="/?lesson=19" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/compound-interest">Compound interest</a> · <a href="/?lesson=20" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>04 · Making decisions</h3>
           <p>Choose the right price or delivery fee with conditions.</p>
-          <ul>
-            <li><a href="/?lesson=21">If statements</a></li>
-            <li><a href="/?lesson=113">Semicolons in C</a></li>
-            <li><a href="/?lesson=27">Logical operators</a></li>
-            <li><a href="/?lesson=117">Readability and brevity</a></li>
-            <li><a href="/?lesson=25">Nested if statements</a></li>
-            <li><a href="/?lesson=22">Weight converter</a></li>
-            <li><a href="/?lesson=23">Temperature program</a></li>
-            <li><a href="/?lesson=24">Switch statements</a></li>
-            <li><a href="/?lesson=26">Calculator</a></li>
-            <li><a href="/?lesson=45">Ternary operator</a></li>
+          <ul class="grid">
+            <li><a href="/learn/if-statements">If statements</a> · <a href="/?lesson=21" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/semicolons-in-c">Semicolons in C</a> · <a href="/?lesson=113" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/logical-operators">Logical operators</a> · <a href="/?lesson=27" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/readability-and-brevity">Readability and brevity</a> · <a href="/?lesson=117" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/nested-if-statements">Nested if statements</a> · <a href="/?lesson=25" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/weight-converter">Weight converter</a> · <a href="/?lesson=22" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/temperature-program">Temperature program</a> · <a href="/?lesson=23" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/switch-statements">Switch statements</a> · <a href="/?lesson=24" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/calculator">Calculator</a> · <a href="/?lesson=26" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/ternary-operator">Ternary operator</a> · <a href="/?lesson=45" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Stage 2: Program logic</h2>
         <p>Repeat tasks, write functions and handle arrays.</p>
 
-        <article class="mod">
+        <section class="mod">
           <h3>05 · Loops &amp; repetition</h3>
           <p>Count repeated actions and add daily savings.</p>
-          <ul>
-            <li><a href="/?lesson=107">Increment and decrement</a></li>
-            <li><a href="/?lesson=32">While loops</a></li>
-            <li><a href="/?lesson=33">For loops</a></li>
-            <li><a href="/?lesson=34">Break &amp; continue</a></li>
-            <li><a href="/?lesson=35">Nested loops</a></li>
-            <li><a href="/?lesson=36">Random numbers</a></li>
-            <li><a href="/?lesson=37">Number guessing game</a></li>
-            <li><a href="/?lesson=38">Rock paper scissors</a></li>
-            <li><a href="/?lesson=39">Banking program</a></li>
+          <ul class="grid">
+            <li><a href="/learn/increment-and-decrement">Increment and decrement</a> · <a href="/?lesson=107" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/while-loops">While loops</a> · <a href="/?lesson=32" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/for-loops">For loops</a> · <a href="/?lesson=33" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/break-continue">Break &amp; continue</a> · <a href="/?lesson=34" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/nested-loops">Nested loops</a> · <a href="/?lesson=35" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/random-numbers">Random numbers</a> · <a href="/?lesson=36" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/number-guessing-game">Number guessing game</a> · <a href="/?lesson=37" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/rock-paper-scissors">Rock paper scissors</a> · <a href="/?lesson=38" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/banking-program">Banking program</a> · <a href="/?lesson=39" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>06 · Control flow patterns</h3>
           <p>Handle ranges, count digits and exit loops safely.</p>
-          <ul>
-            <li><a href="/?lesson=120">Else-if chains</a></li>
-            <li><a href="/?lesson=121">Grouped switch cases</a></li>
-            <li><a href="/?lesson=123">Do-while loops</a></li>
-            <li><a href="/?lesson=116">Using the comma</a></li>
-            <li><a href="/?lesson=126">Cleanup with labels</a></li>
+          <ul class="grid">
+            <li><a href="/learn/else-if-chains">Else-if chains</a> · <a href="/?lesson=120" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/grouped-switch-cases">Grouped switch cases</a> · <a href="/?lesson=121" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/do-while-loops">Do-while loops</a> · <a href="/?lesson=123" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/using-the-comma">Using the comma</a> · <a href="/?lesson=116" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/cleanup-with-labels">Cleanup with labels</a> · <a href="/?lesson=126" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>07 · Functions &amp; scope</h3>
           <p>Split a task into functions with clear inputs and results.</p>
-          <ul>
-            <li><a href="/?lesson=28">Functions</a></li>
-            <li><a href="/?lesson=29">Return values</a></li>
-            <li><a href="/?lesson=31">Function prototypes</a></li>
-            <li><a href="/?lesson=30">Variable scope</a></li>
-            <li><a href="/?lesson=130">Returning non-integer values</a></li>
-            <li><a href="/?lesson=135">Block structure</a></li>
+          <ul class="grid">
+            <li><a href="/learn/functions">Functions</a> · <a href="/?lesson=28" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/return-values">Return values</a> · <a href="/?lesson=29" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/function-prototypes">Function prototypes</a> · <a href="/?lesson=31" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/variable-scope">Variable scope</a> · <a href="/?lesson=30" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/returning-non-integer-values">Returning non-integer values</a> · <a href="/?lesson=130" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/block-structure">Block structure</a> · <a href="/?lesson=135" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>08 · Arrays &amp; strings</h3>
           <p>Store readings and count the characters in a name.</p>
-          <ul>
-            <li><a href="/?lesson=40">Arrays</a></li>
-            <li><a href="/?lesson=41">Arrays and user input</a></li>
-            <li><a href="/?lesson=42">2D arrays</a></li>
-            <li><a href="/?lesson=72">String and character constants</a></li>
-            <li><a href="/?lesson=71">Character arrays</a></li>
-            <li><a href="/?lesson=75">Terminating a string</a></li>
-            <li><a href="/?lesson=76">String length</a></li>
-            <li><a href="/?lesson=43">Arrays of strings</a></li>
-            <li><a href="/?lesson=112">Filter orders in a loop</a></li>
-            <li><a href="/?lesson=44">Quiz game</a></li>
+          <ul class="grid">
+            <li><a href="/learn/arrays">Arrays</a> · <a href="/?lesson=40" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/arrays-and-user-input">Arrays and user input</a> · <a href="/?lesson=41" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/2d-arrays">2D arrays</a> · <a href="/?lesson=42" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/string-and-character-constants">String and character constants</a> · <a href="/?lesson=72" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/character-arrays">Character arrays</a> · <a href="/?lesson=71" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/terminating-a-string">Terminating a string</a> · <a href="/?lesson=75" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/string-length">String length</a> · <a href="/?lesson=76" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/arrays-of-strings">Arrays of strings</a> · <a href="/?lesson=43" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/filter-orders-in-a-loop">Filter orders in a loop</a> · <a href="/?lesson=112" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/quiz-game">Quiz game</a> · <a href="/?lesson=44" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Stage 3: Working with data</h2>
         <p>Process text, use bits and organize larger programs.</p>
 
-        <article class="mod">
+        <section class="mod">
           <h3>09 · Input &amp; validation</h3>
           <p>Read a full line safely and compare entered values.</p>
-          <ul>
-            <li><a href="/?lesson=68">Functions and call by value</a></li>
-            <li><a href="/?lesson=60">String input</a></li>
-            <li><a href="/?lesson=61">Line input</a></li>
-            <li><a href="/?lesson=62">Safe line input</a></li>
-            <li><a href="/?lesson=65">Compare two fares</a></li>
-            <li><a href="/?lesson=66">Find the lowest reading</a></li>
-            <li><a href="/?lesson=17">Mad Libs game</a></li>
-            <li><a href="/?lesson=69">Group booking recap</a></li>
+          <ul class="grid">
+            <li><a href="/learn/functions-and-call-by-value">Functions and call by value</a> · <a href="/?lesson=68" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/string-input">String input</a> · <a href="/?lesson=60" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/line-input">Line input</a> · <a href="/?lesson=61" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/safe-line-input">Safe line input</a> · <a href="/?lesson=62" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/compare-two-fares">Compare two fares</a> · <a href="/?lesson=65" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/find-the-lowest-reading">Find the lowest reading</a> · <a href="/?lesson=66" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/mad-libs-game">Mad Libs game</a> · <a href="/?lesson=17" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/group-booking-recap">Group booking recap</a> · <a href="/?lesson=69" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>10 · Text processing</h3>
           <p>Count words and reverse a label without losing its terminator.</p>
-          <ul>
-            <li><a href="/?lesson=73">Character sets</a></li>
-            <li><a href="/?lesson=74">ASCII</a></li>
-            <li><a href="/?lesson=91">Copy a character array</a></li>
-            <li><a href="/?lesson=77">Reverse a string in C</a></li>
-            <li><a href="/?lesson=83">Replace characters in a stream</a></li>
-            <li><a href="/?lesson=84">Copy input to output</a></li>
-            <li><a href="/?lesson=85">Character counting</a></li>
-            <li><a href="/?lesson=86">Line counting</a></li>
-            <li><a href="/?lesson=87">Word counting</a></li>
-            <li><a href="/?lesson=88">Count digits with an array</a></li>
-            <li><a href="/?lesson=93">Count digits in text</a></li>
+          <ul class="grid">
+            <li><a href="/learn/character-sets">Character sets</a> · <a href="/?lesson=73" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/ascii">ASCII</a> · <a href="/?lesson=74" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/copy-a-character-array">Copy a character array</a> · <a href="/?lesson=91" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/reverse-a-string-in-c">Reverse a string in C</a> · <a href="/?lesson=77" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/replace-characters-in-a-stream">Replace characters in a stream</a> · <a href="/?lesson=83" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/copy-input-to-output">Copy input to output</a> · <a href="/?lesson=84" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/character-counting">Character counting</a> · <a href="/?lesson=85" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/line-counting">Line counting</a> · <a href="/?lesson=86" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/word-counting">Word counting</a> · <a href="/?lesson=87" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/count-digits-with-an-array">Count digits with an array</a> · <a href="/?lesson=88" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/count-digits-in-text">Count digits in text</a> · <a href="/?lesson=93" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>11 · Types, bits &amp; precision</h3>
           <p>Choose a number type and inspect individual bits.</p>
-          <ul>
-            <li><a href="/?lesson=94">Types, operators and expressions</a></li>
-            <li><a href="/?lesson=106">Type conversions</a></li>
-            <li><a href="/?lesson=111">Precedence and evaluation order</a></li>
-            <li><a href="/?lesson=109">Assignment expressions</a></li>
-            <li><a href="/?lesson=96">Number bases</a></li>
-            <li><a href="/?lesson=98">Characters, words and bits</a></li>
-            <li><a href="/?lesson=97">Bytes and memory addresses</a></li>
-            <li><a href="/?lesson=108">Bitwise logical operators</a></li>
+          <ul class="grid">
+            <li><a href="/learn/types-operators-and-expressions">Types, operators and expressions</a> · <a href="/?lesson=94" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/type-conversions">Type conversions</a> · <a href="/?lesson=106" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/precedence-and-evaluation-order">Precedence and evaluation order</a> · <a href="/?lesson=111" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/assignment-expressions">Assignment expressions</a> · <a href="/?lesson=109" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/number-bases">Number bases</a> · <a href="/?lesson=96" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/characters-words-and-bits">Characters, words and bits</a> · <a href="/?lesson=98" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/bytes-and-memory-addresses">Bytes and memory addresses</a> · <a href="/?lesson=97" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/bitwise-logical-operators">Bitwise logical operators</a> · <a href="/?lesson=108" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>12 · Program structure</h3>
           <p>Trace recursion and keep a value between function calls.</p>
-          <ul>
-            <li><a href="/?lesson=127">Organizing a program</a></li>
-            <li><a href="/?lesson=129">Building a simple program</a></li>
-            <li><a href="/?lesson=136">Initialization</a></li>
-            <li><a href="/?lesson=131">External variables</a></li>
-            <li><a href="/?lesson=133">Static variables</a></li>
-            <li><a href="/?lesson=134">Register variables</a></li>
-            <li><a href="/?lesson=82">Symbolic constants</a></li>
-            <li><a href="/?lesson=138">The C preprocessor</a></li>
-            <li><a href="/?lesson=137">Recursion</a></li>
+          <ul class="grid">
+            <li><a href="/learn/organizing-a-program">Organizing a program</a> · <a href="/?lesson=127" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/building-a-simple-program">Building a simple program</a> · <a href="/?lesson=129" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/initialization">Initialization</a> · <a href="/?lesson=136" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/external-variables">External variables</a> · <a href="/?lesson=131" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/static-variables">Static variables</a> · <a href="/?lesson=133" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/register-variables">Register variables</a> · <a href="/?lesson=134" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/symbolic-constants">Symbolic constants</a> · <a href="/?lesson=82" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/the-c-preprocessor">The C preprocessor</a> · <a href="/?lesson=138" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/recursion">Recursion</a> · <a href="/?lesson=137" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Stage 4: Memory &amp; files</h2>
         <p>Work with addresses, records and dynamic storage.</p>
 
-        <article class="mod">
+        <section class="mod">
           <h3>13 · Pointers &amp; file I/O</h3>
           <p>Change a value through its address and save a receipt.</p>
-          <ul>
-            <li><a href="/?lesson=50">Pointers</a></li>
-            <li><a href="/?lesson=51">Writing files</a></li>
-            <li><a href="/?lesson=52">Reading files</a></li>
+          <ul class="grid">
+            <li><a href="/learn/pointers">Pointers</a> · <a href="/?lesson=50" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/writing-files">Writing files</a> · <a href="/?lesson=51" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/reading-files">Reading files</a> · <a href="/?lesson=52" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>14 · Pointers in depth</h3>
           <p>Use pointers to swap values and move through an array.</p>
-          <ul>
-            <li><a href="/?lesson=139">Array addresses</a></li>
-            <li><a href="/?lesson=141">Pointers and function arguments</a></li>
-            <li><a href="/?lesson=142">Pointers and array indexing</a></li>
-            <li><a href="/?lesson=143">Address arithmetic</a></li>
-            <li><a href="/?lesson=144">Character pointers and functions</a></li>
-            <li><a href="/?lesson=147">Initializing pointer arrays</a></li>
-            <li><a href="/?lesson=145">Pointer arrays and double pointers</a></li>
-            <li><a href="/?lesson=148">Pointer arrays versus 2D arrays</a></li>
-            <li><a href="/?lesson=149">Command-line arguments</a></li>
-            <li><a href="/?lesson=150">Pointers to functions</a></li>
+          <ul class="grid">
+            <li><a href="/learn/array-addresses">Array addresses</a> · <a href="/?lesson=139" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointers-and-function-arguments">Pointers and function arguments</a> · <a href="/?lesson=141" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointers-and-array-indexing">Pointers and array indexing</a> · <a href="/?lesson=142" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/address-arithmetic">Address arithmetic</a> · <a href="/?lesson=143" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/character-pointers-and-functions">Character pointers and functions</a> · <a href="/?lesson=144" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/initializing-pointer-arrays">Initializing pointer arrays</a> · <a href="/?lesson=147" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointer-arrays-and-double-pointers">Pointer arrays and double pointers</a> · <a href="/?lesson=145" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointer-arrays-versus-2d-arrays">Pointer arrays versus 2D arrays</a> · <a href="/?lesson=148" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/command-line-arguments">Command-line arguments</a> · <a href="/?lesson=149" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointers-to-functions">Pointers to functions</a> · <a href="/?lesson=150" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>15 · Structs &amp; enums</h3>
           <p>Group related data and track the status of an order.</p>
-          <ul>
-            <li><a href="/?lesson=46">Type aliases</a></li>
-            <li><a href="/?lesson=47">Enums</a></li>
-            <li><a href="/?lesson=48">Structs</a></li>
-            <li><a href="/?lesson=152">Initialize and update a struct</a></li>
-            <li><a href="/?lesson=49">Arrays of structs</a></li>
+          <ul class="grid">
+            <li><a href="/learn/type-aliases">Type aliases</a> · <a href="/?lesson=46" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/enums">Enums</a> · <a href="/?lesson=47" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/structs">Structs</a> · <a href="/?lesson=48" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/initialize-and-update-a-struct">Initialize and update a struct</a> · <a href="/?lesson=152" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/arrays-of-structs">Arrays of structs</a> · <a href="/?lesson=49" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>16 · Dynamic memory &amp; time</h3>
           <p>Manage a changing list of scores and format a clock.</p>
-          <ul>
-            <li><a href="/?lesson=53">malloc</a></li>
-            <li><a href="/?lesson=54">calloc</a></li>
-            <li><a href="/?lesson=55">realloc</a></li>
-            <li><a href="/?lesson=56">Digital clock</a></li>
+          <ul class="grid">
+            <li><a href="/learn/malloc">malloc</a> · <a href="/?lesson=53" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/calloc">calloc</a> · <a href="/?lesson=54" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/realloc">realloc</a> · <a href="/?lesson=55" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/digital-clock">Digital clock</a> · <a href="/?lesson=56" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Stage 5: Applied C</h2>
         <p>Build data structures and test an inventory manager.</p>
 
-        <article class="mod">
+        <section class="mod">
           <h3>17 · Linked records</h3>
           <p>Pass records to functions and connect records with pointers.</p>
-          <ul>
-            <li><a href="/?lesson=153">Structures and functions</a></li>
-            <li><a href="/?lesson=155">Pointers to structures</a></li>
-            <li><a href="/?lesson=156">Self-referential structures</a></li>
-            <li><a href="/?lesson=157">Table lookup</a></li>
-            <li><a href="/?lesson=159">Unions</a></li>
+          <ul class="grid">
+            <li><a href="/learn/structures-and-functions">Structures and functions</a> · <a href="/?lesson=153" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/pointers-to-structures">Pointers to structures</a> · <a href="/?lesson=155" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/self-referential-structures">Self-referential structures</a> · <a href="/?lesson=156" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/table-lookup">Table lookup</a> · <a href="/?lesson=157" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/unions">Unions</a> · <a href="/?lesson=159" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>18 · Trees &amp; hash tables</h3>
-          <p>Compare lookup strategies and search a tree by key.</p>
-          <ul>
-            <li><a href="/?lesson=161">From C to C++</a></li>
-            <li><a href="/?lesson=160">Object-oriented programming</a></li>
-            <li><a href="/?lesson=162">Encapsulation and abstraction</a></li>
-            <li><a href="/?lesson=163">Iterators in C</a></li>
-            <li><a href="/?lesson=164">Tree maps and hash maps</a></li>
-            <li><a href="/?lesson=165">Implementing hash maps</a></li>
-            <li><a href="/?lesson=166">Tree maps and recursion</a></li>
-            <li><a href="/?lesson=167">Data structures recap</a></li>
+          <p>Compare C lookup strategies, iterators and binary search trees.</p>
+          <ul class="grid">
+            <li><a href="/learn/iterators-in-c">Iterators in C</a> · <a href="/?lesson=163" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/tree-maps-and-hash-maps">Tree maps and hash maps</a> · <a href="/?lesson=164" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/implementing-hash-maps">Implementing hash maps</a> · <a href="/?lesson=165" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/tree-maps-and-recursion">Tree maps and recursion</a> · <a href="/?lesson=166" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/data-structures-recap">Data structures recap</a> · <a href="/?lesson=167" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
-          <h3>19 · Collections in C &amp; Python</h3>
-          <p>Follow a linked list and update entries without changing their order.</p>
-          <ul>
-            <li><a href="/?lesson=169">Grouping statements in C and Python</a></li>
-            <li><a href="/?lesson=168">Sharing data with a function</a></li>
-            <li><a href="/?lesson=170">Python lists and C linked lists</a></li>
-            <li><a href="/?lesson=171">Python dictionaries and C hash maps</a></li>
-            <li><a href="/?lesson=172">Python dictionaries from 3.6 to 3.7+</a></li>
-          </ul>
-        </article>
-
-        <article class="mod">
-          <h3>20 · Testing &amp; capstone</h3>
+        <section class="mod">
+          <h3>19 · Testing &amp; capstone</h3>
           <p>Validate input and test a stock manager when an order is rejected.</p>
-          <ul>
-            <li><a href="/?lesson=173">Validate a number</a></li>
-            <li><a href="/?lesson=174">Size a text buffer</a></li>
-            <li><a href="/?lesson=175">Search a sorted list</a></li>
-            <li><a href="/?lesson=176">Test the boundaries</a></li>
-            <li><a href="/?lesson=177">Capstone · Inventory manager</a></li>
+          <ul class="grid">
+            <li><a href="/learn/validate-a-number">Validate a number</a> · <a href="/?lesson=173" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/size-a-text-buffer">Size a text buffer</a> · <a href="/?lesson=174" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/search-a-sorted-list">Search a sorted list</a> · <a href="/?lesson=175" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/test-the-boundaries">Test the boundaries</a> · <a href="/?lesson=176" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/capstone-inventory-manager">Capstone · Inventory manager</a> · <a href="/?lesson=177" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
-          <h3>21 · Classic C projects</h3>
+        <section class="mod">
+          <h3>20 · Classic C projects</h3>
           <p>Build classic programs covering escape sequences, math, strings, sorting and games.</p>
-          <ul>
-            <li><a href="/?lesson=178">Comments &amp; escape sequences</a></li>
-            <li><a href="/?lesson=179">Augmented assignment operators</a></li>
-            <li><a href="/?lesson=180">Hypotenuse &amp; circle calculator</a></li>
-            <li><a href="/?lesson=181">String functions</a></li>
-            <li><a href="/?lesson=182">Swap &amp; sort an array</a></li>
-            <li><a href="/?lesson=183">Tic Tac Toe game</a></li>
+          <ul class="grid">
+            <li><a href="/learn/comments-escape-sequences">Comments &amp; escape sequences</a> · <a href="/?lesson=178" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/augmented-assignment-operators">Augmented assignment operators</a> · <a href="/?lesson=179" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/hypotenuse-circle-calculator">Hypotenuse &amp; circle calculator</a> · <a href="/?lesson=180" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/string-functions">String functions</a> · <a href="/?lesson=181" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/swap-sort-an-array">Swap &amp; sort an array</a> · <a href="/?lesson=182" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/tic-tac-toe-game">Tic Tac Toe game</a> · <a href="/?lesson=183" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
-        </article>
+        </section>
+      </section>
+
+      <section>
+        <h2>Stage 6: Beyond C</h2>
+        <p>Compare C with C++, object-oriented programming and Python.</p>
+
+        <section class="mod">
+          <h3>21 · Beyond C: C++, OOP &amp; Python</h3>
+          <p>See how C concepts evolve in C++, object-oriented design and Python.</p>
+          <ul class="grid">
+            <li><a href="/learn/from-c-to-cpp">From C to C++</a> · <a href="/?lesson=161" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/object-oriented-programming">Object-oriented programming</a> · <a href="/?lesson=160" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/encapsulation-and-abstraction">Encapsulation and abstraction</a> · <a href="/?lesson=162" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/grouping-statements-in-c-and-python">Grouping statements in C and Python</a> · <a href="/?lesson=169" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/sharing-data-with-a-function">Sharing data with a function</a> · <a href="/?lesson=168" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/python-lists-and-c-linked-lists">Python lists and C linked lists</a> · <a href="/?lesson=170" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/python-dictionaries-and-c-hash-maps">Python dictionaries and C hash maps</a> · <a href="/?lesson=171" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/python-dictionaries-from-3-6-to-3-7">Python dictionaries from 3.6 to 3.7+</a> · <a href="/?lesson=172" style="font-size:12.5px;opacity:.8">Run</a></li>
+          </ul>
+        </section>
       </section>
       <hr style="margin:48px 0;border:0;border-top:1px solid #cbd5e1" />
       <h1>Arduino &amp; Embedded C Syllabus</h1>
       <p>
-        30 interactive labs across 12 modules and 6 stages, featuring a Wokwi-style Arduino Uno R3 simulator, Serial Monitor, wiring diagrams and AI tutor.
+        31 interactive labs across 12 modules and 6 stages, each with its own direct link, Wokwi-style Uno R3 simulator, plain-English code explanation, verified notes, and AI tutor.
       </p>
       
       <section>
         <h2>Arduino Stage 1: Getting started</h2>
         <p>Understand the Uno R3 board, setup(), loop() and digital outputs.</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>01 · Arduino basics</h3>
           <p>Meet the Uno R3 and blink your first onboard LED.</p>
-          <ul>
-            <li><a href="/?page=arduino">Meet the Arduino Uno R3</a></li>
-            <li><a href="/?page=arduino">setup() and loop()</a></li>
-            <li><a href="/?page=arduino">Blink the onboard LED</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=0">Meet the Arduino Uno R3</a> · <a href="/learn/arduino/meet-the-arduino-uno-r3" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=1">setup() and loop()</a> · <a href="/learn/arduino/setup-and-loop" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=2">Blink the onboard LED</a> · <a href="/learn/arduino/blink-the-onboard-led" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>02 · Digital I/O &amp; Serial</h3>
           <p>Wire external LEDs, buttons and talk over Serial.</p>
-          <ul>
-            <li><a href="/?page=arduino">External LED &amp; resistor</a></li>
-            <li><a href="/?page=arduino">Pushbutton &amp; INPUT_PULLUP</a></li>
-            <li><a href="/?page=arduino">Serial Monitor debugging</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=3">External LED &amp; resistor</a> · <a href="/learn/arduino/external-led-resistor" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=4">Pushbutton &amp; INPUT_PULLUP</a> · <a href="/learn/arduino/pushbutton-input-pullup" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=5">Serial Monitor debugging</a> · <a href="/learn/arduino/serial-monitor-debugging" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Arduino Stage 2: Analog &amp; control</h2>
         <p>Dim LEDs with PWM, read potentiometers, debounce buttons and read Serial input.</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>03 · PWM &amp; analog signals</h3>
           <p>Smoothly fade LEDs and read voltages from A0-A5.</p>
-          <ul>
-            <li><a href="/?page=arduino">PWM LED fading</a></li>
-            <li><a href="/?page=arduino">Read a potentiometer</a></li>
-            <li><a href="/?page=arduino">map() and constrain()</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=6">PWM LED fading</a> · <a href="/learn/arduino/pwm-led-fading" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=7">Read a potentiometer</a> · <a href="/learn/arduino/read-a-potentiometer" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=8">map() and constrain()</a> · <a href="/learn/arduino/map-and-constrain" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>04 · Logic &amp; interactive input</h3>
           <p>Control traffic lights, toggle states and accept Serial commands.</p>
-          <ul>
-            <li><a href="/?page=arduino">Traffic light controller</a></li>
-            <li><a href="/?page=arduino">Button toggle &amp; debouncing</a></li>
-            <li><a href="/?page=arduino">Serial command controller</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=9">Traffic light controller</a> · <a href="/learn/arduino/traffic-light-controller" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=10">Button toggle &amp; debouncing</a> · <a href="/learn/arduino/button-toggle-debouncing" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=11">Serial command controller</a> · <a href="/learn/arduino/serial-command-controller" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Arduino Stage 3: Sound, light &amp; motion</h2>
         <p>Drive buzzers, RGB LEDs, servo motors and 16x2 I2C LCD displays.</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>05 · Sound &amp; RGB light</h3>
           <p>Generate tones and mix custom colors with PWM.</p>
-          <ul>
-            <li><a href="/?page=arduino">Piezo buzzer &amp; tone()</a></li>
-            <li><a href="/?page=arduino">RGB LED color mixing</a></li>
-            <li><a href="/?page=arduino">Threshold alarm with buzzer</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=12">Piezo buzzer &amp; tone()</a> · <a href="/learn/arduino/piezo-buzzer-tone" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=13">RGB LED color mixing</a> · <a href="/learn/arduino/rgb-led-color-mixing" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=14">Threshold alarm with buzzer</a> · <a href="/learn/arduino/threshold-alarm-with-buzzer" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>06 · Motion &amp; display</h3>
           <p>Position servo motors and print live values on LCD1602.</p>
-          <ul>
-            <li><a href="/?page=arduino">Servo motor sweep</a></li>
-            <li><a href="/?page=arduino">Potentiometer-controlled servo</a></li>
-            <li><a href="/?page=arduino">16x2 I2C LCD display</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=15">Servo motor sweep</a> · <a href="/learn/arduino/servo-motor-sweep" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=16">Potentiometer-controlled servo</a> · <a href="/learn/arduino/potentiometer-controlled-servo" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=17">16x2 I2C LCD display</a> · <a href="/learn/arduino/16x2-i2c-lcd-display" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Arduino Stage 4: Sensors &amp; functions</h2>
         <p>Measure distance and temperature, organize arrays and stop using blocking delay().</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>07 · Real-world sensors</h3>
           <p>Measure distance with HC-SR04 and climate with DHT22.</p>
-          <ul>
-            <li><a href="/?page=arduino">HC-SR04 ultrasonic sensor</a></li>
-            <li><a href="/?page=arduino">DHT22 temperature &amp; humidity</a></li>
-            <li><a href="/?page=arduino">Automated cooling fan LED</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=18">HC-SR04 ultrasonic sensor</a> · <a href="/learn/arduino/hc-sr04-ultrasonic-sensor" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=19">DHT22 temperature &amp; humidity</a> · <a href="/learn/arduino/dht22-temperature-humidity" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=20">Automated cooling fan LED</a> · <a href="/learn/arduino/automated-cooling-fan-led" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>08 · Functions &amp; arrays</h3>
           <p>Animate LED arrays and write non-blocking millis() code.</p>
-          <ul>
-            <li><a href="/?page=arduino">LED chaser with arrays</a></li>
-            <li><a href="/?page=arduino">Non-blocking millis()</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=21">LED chaser with arrays</a> · <a href="/learn/arduino/led-chaser-with-arrays" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=22">Non-blocking millis()</a> · <a href="/learn/arduino/non-blocking-millis" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Arduino Stage 5: Embedded architecture</h2>
         <p>Build multi-tasking schedulers, state machines, interrupts and EEPROM storage.</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>09 · Timing &amp; interrupts</h3>
           <p>Schedule tasks, build state machines and react with attachInterrupt.</p>
-          <ul>
-            <li><a href="/?page=arduino">Multi-LED scheduler</a></li>
-            <li><a href="/?page=arduino">Finite state machine (FSM)</a></li>
-            <li><a href="/?page=arduino">External interrupts</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=23">Multi-LED scheduler</a> · <a href="/learn/arduino/multi-led-scheduler" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=24">Finite state machine (FSM)</a> · <a href="/learn/arduino/finite-state-machine-fsm" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=25">External interrupts</a> · <a href="/learn/arduino/external-interrupts" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>10 · Memory &amp; low-level bits</h3>
           <p>Save data in EEPROM and inspect bits &amp; port registers.</p>
-          <ul>
-            <li><a href="/?page=arduino">Persistent EEPROM storage</a></li>
-            <li><a href="/?page=arduino">Bitwise flags &amp; AVR ports</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=26">Persistent EEPROM storage</a> · <a href="/learn/arduino/persistent-eeprom-storage" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=27">Bitwise flags &amp; AVR ports</a> · <a href="/learn/arduino/bitwise-flags-avr-ports" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
 
       <section>
         <h2>Arduino Stage 6: Applied stations</h2>
         <p>Combine sensors, actuators and displays into complete Arduino projects.</p>
         
-        <article class="mod">
+        <section class="mod">
           <h3>11 · Smart station projects</h3>
           <p>Build a parking assistant and climate monitor.</p>
-          <ul>
-            <li><a href="/?page=arduino">Smart parking sensor</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=28">Smart parking sensor</a> · <a href="/learn/arduino/smart-parking-sensor" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=arduino&amp;lab=30">Smart climate monitor station</a> · <a href="/learn/arduino/smart-climate-monitor-station" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
 
-        <article class="mod">
+        <section class="mod">
           <h3>12 · Capstone dashboard</h3>
           <p>Combine button, pot, servo, RGB LED, LCD and Serial into one Uno project.</p>
-          <ul>
-            <li><a href="/?page=arduino">Capstone · Uno Desk Dashboard</a></li>
+          <ul class="grid">
+            <li><a href="/?page=arduino&amp;lab=29">Capstone · Uno Desk Dashboard</a> · <a href="/learn/arduino/capstone-uno-desk-dashboard" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
-        </article>
+        </section>
       </section>
+      <footer>
+  <span>Codnivo · Open source under <a href="https://github.com/vuppurohith10-lab/codenivo/blob/main/LICENSE" rel="noopener noreferrer">ISC License</a></span>
+  <span>
+    <a href="https://github.com/vuppurohith10-lab/codenivo" rel="noopener noreferrer">GitHub Repository</a> ·
+    <a href="/syllabus.html">Syllabus</a> ·
+    <a href="/learn/">All lessons</a> ·
+    <a href="/security">Security</a>
+  </span>
+</footer>
     </main>
   </body>
 </html>

@@ -117,9 +117,12 @@ const read = () => {
 };
 function parseUrlRoute() {
   const q = new URLSearchParams(location.search);
+  const rawLab = q.get("lab");
   const rawLesson = q.get("lesson");
   const lessonId =
     rawLesson !== null && /^\d+$/.test(rawLesson) ? Number(rawLesson) : null;
+  const labId =
+    rawLab !== null && /^\d+$/.test(rawLab) ? Number(rawLab) : null;
   const tabParam = q.get("tab");
   const tab =
     tabParam === "quiz" ||
@@ -141,6 +144,7 @@ function parseUrlRoute() {
             : "Course";
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
+    labId !== null ||
     pageParam === "compiler" ||
     pageParam === "bookmarks" ||
     pageParam === "arduino" ||
@@ -148,7 +152,7 @@ function parseUrlRoute() {
   return {
     lessonId:
       page === "Arduino"
-        ? lessonId
+        ? (labId ?? lessonId)
         : lessonId !== null && lessons[lessonId]
           ? lessonId
           : null,
@@ -164,7 +168,7 @@ function buildUrl(page, lessonId, tab) {
   else if (page === "Arduino") {
     q.set("page", "arduino");
     if (Number.isInteger(lessonId) && lessonId >= 0)
-      q.set("lesson", String(lessonId));
+      q.set("lab", String(lessonId));
   } else if (page === "Library") q.set("page", "library");
   else if (Number.isInteger(lessonId) && lessons[lessonId]) {
     q.set("lesson", String(lessonId));
@@ -320,10 +324,58 @@ function Auth({ config, login, guest, dark, toggle }) {
           Codnivo
         </div>
         <h1>
-          Open source
+          Learn C &amp; Arduino
           <br />
-          platform to <em>learn.</em>
+          right in your <em>browser.</em>
         </h1>
+        <p className="vistaLead">
+          {core.length} C17 &amp; Beyond C lessons, 31 interactive Arduino Uno R3
+          labs, an in-browser Clang compiler, quizzes, simple verified notes,
+          and course-wide Nivo AI — nothing to install.
+        </p>
+        <div className="vistaPills" aria-label="Course highlights">
+          <span>C17 Compiler</span>
+          <span>Uno R3 Simulator</span>
+          <span>Simple Notes</span>
+          <span>Nivo AI</span>
+        </div>
+        <div className="vistaActions">
+          <button
+            type="button"
+            className="vistaCta"
+            disabled={pending}
+            onClick={() => guest(0)}
+          >
+            Try a lesson <ArrowRight aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="vistaSecondary"
+            disabled={pending}
+            onClick={() => guest()}
+          >
+            Explore courses
+          </button>
+        </div>
+        <div className="vistaLinks">
+          <a
+            href="https://github.com/vuppurohith10-lab/codenivo"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open source on GitHub
+          </a>
+          <span>·</span>
+          <a
+            href="https://github.com/vuppurohith10-lab/codenivo/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ISC License
+          </a>
+          <span>·</span>
+          <a href="/syllabus.html">Syllabus</a>
+        </div>
       </section>
       <section className="entry">
         <button
@@ -500,7 +552,11 @@ function Auth({ config, login, guest, dark, toggle }) {
             </>
           )}
           {config.ready && (
-            <button className="tryGuest" disabled={pending} onClick={guest}>
+            <button
+              className="tryGuest"
+              disabled={pending}
+              onClick={() => guest()}
+            >
               Continue as guest <ChevronRight />
             </button>
           )}
@@ -943,8 +999,17 @@ function App() {
       enqueue(data);
     }
   }
-  function startGuest() {
+  function startGuest(lessonId = null) {
     enter(true);
+    if (Number.isInteger(lessonId) && lessons[lessonId]) {
+      setActiveTrack("c");
+      update({ current: lessonId, tab: "lesson" });
+      A([lessons[lessonId].module]);
+      V("Course");
+      syncUrl("Course", lessonId, "lesson", true);
+      window.scrollTo(0, 0);
+      return;
+    }
     const route = parseUrlRoute();
     const nextPage = route.hasDeepLink ? route.page : "Library";
     V(nextPage);
@@ -1227,13 +1292,13 @@ function App() {
                 <div className="featuredCardBody">
                   <h2>Arduino &amp; Embedded C: Uno R3 Lab</h2>
                   <p>
-                    12 modules · 30 labs with simple code explanations, wiring
+                    12 modules · 31 labs with simple code explanations, wiring
                     &amp; Nivo AI.
                   </p>
                   <div className="featuredProgress">
                     <div className="featuredProgressRow">
                       <span>Interactive hardware</span>
-                      <span>30 labs</span>
+                      <span>31 labs</span>
                     </div>
                     <div className="featuredProgressBar">
                       <div style={{ width: "100%" }} />
@@ -1746,6 +1811,7 @@ function App() {
                           "Intermediate",
                           "Advanced",
                           "Applied",
+                          "Beyond C",
                         ][module.stage]
                       }
                     </div>
@@ -2035,8 +2101,27 @@ function App() {
         </article>
       )}
       <footer className="siteFooter">
-        <span>© 2026 Codnivo · C17 &amp; Arduino Uno R3 Learning Lab</span>
+        <span>
+          © 2026 Codnivo · Open source (
+          <a
+            href="https://github.com/vuppurohith10-lab/codenivo/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ISC License
+          </a>
+          )
+        </span>
         <div>
+          <a
+            href="https://github.com/vuppurohith10-lab/codenivo"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a href="/syllabus.html">Syllabus</a>
+          <a href="/learn/">All lessons</a>
           <button type="button" onClick={() => M("security")}>
             <ShieldCheck aria-hidden="true" />
             Security policy

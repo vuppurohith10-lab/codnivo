@@ -11,7 +11,7 @@ import { promptFor, studyNotes } from "./tutor.js";
 // 1. Curriculum integrity checks
 assert.equal(arduinoStages.length, 6);
 assert.equal(arduinoModules.length, 12);
-assert.equal(arduinoLessons.length, 30);
+assert.equal(arduinoLessons.length, 31);
 const seenIds = new Set();
 for (const m of arduinoModules) {
   for (const id of m.ids) {
@@ -34,7 +34,7 @@ for (const [idx, l] of arduinoLessons.entries()) {
   assert.equal(diagram.version, 1);
   assert.equal(diagram.parts[0].type, "wokwi-arduino-uno");
 }
-console.log("Arduino curriculum & Wokwi diagrams verified (30 lessons, 12 modules).");
+console.log("Arduino curriculum & Wokwi diagrams verified (31 lessons, 12 modules).");
 
 // 2. Parse + execute every sketch cleanly (zero-eval AST interpreter)
 for (const l of arduinoLessons) {
@@ -48,7 +48,7 @@ for (const l of arduinoLessons) {
   await p;
   assert.equal(err, null, `Sketch ${l.id} (${l.title}) failed: ${err?.message}`);
 }
-console.log("All 30 Arduino sketches parsed and ran cleanly (zero-eval).");
+console.log("All 31 Arduino sketches parsed and ran cleanly (zero-eval).");
 
 // 3. Interactive hardware checks
 // 3a. Serial command controller (Lesson 11)
@@ -122,6 +122,22 @@ console.log("All 30 Arduino sketches parsed and ran cleanly (zero-eval).");
   const snap = rt.snapshot();
   assert.ok(snap.lcd.rows[1].includes("STOP!"), "Expected STOP! on LCD row 2, got: " + snap.lcd.rows[1]);
   assert.equal(snap.pins[10].digital, 1, "Warning LED D10 should be HIGH");
+  rt.stop();
+  await p;
+}
+
+// 3e. Smart climate monitor station LCD + alert (Lesson 30)
+{
+  const rt = createArduinoRuntime({
+    initialParts: arduinoLessons[30].parts,
+    speed: 4,
+  });
+  const p = rt.start(arduinoLessons[30].code);
+  rt.setSensor("temp", 35);
+  await new Promise((r) => setTimeout(r, 120));
+  const snap = rt.snapshot();
+  assert.ok(snap.lcd.rows[1].includes("HOT!"), "Expected HOT! on LCD row 2, got: " + snap.lcd.rows[1]);
+  assert.equal(snap.pins[10].digital, 1, "Heat alert LED D10 should be HIGH");
   rt.stop();
   await p;
 }

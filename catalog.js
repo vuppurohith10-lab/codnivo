@@ -11,6 +11,7 @@ export const stages = [
   ["Working with data", "Process text, use bits and organize larger programs."],
   ["Memory & files", "Work with addresses, records and dynamic storage."],
   ["Applied C", "Build data structures and test an inventory manager."],
+  ["Beyond C", "Compare C with C++, object-oriented programming and Python."],
 ];
 const plan = [
   [
@@ -69,10 +70,14 @@ const plan = [
   [49, "Structs & enums", [[46, 158], 47, [48, 151], 152, [49, 154]]],
   [56, "Dynamic memory & time", [53, 54, 55, 56]],
   [159, "Linked records", [153, 155, 156, 157, 159]],
-  [167, "Trees & hash tables", [161, 160, 162, 163, 164, 165, 166, 167]],
-  [172, "Collections in C & Python", [169, 168, 170, 171, 172]],
+  [167, "Trees & hash tables", [163, 164, 165, 166, 167]],
   [177, "Testing & capstone", [173, 174, 175, 176, 177]],
   [183, "Classic C projects", [178, 179, 180, 181, 182, 183]],
+  [
+    172,
+    "Beyond C: C++, OOP & Python",
+    [161, 160, 162, 169, 168, 170, 171, 172],
+  ],
 ];
 const names = {
   65: "Compare two fares",
@@ -122,10 +127,10 @@ const goals = [
   "Group related data and track the status of an order.",
   "Manage a changing list of scores and format a clock.",
   "Pass records to functions and connect records with pointers.",
-  "Compare lookup strategies and search a tree by key.",
-  "Follow a linked list and update entries without changing their order.",
+  "Compare C lookup strategies, iterators and binary search trees.",
   "Validate input and test a stock manager when an order is rejected.",
   "Build classic programs covering escape sequences, math, strings, sorting and games.",
+  "See how C concepts evolve in C++, object-oriented design and Python.",
 ];
 const original = [...first, ...advanced, ...capstone, ...cProjects];
 export const lessons = original.map((l) => ({
@@ -173,7 +178,7 @@ export const modules = plan.map(([key, name, groups], index) => {
     name,
     items,
     goal: goals[index],
-    stage: Math.min(stages.length - 1, Math.floor(index / 4)),
+    stage: key === 172 ? 5 : Math.min(4, Math.floor(index / 4)),
   };
 });
 if (seen.size !== lessons.length)
