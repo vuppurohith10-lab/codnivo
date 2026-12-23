@@ -77,6 +77,29 @@
   background: linear-gradient(#0e88a3, #0b6e85);
 }
 
+.compilerSwitch {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.compilerSwitch button {
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: var(--text);
+  gap: 7px;
+}
+.compilerSwitch button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 5px #12153818;
+}
+
 .ardHero {
   background:
     radial-gradient(ellipse at 82% 80%, #14b8a680, transparent 48%),

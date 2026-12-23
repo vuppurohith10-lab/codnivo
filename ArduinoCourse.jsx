@@ -105,7 +105,11 @@ function ArduinoQuiz({ lesson }) {
   );
 }
 
-export default function ArduinoCourse({ initialLessonId = null }) {
+export default function ArduinoCourse({
+  initialLessonId = null,
+  onLessonChange,
+  onBookmarksChange,
+}) {
   const [prog, setProg] = useState(() => {
     const base = loadProgress();
     if (initialLessonId !== null && arduinoLessons[initialLessonId]) {
@@ -113,6 +117,19 @@ export default function ArduinoCourse({ initialLessonId = null }) {
     }
     return base;
   });
+  useEffect(() => {
+    if (initialLessonId !== null && arduinoLessons[initialLessonId]) {
+      const targetMod = arduinoModules.find((m) =>
+        m.ids.includes(initialLessonId),
+      );
+      if (targetMod) setOpenMod(targetMod.index);
+      setProg((prev) =>
+        prev.current === initialLessonId
+          ? prev
+          : { ...prev, current: initialLessonId },
+      );
+    }
+  }, [initialLessonId]);
   const [openMod, setOpenMod] = useState(() => {
     const m = arduinoModules.find((mod) => mod.ids.includes(prog.current));
     return m ? m.index : 0;
@@ -126,7 +143,8 @@ export default function ArduinoCourse({ initialLessonId = null }) {
 
   useEffect(() => {
     saveProgress(prog);
-  }, [prog]);
+    onBookmarksChange?.(prog.saved);
+  }, [prog, onBookmarksChange]);
 
   function jumpToModule(idx) {
     setOpenMod(idx);
@@ -141,6 +159,7 @@ export default function ArduinoCourse({ initialLessonId = null }) {
     const targetMod = arduinoModules.find((m) => m.ids.includes(id));
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
+    onLessonChange?.(id);
     setDrawer(false);
     window.scrollTo(0, 0);
   }

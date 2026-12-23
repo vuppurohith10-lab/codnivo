@@ -36,11 +36,10 @@ for (const [idx, l] of arduinoLessons.entries()) {
 }
 console.log("Arduino curriculum & Wokwi diagrams verified (30 lessons, 12 modules).");
 
-// 2. Transpile + execute every sketch cleanly
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+// 2. Parse + execute every sketch cleanly (zero-eval AST interpreter)
 for (const l of arduinoLessons) {
-  const js = transpileArduino(l.code);
-  new AsyncFunction("__rt", js);
+  const ast = transpileArduino(l.code);
+  assert.ok(ast.functions?.setup || ast.functions?.loop, "Missing setup/loop: " + l.title);
   let err = null;
   const rt = createArduinoRuntime({ initialParts: l.parts, speed: 4 });
   const p = rt.start(l.code).catch((e) => (err = e));
@@ -49,7 +48,7 @@ for (const l of arduinoLessons) {
   await p;
   assert.equal(err, null, `Sketch ${l.id} (${l.title}) failed: ${err?.message}`);
 }
-console.log("All 30 Arduino sketches transpiled and ran cleanly.");
+console.log("All 30 Arduino sketches parsed and ran cleanly (zero-eval).");
 
 // 3. Interactive hardware checks
 // 3a. Serial command controller (Lesson 11)

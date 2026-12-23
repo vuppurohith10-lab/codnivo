@@ -1,204 +1,520 @@
-// Sandboxed cooperative Arduino sketch transpiler & Uno R3 hardware simulator.
-// Executes supported beginner-to-advanced Arduino C/C++ sketches safely in-browser
-// without external compilation servers. For cycle-accurate AVR emulation, lessons
-// also link to official Wokwi docs/sandbox.
+// Zero-eval, CSP-safe Arduino Uno R3 sketch interpreter & hardware simulator.
+// Runs purely via a lexer -> recursive-descent parser -> cooperative async AST evaluator,
+// so it works under strict Content Security Policy (no `eval`, `Function`, or `unsafe-eval`).
 
-const ARDUINO_TYPES =
-  "(?:const\\s+|volatile\\s+|static\\s+|unsigned\\s+|signed\\s+)*(?:void|int|long|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t|String)";
+const TYPE_WORDS = new Set([
+  "const",
+  "volatile",
+  "static",
+  "unsigned",
+  "signed",
+  "void",
+  "int",
+  "long",
+  "short",
+  "float",
+  "double",
+  "bool",
+  "boolean",
+  "byte",
+  "char",
+  "uint8_t",
+  "uint16_t",
+  "uint32_t",
+  "int8_t",
+  "int16_t",
+  "int32_t",
+  "size_t",
+  "String",
+]);
+const HW_TYPES = new Set(["Servo", "LiquidCrystal_I2C", "DHT"]);
+const MULTI_OPS = [
+  "++", "--", "+=", "-=", "*=", "/=", "%=",
+  "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "->",
+];
 
-function maskLiteralsAndStripComments(src) {
-  const literals = [];
-  const out = src.replace(
-    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
-    (m) => {
-      if (m.startsWith("//") || m.startsWith("/*")) return m.replace(/[^\n]/g, " ");
-      const idx = literals.push(m) - 1;
-      return `\u0000LIT${idx}\u0000`;
-    },
-  );
-  return { out, literals };
-}
-
-function restoreLiterals(src, literals) {
-  return src.replace(/\u0000LIT(\d+)\u0000/g, (_, i) => literals[Number(i)]);
-}
-
-function convertArrayInit(src) {
-  // Turn `= { 1, 2, 3 }` (array initializers) into `= [ 1, 2, 3 ]`
-  return src.replace(/(\[\s*\w*\s*\]\s*=\s*)\{([^;{}]*)\}/g, "$1[$2]");
-}
-
-function splitTopLevelCommas(s) {
-  const parts = [];
-  let depth = 0,
-    start = 0;
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === "(" || ch === "[" || ch === "{") depth++;
-    else if (ch === ")" || ch === "]" || ch === "}") depth--;
-    else if (ch === "," && depth === 0) {
-      parts.push(s.slice(start, i));
-      start = i + 1;
-    }
+function unescapeStr(raw) {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === "\\" && i + 1 < raw.length) {
+      const n = raw[++i];
+      if (n === "n") out += "\n";
+      else if (n === "t") out += "\t";
+      else if (n === "r") out += "\r";
+      else if (n === "\\") out += "\\";
+      else if (n === '"') out += '"';
+      else if (n === "'") out += "'";
+      else if (n === "0") out += "\0";
+      else out += n;
+    } else out += raw[i];
   }
-  parts.push(s.slice(start));
-  return parts;
+  return out;
 }
 
-export function transpileArduino(source) {
+function preprocess(source) {
+  const lines = source.replace(/\r/g, "").split("\n");
+  const defines = [];
+  const cleaned = lines.map((line) => {
+    if (/^\s*#\s*include\b/.test(line)) return "";
+    const m = line.match(/^\s*#\s*define\s+([A-Za-z_]\w*)\s+(.+?)\s*$/);
+    if (m) {
+      defines.push([m[1], m[2]]);
+      return "";
+    }
+    return line;
+  });
+  let code = cleaned.join("\n");
+  // Substitute #define names safely outside comments/strings
+  for (const [name, val] of defines.sort((a, b) => b[0].length - a[0].length)) {
+    const re = new RegExp(
+      `(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*|"(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*')|\\b${name}\\b`,
+      "g",
+    );
+    code = code.replace(re, (m, skip) => (skip ? skip : val));
+  }
+  return code;
+}
+
+function tokenize(source) {
+  const s = preprocess(source);
+  const tokens = [];
+  let i = 0,
+    line = 1;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\n") {
+      line++;
+      i++;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === "/" && s[i + 1] === "/") {
+      while (i < s.length && s[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && s[i + 1] === "*") {
+      i += 2;
+      while (i < s.length && !(s[i] === "*" && s[i + 1] === "/")) {
+        if (s[i] === "\n") line++;
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const q = ch;
+      const startLine = line;
+      i++;
+      let raw = "";
+      while (i < s.length && s[i] !== q) {
+        if (s[i] === "\\" && i + 1 < s.length) {
+          raw += s[i] + s[i + 1];
+          i += 2;
+        } else {
+          if (s[i] === "\n") throw new Error(`Line ${startLine}: Unterminated string literal.`);
+          raw += s[i++];
+        }
+      }
+      if (i >= s.length) throw new Error(`Line ${startLine}: Unterminated string literal.`);
+      i++;
+      tokens.push({ type: "str", value: unescapeStr(raw), line: startLine });
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      const start = i;
+      if (ch === "0" && (s[i + 1] === "b" || s[i + 1] === "B")) {
+        i += 2;
+        while (i < s.length && /[01]/.test(s[i])) i++;
+        tokens.push({ type: "num", value: parseInt(s.slice(start + 2, i), 2), line });
+      } else if (ch === "0" && (s[i + 1] === "x" || s[i + 1] === "X")) {
+        i += 2;
+        while (i < s.length && /[0-9a-fA-F]/.test(s[i])) i++;
+        tokens.push({ type: "num", value: parseInt(s.slice(start, i), 16), line });
+      } else {
+        while (i < s.length && /[0-9.]/.test(s[i])) i++;
+        const val = Number(s.slice(start, i));
+        while (i < s.length && /[uUlLfF]/.test(s[i])) i++;
+        tokens.push({ type: "num", value: val, line });
+      }
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const start = i;
+      while (i < s.length && /[A-Za-z0-9_]/.test(s[i])) i++;
+      tokens.push({ type: "id", value: s.slice(start, i), line });
+      continue;
+    }
+    const two = s.slice(i, i + 2);
+    if (MULTI_OPS.includes(two)) {
+      tokens.push({ type: "op", value: two, line });
+      i += 2;
+      continue;
+    }
+    if ("+-*/%&|^!~=<>?:.,;()[]{}".includes(ch)) {
+      tokens.push({ type: "op", value: ch, line });
+      i++;
+      continue;
+    }
+    throw new Error(`Line ${line}: Unexpected character '${ch}'.`);
+  }
+  tokens.push({ type: "eof", value: "", line });
+  return tokens;
+}
+
+function parseProgram(source) {
   if (typeof source !== "string" || !source.trim()) {
     throw new Error("Sketch is empty.");
   }
-  const { out: stripped, literals } = maskLiteralsAndStripComments(source);
-  const lines = stripped.split("\n");
-  const defines = [];
-  const keptLines = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const includeMatch = line.match(/^\s*#\s*include\b/);
-    if (includeMatch) {
-      keptLines.push("");
-      continue;
+  const tokens = tokenize(source);
+  let pos = 0;
+  const peek = (k = 0) => tokens[pos + k] || tokens[tokens.length - 1];
+  const next = () => tokens[pos++];
+  const match = (type, val) => {
+    const t = peek();
+    if (t.type === type && (val === undefined || t.value === val)) {
+      pos++;
+      return t;
     }
-    const defMatch = line.match(/^\s*#\s*define\s+([A-Za-z_]\w*)\s+(.+?)\s*$/);
-    if (defMatch) {
-      defines.push([defMatch[1], defMatch[2]]);
-      keptLines.push("");
-      continue;
+    return null;
+  };
+  const expect = (type, val) => {
+    const t = match(type, val);
+    if (!t) {
+      const got = peek();
+      throw new Error(
+        `Line ${got.line}: Expected ${val ?? type}, got '${got.value || "end of sketch"}'.`,
+      );
     }
-    keptLines.push(line);
+    return t;
+  };
+
+  function startsTypeAt(idx) {
+    const t = tokens[idx];
+    return t && t.type === "id" && (TYPE_WORDS.has(t.value) || HW_TYPES.has(t.value));
   }
-  let code = keptLines.join("\n");
-  // Apply #define substitutions (longest names first)
-  for (const [name, val] of defines.sort((a, b) => b[0].length - a[0].length)) {
-    const re = new RegExp("\\b" + name + "\\b", "g");
-    code = code.replace(re, val);
+  function skipTypeKeywords() {
+    let base = "";
+    let isConst = false;
+    while (peek().type === "id" && (TYPE_WORDS.has(peek().value) || HW_TYPES.has(peek().value))) {
+      const w = next().value;
+      if (w === "const") isConst = true;
+      base = w;
+    }
+    while (match("op", "*")) {}
+    return { base, isConst };
   }
 
-  // Convert hardware library declarations into runtime constructors
-  code = code.replace(
-    /\bServo\s+([A-Za-z_]\w*)\s*;/g,
-    "let $1 = __rt.createServo();",
-  );
-  code = code.replace(
-    /\bLiquidCrystal_I2C\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*;/g,
-    "let $1 = __rt.createLCD($2);",
-  );
-  code = code.replace(
-    /\bDHT\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*;/g,
-    "let $1 = __rt.createDHT($2);",
-  );
+  function parseArrayLiteral() {
+    expect("op", "{");
+    const items = [];
+    if (!match("op", "}")) {
+      do {
+        items.push(parseExpr());
+      } while (match("op", ",") && peek().value !== "}");
+      expect("op", "}");
+    }
+    return { kind: "array", items };
+  }
 
-  // Convert typed function definitions into async JS functions and collect names
-  const userFns = new Set();
-  const fnRe = new RegExp(
-    `(^|[;{}\n])\\s*${ARDUINO_TYPES}\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)\\s*\\{`,
-    "gm",
-  );
-  code = code.replace(fnRe, (full, prefix, name, params) => {
-    if (["if", "for", "while", "switch", "else"].includes(name)) return full;
-    userFns.add(name);
-    const cleanedParams = params.trim() === "void" || !params.trim()
-      ? ""
-      : splitTopLevelCommas(params)
-          .map((p) => {
-            const tokens = p.trim().split(/\s+/);
-            return tokens[tokens.length - 1].replace(/\[\]|\[\d+\]|\*/g, "");
-          })
-          .join(", ");
-    return `${prefix} async function ${name}(${cleanedParams}) {`;
-  });
+  function parsePrimary() {
+    const t = peek();
+    if (t.type === "num") {
+      pos++;
+      return { kind: "lit", value: t.value };
+    }
+    if (t.type === "str") {
+      pos++;
+      return { kind: "lit", value: t.value };
+    }
+    if (t.type === "id") {
+      if (t.value === "true") { pos++; return { kind: "lit", value: true }; }
+      if (t.value === "false") { pos++; return { kind: "lit", value: false }; }
+      pos++;
+      return { kind: "id", name: t.value, line: t.line };
+    }
+    if (match("op", "(")) {
+      const e = parseExpr();
+      expect("op", ")");
+      return e;
+    }
+    if (t.type === "op" && t.value === "{") return parseArrayLiteral();
+    throw new Error(`Line ${t.line}: Unexpected token '${t.value || "end of sketch"}'.`);
+  }
 
-  if (!userFns.has("setup") && !userFns.has("loop")) {
+  function parsePostfix() {
+    let expr = parsePrimary();
+    while (true) {
+      if (match("op", "(")) {
+        const args = [];
+        if (!match("op", ")")) {
+          do {
+            args.push(parseExpr());
+          } while (match("op", ","));
+          expect("op", ")");
+        }
+        expr = { kind: "call", callee: expr, args };
+      } else if (match("op", "[")) {
+        const index = parseExpr();
+        expect("op", "]");
+        expr = { kind: "index", object: expr, index };
+      } else if (match("op", ".")) {
+        const prop = expect("id").value;
+        expr = { kind: "member", object: expr, prop };
+      } else if (match("op", "++")) {
+        expr = { kind: "update", op: "++", prefix: false, target: expr };
+      } else if (match("op", "--")) {
+        expr = { kind: "update", op: "--", prefix: false, target: expr };
+      } else break;
+    }
+    return expr;
+  }
+
+  function parseUnary() {
+    // Handle simple C-style casts like `(int)x`
+    if (
+      peek().type === "op" &&
+      peek().value === "(" &&
+      startsTypeAt(pos + 1) &&
+      tokens[pos + 2]?.value === ")"
+    ) {
+      pos += 3;
+      return { kind: "cast", expr: parseUnary() };
+    }
+    const op = peek();
+    if (op.type === "op" && ["!", "-", "+", "~"].includes(op.value)) {
+      pos++;
+      return { kind: "unary", op: op.value, expr: parseUnary() };
+    }
+    if (match("op", "++")) return { kind: "update", op: "++", prefix: true, target: parseUnary() };
+    if (match("op", "--")) return { kind: "update", op: "--", prefix: true, target: parseUnary() };
+    return parsePostfix();
+  }
+
+  function makeBinary(nextFn, ops) {
+    return () => {
+      let left = nextFn();
+      while (peek().type === "op" && ops.includes(peek().value)) {
+        const op = next().value;
+        left = { kind: "binary", op, left, right: nextFn() };
+      }
+      return left;
+    };
+  }
+  const parseMul = makeBinary(parseUnary, ["*", "/", "%"]);
+  const parseAdd = makeBinary(parseMul, ["+", "-"]);
+  const parseShift = makeBinary(parseAdd, ["<<", ">>"]);
+  const parseRel = makeBinary(parseShift, ["<", "<=", ">", ">="]);
+  const parseEq = makeBinary(parseRel, ["==", "!="]);
+  const parseBitAnd = makeBinary(parseEq, ["&"]);
+  const parseBitXor = makeBinary(parseBitAnd, ["^"]);
+  const parseBitOr = makeBinary(parseBitXor, ["|"]);
+  const parseLogAnd = makeBinary(parseBitOr, ["&&"]);
+  const parseLogOr = makeBinary(parseLogAnd, ["||"]);
+
+  function parseTernary() {
+    let cond = parseLogOr();
+    if (match("op", "?")) {
+      const thenExpr = parseExpr();
+      expect("op", ":");
+      const elseExpr = parseTernary();
+      return { kind: "ternary", cond, thenExpr, elseExpr };
+    }
+    return cond;
+  }
+
+  function parseExpr() {
+    const left = parseTernary();
+    if (peek().type === "op" && ["=", "+=", "-=", "*=", "/=", "%="].includes(peek().value)) {
+      const op = next().value;
+      return { kind: "assign", op, target: left, value: parseExpr() };
+    }
+    return left;
+  }
+
+  function parseVarDecls(needSemi = true) {
+    const { base, isConst } = skipTypeKeywords();
+    const decls = [];
+    do {
+      const name = expect("id").value;
+      let ctorArgs = null;
+      let init = null;
+      if (match("op", "[")) {
+        if (!match("op", "]")) {
+          parseExpr();
+          expect("op", "]");
+        }
+      }
+      if (HW_TYPES.has(base)) {
+        if (match("op", "(")) {
+          ctorArgs = [];
+          if (!match("op", ")")) {
+            do {
+              ctorArgs.push(parseExpr());
+            } while (match("op", ","));
+            expect("op", ")");
+          }
+        } else {
+          ctorArgs = [];
+        }
+      } else if (match("op", "=")) {
+        init = parseExpr();
+      }
+      decls.push({ name, hwType: HW_TYPES.has(base) ? base : null, ctorArgs, init, isConst });
+    } while (match("op", ","));
+    if (needSemi) expect("op", ";");
+    return { kind: "var", decls };
+  }
+
+  function parseBlock() {
+    expect("op", "{");
+    const body = [];
+    while (peek().type !== "eof" && !(peek().type === "op" && peek().value === "}")) {
+      body.push(parseStmt());
+    }
+    expect("op", "}");
+    return { kind: "block", body };
+  }
+
+  function parseStmt() {
+    if (match("op", ";")) return { kind: "empty" };
+    if (peek().type === "op" && peek().value === "{") return parseBlock();
+    if (match("id", "if")) {
+      expect("op", "(");
+      const cond = parseExpr();
+      expect("op", ")");
+      const thenBranch = parseStmt();
+      const elseBranch = match("id", "else") ? parseStmt() : null;
+      return { kind: "if", cond, thenBranch, elseBranch };
+    }
+    if (match("id", "while")) {
+      expect("op", "(");
+      const cond = parseExpr();
+      expect("op", ")");
+      return { kind: "while", cond, body: parseStmt() };
+    }
+    if (match("id", "do")) {
+      const body = parseStmt();
+      expect("id", "while");
+      expect("op", "(");
+      const cond = parseExpr();
+      expect("op", ")");
+      expect("op", ";");
+      return { kind: "doWhile", cond, body };
+    }
+    if (match("id", "for")) {
+      expect("op", "(");
+      let init = null;
+      if (!match("op", ";")) {
+        if (startsTypeAt(pos)) init = parseVarDecls(true);
+        else {
+          init = { kind: "expr", expr: parseExpr() };
+          expect("op", ";");
+        }
+      }
+      const cond = peek().value !== ";" ? parseExpr() : null;
+      expect("op", ";");
+      const update = peek().value !== ")" ? parseExpr() : null;
+      expect("op", ")");
+      return { kind: "for", init, cond, update, body: parseStmt() };
+    }
+    if (match("id", "switch")) {
+      expect("op", "(");
+      const disc = parseExpr();
+      expect("op", ")");
+      expect("op", "{");
+      const cases = [];
+      while (peek().type !== "eof" && peek().value !== "}") {
+        if (match("id", "case")) {
+          const val = parseExpr();
+          expect("op", ":");
+          const stmts = [];
+          while (peek().type !== "eof" && !["}", "case", "default"].includes(peek().value)) {
+            stmts.push(parseStmt());
+          }
+          cases.push({ test: val, stmts });
+        } else if (match("id", "default")) {
+          expect("op", ":");
+          const stmts = [];
+          while (peek().type !== "eof" && !["}", "case", "default"].includes(peek().value)) {
+            stmts.push(parseStmt());
+          }
+          cases.push({ test: null, stmts });
+        } else break;
+      }
+      expect("op", "}");
+      return { kind: "switch", disc, cases };
+    }
+    if (match("id", "return")) {
+      const value = peek().value !== ";" ? parseExpr() : null;
+      expect("op", ";");
+      return { kind: "return", value };
+    }
+    if (match("id", "break")) {
+      expect("op", ";");
+      return { kind: "break" };
+    }
+    if (match("id", "continue")) {
+      expect("op", ";");
+      return { kind: "continue" };
+    }
+    if (startsTypeAt(pos)) return parseVarDecls(true);
+    const expr = parseExpr();
+    expect("op", ";");
+    return { kind: "expr", expr };
+  }
+
+  const globals = [];
+  const functions = {};
+  while (peek().type !== "eof") {
+    if (match("op", ";")) continue;
+    if (!startsTypeAt(pos)) {
+      const t = peek();
+      throw new Error(`Line ${t.line}: Expected declaration or function, got '${t.value}'.`);
+    }
+    const savePos = pos;
+    const { base } = skipTypeKeywords();
+    const name = expect("id").value;
+    if (!HW_TYPES.has(base) && match("op", "(")) {
+      const params = [];
+      if (!match("op", ")")) {
+        if (peek().value === "void" && tokens[pos + 1]?.value === ")") {
+          pos++;
+          expect("op", ")");
+        } else {
+          do {
+            skipTypeKeywords();
+            const pName = expect("id").value;
+            if (match("op", "[")) {
+              if (!match("op", "]")) { parseExpr(); expect("op", "]"); }
+            }
+            params.push(pName);
+          } while (match("op", ","));
+          expect("op", ")");
+        }
+      }
+      const body = parseBlock();
+      functions[name] = { name, params, body };
+    } else {
+      pos = savePos;
+      globals.push(parseVarDecls(true));
+    }
+  }
+  if (!functions.setup && !functions.loop) {
     throw new Error("Add setup() and loop() functions to your Arduino sketch.");
   }
-
-  // Convert array initializers `int a[] = {1,2};` -> `int a[] = [1,2];`
-  code = convertArrayInit(code);
-
-  // Convert variable declarations inside `for (...)` and statements
-  const varDeclRe = new RegExp(
-    `(^|[;{}\n(])(\\s*)${ARDUINO_TYPES}\\s+([^;()\n]+?)(?=[;)])`,
-    "gm",
-  );
-  // Two-pass safely handles `const int R = 11, G = 5;` and `int i = 0` inside for()
-  code = code.replace(varDeclRe, (full, prefix, ws, rest) => {
-    if (/\b(?:function|return)\b/.test(rest)) return full;
-    if (/^\s*$/.test(rest)) return full;
-    const isConst = /\bconst\b/.test(full.slice(prefix.length, full.length - rest.length));
-    // Skip function declarations already converted
-    if (rest.includes("{")) return full;
-    const fixed = rest.replace(/\b([A-Za-z_]\w*)\s*\[\s*\d*\s*\]/g, "$1");
-    return `${prefix}${ws}${isConst && !fixed.includes("++") ? "const" : "let"} ${fixed}`;
-  });
-  // Handle remaining `const int A = 1;` or `byte x = 0;` that had parens like `int raw = analogRead(POT);`
-  const varStmtRe = new RegExp(
-    `(^|[;{}\n])(\\s*)${ARDUINO_TYPES}\\s+([A-Za-z_]\\w*(?:\\s*\\[\\s*\\d*\\s*\\])?\\s*(?:=[^;]+)?;)`,
-    "gm",
-  );
-  code = code.replace(varStmtRe, (full, prefix, ws, rest) => {
-    if (/\b(?:function|return)\b/.test(rest)) return full;
-    const head = full.slice(prefix.length, full.length - rest.length);
-    const fixed = rest.replace(/\b([A-Za-z_]\w*)\s*\[\s*\d*\s*\]/g, "$1");
-    const kw = /\bconst\b/.test(head) && !splitTopLevelCommas(fixed).some((x) => !x.includes("="))
-      ? "const"
-      : "let";
-    return `${prefix}${ws}${kw} ${fixed}`;
-  });
-
-  // Insert cooperative yield after opening brace of while/for/do loops
-  code = code.replace(
-    /\b(for|while)\s*\(([^;]*;[^;]*;[^)]*|[^)]*)\)\s*\{/g,
-    (m) => `${m} await __rt.tick();`,
-  );
-  code = code.replace(/\bdo\s*\{/g, "do { await __rt.tick();");
-
-  // Await delay/delayMicroseconds and user-defined functions (except inside their declaration)
-  code = code.replace(
-    /(?<!\bfunction\s)(?<!\bawait\s)\b(delay|delayMicroseconds)\s*\(/g,
-    "await $1(",
-  );
-  for (const name of userFns) {
-    if (name === "setup" || name === "loop") continue;
-    const callRe = new RegExp(
-      `(?<!function\\s)(?<!await\\s)(?<!\\.)\\b${name}\\s*\\(`,
-      "g",
-    );
-    code = code.replace(callRe, `await ${name}(`);
-  }
-
-  // Convert C-style (int)x casts carefully only for known numeric types
-  code = code.replace(/\(\s*(?:int|float|double|long|byte)\s*\)(?=\s*[\w(])/g, "");
-
-  // Restore string/char literals safely
-  code = restoreLiterals(code, literals);
-
-  // Wrap in strict scoped runner with all Uno API bindings passed explicitly
-  const wrapper = `
-"use strict";
-const {
-  HIGH, LOW, INPUT, OUTPUT, INPUT_PULLUP, LED_BUILTIN,
-  A0, A1, A2, A3, A4, A5, DHT11, DHT22,
-  RISING, FALLING, CHANGE,
-  pinMode, digitalWrite, digitalRead, analogWrite, analogRead,
-  delay, delayMicroseconds, millis, micros,
-  tone, noTone, pulseIn, attachInterrupt, digitalPinToInterrupt,
-  map, constrain, min, max, abs, sq, sqrt, pow, random, randomSeed,
-  isnan, bitRead, bitSet, bitClear, bitWrite,
-  Serial, EEPROM,
-} = __rt;
-${code}
-if (typeof setup === "function") await setup();
-let __loops = 0;
-while (__rt.isRunning() && __loops < 100000) {
-  __loops++;
-  if (typeof loop === "function") await loop();
-  else break;
-  await __rt.tick();
+  return { globals, functions };
 }
-`;
-  return wrapper;
+
+// Exported for compatibility with tests and diagnostics.
+export function transpileArduino(source) {
+  return parseProgram(source);
 }
+
+const BREAK_SIG = { sig: "break" };
+const CONT_SIG = { sig: "continue" };
 
 const EEPROM_STORAGE_KEY = "codnivo_arduino_eeprom";
 function loadEEPROM() {
@@ -217,7 +533,13 @@ function saveEEPROM(mem) {
   } catch {}
 }
 
-export function createArduinoRuntime({ onState, onSerial, onTone, initialParts = [], speed = 1 }) {
+export function createArduinoRuntime({
+  onState,
+  onSerial,
+  onTone,
+  initialParts = [],
+  speed = 1,
+}) {
   const pins = {};
   for (let i = 0; i <= 13; i++) {
     pins[i] = { mode: "INPUT", digital: 0, pwm: 0, isPwm: false };
@@ -230,8 +552,9 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
   const serialRx = [];
   const eeprom = loadEEPROM();
   let running = false;
-  let startTime = Date.now();
-  let simOffset = 0;
+  let runId = 0;
+  let lastWallTime = Date.now();
+  let simTime = 0;
   let lastEmit = 0;
   let txPulse = 0;
   let rxPulse = 0;
@@ -245,11 +568,15 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
       sensors.temp = Number(p.temp ?? 26);
       sensors.humidity = Number(p.humidity ?? 55);
     }
-    if (p.type === "button" && p.pin in pins) {
-      pins[p.pin].digital = 1; // default pull-up idle HIGH
-    }
+    if (p.type === "button" && p.pin in pins) pins[p.pin].digital = 1;
   }
 
+  function advanceClock() {
+    const now = Date.now();
+    if (running) simTime += (now - lastWallTime) * Math.max(0.25, speed);
+    lastWallTime = now;
+    return simTime;
+  }
   function snapshot() {
     return {
       running,
@@ -302,13 +629,20 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     return n;
   };
   let serialLine = "";
-  function serialWrite(text, nl = false) {
+  function formatValue(text, fmt) {
+    if (typeof text === "number") {
+      if (fmt === "HEX") return Math.trunc(text).toString(16).toUpperCase();
+      if (fmt === "BIN") return (Math.trunc(text) >>> 0).toString(2);
+      if (fmt === "OCT") return Math.trunc(text).toString(8);
+      if (fmt === "DEC") return String(Math.trunc(text));
+      if (typeof fmt === "number" && fmt >= 0 && fmt <= 6) return text.toFixed(fmt);
+      if (!Number.isInteger(text)) return text.toFixed(2);
+    }
+    return String(text ?? "");
+  }
+  function serialWrite(text, nl = false, fmt) {
     txPulse = Date.now();
-    const formatted =
-      typeof text === "number" && !Number.isInteger(text)
-        ? text.toFixed(2)
-        : String(text ?? "");
-    serialLine += formatted;
+    serialLine += formatValue(text, fmt);
     if (nl) {
       onSerial?.(serialLine);
       serialLine = "";
@@ -316,7 +650,7 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     emit();
   }
 
-  const rt = {
+  const builtins = {
     HIGH: 1,
     LOW: 0,
     INPUT: "INPUT",
@@ -329,17 +663,15 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     A3: "A3",
     A4: "A4",
     A5: "A5",
+    DEC: "DEC",
+    HEX: "HEX",
+    OCT: "OCT",
+    BIN: "BIN",
     DHT11: 11,
     DHT22: 22,
     RISING: "RISING",
     FALLING: "FALLING",
     CHANGE: "CHANGE",
-    isRunning: () => running,
-    async tick() {
-      if (!running) throw new Error("__STOP__");
-      await new Promise((r) => setTimeout(r, 8));
-      if (!running) throw new Error("__STOP__");
-    },
     pinMode(p, mode) {
       const k = normPin(p);
       if (k in pins) {
@@ -362,8 +694,7 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     },
     digitalRead(p) {
       const k = normPin(p);
-      if (k in pins) return pins[k].digital ? 1 : 0;
-      return 0;
+      return k in pins ? (pins[k].digital ? 1 : 0) : 0;
     },
     analogWrite(p, v) {
       const k = normPin(p);
@@ -377,22 +708,24 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     },
     analogRead(p) {
       const k = normPin(p);
-      if (k in analog) return Math.max(0, Math.min(1023, Math.round(analog[k])));
-      return 0;
+      return k in analog ? Math.max(0, Math.min(1023, Math.round(analog[k]))) : 0;
     },
     async delay(ms) {
-      simOffset += Number(ms) || 0;
+      const target = Math.min(Math.max(0, Number(ms) || 0), 5000);
       emit(true);
-      await sleep(Math.min(Number(ms) || 0, 5000));
+      await sleep(target);
+      advanceClock();
       if (!running) throw new Error("__STOP__");
     },
     async delayMicroseconds(us) {
       if (!running) throw new Error("__STOP__");
       if (us > 1000) await sleep(us / 1000);
+      else simTime += Math.max(0, Number(us) || 0) / 1000;
     },
-    millis: () => Math.round(Date.now() - startTime + simOffset * 0),
-    micros: () => Math.round((Date.now() - startTime) * 1000),
+    millis: () => Math.round(advanceClock()),
+    micros: () => Math.round(advanceClock() * 1000),
     tone(p, freq, dur) {
+      const currentRun = runId;
       const f = Math.max(31, Math.min(8000, Number(freq) || 440));
       toneState = { pin: normPin(p), freq: f, active: true };
       onTone?.(f, true);
@@ -400,21 +733,15 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
       clearTimeout(toneTimer);
       if (dur) {
         toneTimer = setTimeout(() => {
-          stopTone();
+          if (runId === currentRun) stopTone();
         }, Math.max(40, Number(dur) / Math.max(0.25, speed)));
       }
     },
-    noTone() {
-      stopTone();
-    },
-    pulseIn() {
-      // HC-SR04 round trip: distance(cm) * 2 / 0.034 ≈ distance * 58.82 us
-      return Math.round(sensors.distance * 58.82);
-    },
+    noTone: () => stopTone(),
+    pulseIn: () => Math.round(sensors.distance * 58.82),
     digitalPinToInterrupt: (p) => normPin(p),
     attachInterrupt(pin, fn, mode) {
-      const k = normPin(pin);
-      interrupts[k] = { fn, mode };
+      interrupts[normPin(pin)] = { fn, mode };
     },
     map: (x, inMin, inMax, outMin, outMax) =>
       Math.trunc(((x - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin),
@@ -426,9 +753,7 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     sqrt: Math.sqrt,
     pow: Math.pow,
     random: (a, b) =>
-      b === undefined
-        ? Math.floor(Math.random() * a)
-        : Math.floor(a + Math.random() * (b - a)),
+      b === undefined ? Math.floor(Math.random() * a) : Math.floor(a + Math.random() * (b - a)),
     randomSeed() {},
     isnan: (x) => Number.isNaN(Number(x)),
     bitRead: (x, n) => (x >> n) & 1,
@@ -437,8 +762,8 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
     bitWrite: (x, n, b) => (b ? x | (1 << n) : x & ~(1 << n)),
     Serial: {
       begin() {},
-      print: (v) => serialWrite(v, false),
-      println: (v = "") => serialWrite(v, true),
+      print: (v, fmt) => serialWrite(v, false, fmt),
+      println: (v = "", fmt) => serialWrite(v, true, fmt),
       available: () => serialRx.length,
       read: () => {
         if (!serialRx.length) return -1;
@@ -462,7 +787,10 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
         }
       },
     },
-    createServo() {
+  };
+
+  function makeHW(type) {
+    if (type === "Servo") {
       let attachedPin = null;
       return {
         attach(p) {
@@ -475,81 +803,359 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
           servos[attachedPin] = Math.max(0, Math.min(180, Math.round(Number(angle) || 0)));
           emit();
         },
-        read() {
-          return attachedPin !== null ? servos[attachedPin] ?? 90 : 0;
-        },
+        read: () => (attachedPin !== null ? servos[attachedPin] ?? 90 : 0),
       };
-    },
-    createLCD(_addr = 0x27, cols = 16, numRows = 2) {
-      const lcd = {
-        cols,
-        rows: Array.from({ length: numRows }, () => Array(cols).fill(" ")),
-        cursor: { c: 0, r: 0 },
-        backlight: true,
+    }
+    if (type === "LiquidCrystal_I2C") {
+      return (_addr = 0x27, cols = 16, numRows = 2) => {
+        const lcd = {
+          cols,
+          rows: Array.from({ length: numRows }, () => Array(cols).fill(" ")),
+          cursor: { c: 0, r: 0 },
+          backlight: true,
+        };
+        lcds.push(lcd);
+        return {
+          init: () => emit(true),
+          begin: () => emit(true),
+          backlight: () => { lcd.backlight = true; emit(true); },
+          noBacklight: () => { lcd.backlight = false; emit(true); },
+          clear: () => {
+            lcd.rows = Array.from({ length: numRows }, () => Array(cols).fill(" "));
+            lcd.cursor = { c: 0, r: 0 };
+            emit(true);
+          },
+          setCursor: (c, r) => {
+            lcd.cursor = {
+              c: Math.max(0, Math.min(cols - 1, Math.round(c) || 0)),
+              r: Math.max(0, Math.min(numRows - 1, Math.round(r) || 0)),
+            };
+          },
+          print: (val) => {
+            const text = formatValue(val);
+            for (const ch of text) {
+              if (lcd.cursor.c >= cols) break;
+              lcd.rows[lcd.cursor.r][lcd.cursor.c++] = ch;
+            }
+            emit();
+          },
+        };
       };
-      lcds.push(lcd);
-      return {
-        init() {
-          emit(true);
-        },
-        begin() {
-          emit(true);
-        },
-        backlight() {
-          lcd.backlight = true;
-          emit(true);
-        },
-        noBacklight() {
-          lcd.backlight = false;
-          emit(true);
-        },
-        clear() {
-          lcd.rows = Array.from({ length: numRows }, () => Array(cols).fill(" "));
-          lcd.cursor = { c: 0, r: 0 };
-          emit(true);
-        },
-        setCursor(c, r) {
-          lcd.cursor = {
-            c: Math.max(0, Math.min(cols - 1, Math.round(c) || 0)),
-            r: Math.max(0, Math.min(numRows - 1, Math.round(r) || 0)),
-          };
-        },
-        print(val) {
-          const text =
-            typeof val === "number" && !Number.isInteger(val)
-              ? val.toFixed(2)
-              : String(val ?? "");
-          for (const ch of text) {
-            if (lcd.cursor.c >= cols) break;
-            lcd.rows[lcd.cursor.r][lcd.cursor.c++] = ch;
-          }
-          emit();
-        },
-      };
-    },
-    createDHT() {
-      return {
+    }
+    if (type === "DHT") {
+      return () => ({
         begin() {},
         readTemperature: () => sensors.temp,
         readHumidity: () => sensors.humidity,
-      };
-    },
-  };
+      });
+    }
+    return null;
+  }
 
-  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  class Scope {
+    constructor(parent = null) {
+      this.parent = parent;
+      this.vars = new Map();
+    }
+    define(name, value) {
+      this.vars.set(name, value);
+    }
+    resolve(name) {
+      if (this.vars.has(name)) return this.vars;
+      if (this.parent) return this.parent.resolve(name);
+      return null;
+    }
+    get(name) {
+      const m = this.resolve(name);
+      if (m) return m.get(name);
+      throw new Error(`Undefined identifier '${name}'.`);
+    }
+    set(name, value) {
+      const m = this.resolve(name);
+      if (m) m.set(name, value);
+      else throw new Error(`Undefined variable '${name}'.`);
+    }
+  }
+
+  function applyAssignOp(op, cur, val) {
+    if (op === "=") return val;
+    if (op === "+=") return cur + val;
+    if (op === "-=") return cur - val;
+    if (op === "*=") return cur * val;
+    if (op === "/=") return cur / val;
+    if (op === "%=") return cur % val;
+    return val;
+  }
+
+  async function tick() {
+    if (!running) throw new Error("__STOP__");
+    await new Promise((r) => setTimeout(r, 8));
+    if (!running) throw new Error("__STOP__");
+  }
+
+  async function evalProgram(ast) {
+    const global = new Scope();
+    for (const [k, v] of Object.entries(builtins)) global.define(k, v);
+    for (const [name, fnDef] of Object.entries(ast.functions)) {
+      global.define(name, { __userFn: fnDef });
+    }
+
+    async function callFn(fn, args) {
+      if (fn && fn.__userFn) {
+        const def = fn.__userFn;
+        const fnScope = new Scope(global);
+        def.params.forEach((p, idx) => fnScope.define(p, args[idx]));
+        const res = await execBlock(def.body, fnScope);
+        return res && res.sig === "return" ? res.value : undefined;
+      }
+      if (typeof fn === "function") return await fn(...args);
+      throw new Error("Attempted to call a non-function value.");
+    }
+
+    async function writeTarget(target, op, val, scope) {
+      if (target.kind === "id") {
+        const next = op === "=" ? val : applyAssignOp(op, scope.get(target.name), val);
+        scope.set(target.name, next);
+        return next;
+      }
+      if (target.kind === "index") {
+        const arr = await evalExpr(target.object, scope);
+        const idx = await evalExpr(target.index, scope);
+        const next = op === "=" ? val : applyAssignOp(op, arr[idx], val);
+        arr[idx] = next;
+        return next;
+      }
+      if (target.kind === "member") {
+        const obj = await evalExpr(target.object, scope);
+        const next = op === "=" ? val : applyAssignOp(op, obj[target.prop], val);
+        obj[target.prop] = next;
+        return next;
+      }
+      throw new Error("Invalid assignment target.");
+    }
+
+    async function evalExpr(node, scope) {
+      switch (node.kind) {
+        case "lit": return node.value;
+        case "id": return scope.get(node.name);
+        case "array": {
+          const out = [];
+          for (const item of node.items) out.push(await evalExpr(item, scope));
+          return out;
+        }
+        case "cast": return await evalExpr(node.expr, scope);
+        case "unary": {
+          const v = await evalExpr(node.expr, scope);
+          if (node.op === "!") return !v;
+          if (node.op === "-") return -v;
+          if (node.op === "+") return +v;
+          if (node.op === "~") return ~v;
+          return v;
+        }
+        case "update": {
+          const cur = Number(await evalExpr(node.target, scope)) || 0;
+          const next = node.op === "++" ? cur + 1 : cur - 1;
+          await writeTarget(node.target, "=", next, scope);
+          return node.prefix ? next : cur;
+        }
+        case "assign": {
+          const val = await evalExpr(node.value, scope);
+          return await writeTarget(node.target, node.op, val, scope);
+        }
+        case "ternary": {
+          const c = await evalExpr(node.cond, scope);
+          return await evalExpr(c ? node.thenExpr : node.elseExpr, scope);
+        }
+        case "binary": {
+          if (node.op === "&&") return (await evalExpr(node.left, scope)) ? Boolean(await evalExpr(node.right, scope)) : false;
+          if (node.op === "||") return (await evalExpr(node.left, scope)) ? true : Boolean(await evalExpr(node.right, scope));
+          const l = await evalExpr(node.left, scope);
+          const r = await evalExpr(node.right, scope);
+          switch (node.op) {
+            case "+": return l + r;
+            case "-": return l - r;
+            case "*": return l * r;
+            case "/": return l / r;
+            case "%": return l % r;
+            case "==": return l == r;
+            case "!=": return l != r;
+            case "<": return l < r;
+            case "<=": return l <= r;
+            case ">": return l > r;
+            case ">=": return l >= r;
+            case "&": return l & r;
+            case "|": return l | r;
+            case "^": return l ^ r;
+            case "<<": return l << r;
+            case ">>": return l >> r;
+          }
+          break;
+        }
+        case "index": {
+          const obj = await evalExpr(node.object, scope);
+          const idx = await evalExpr(node.index, scope);
+          return obj?.[idx];
+        }
+        case "member": {
+          const obj = await evalExpr(node.object, scope);
+          return obj?.[node.prop];
+        }
+        case "call": {
+          const args = [];
+          for (const a of node.args) args.push(await evalExpr(a, scope));
+          if (node.callee.kind === "member") {
+            const obj = await evalExpr(node.callee.object, scope);
+            const method = obj?.[node.callee.prop];
+            if (typeof method !== "function") {
+              throw new Error(`Unknown method '${node.callee.prop}'.`);
+            }
+            return await method.apply(obj, args);
+          }
+          const fn = await evalExpr(node.callee, scope);
+          return await callFn(fn, args);
+        }
+      }
+      return undefined;
+    }
+
+    async function execVar(stmt, scope) {
+      for (const d of stmt.decls) {
+        if (d.hwType) {
+          const args = [];
+          for (const a of d.ctorArgs || []) args.push(await evalExpr(a, scope));
+          if (d.hwType === "Servo") scope.define(d.name, makeHW("Servo"));
+          else scope.define(d.name, makeHW(d.hwType)(...args));
+        } else {
+          const val = d.init ? await evalExpr(d.init, scope) : 0;
+          scope.define(d.name, val);
+        }
+      }
+    }
+
+    async function execBlock(block, scope) {
+      for (const st of block.body) {
+        const res = await execStmt(st, scope);
+        if (res) return res;
+      }
+      return null;
+    }
+
+    async function execStmt(stmt, scope) {
+      if (!running) throw new Error("__STOP__");
+      switch (stmt.kind) {
+        case "empty": return null;
+        case "var": await execVar(stmt, scope); return null;
+        case "expr": await evalExpr(stmt.expr, scope); return null;
+        case "block": return await execBlock(stmt, new Scope(scope));
+        case "return": {
+          const value = stmt.value ? await evalExpr(stmt.value, scope) : undefined;
+          return { sig: "return", value };
+        }
+        case "break": return BREAK_SIG;
+        case "continue": return CONT_SIG;
+        case "if": {
+          if (await evalExpr(stmt.cond, scope)) return await execStmt(stmt.thenBranch, scope);
+          if (stmt.elseBranch) return await execStmt(stmt.elseBranch, scope);
+          return null;
+        }
+        case "while": {
+          while (await evalExpr(stmt.cond, scope)) {
+            await tick();
+            const res = await execStmt(stmt.body, scope);
+            if (res === BREAK_SIG) break;
+            if (res?.sig === "return") return res;
+          }
+          return null;
+        }
+        case "doWhile": {
+          do {
+            await tick();
+            const res = await execStmt(stmt.body, scope);
+            if (res === BREAK_SIG) break;
+            if (res?.sig === "return") return res;
+          } while (await evalExpr(stmt.cond, scope));
+          return null;
+        }
+        case "for": {
+          const loopScope = new Scope(scope);
+          if (stmt.init) await execStmt(stmt.init, loopScope);
+          while (!stmt.cond || (await evalExpr(stmt.cond, loopScope))) {
+            await tick();
+            const res = await execStmt(stmt.body, loopScope);
+            if (res === BREAK_SIG) break;
+            if (res?.sig === "return") return res;
+            if (stmt.update) await evalExpr(stmt.update, loopScope);
+          }
+          return null;
+        }
+        case "switch": {
+          const val = await evalExpr(stmt.disc, scope);
+          let matched = false;
+          let defaultCase = null;
+          for (const c of stmt.cases) {
+            if (c.test === null) {
+              defaultCase = c;
+              continue;
+            }
+            if (!matched && (await evalExpr(c.test, scope)) == val) matched = true;
+            if (matched) {
+              for (const st of c.stmts) {
+                const res = await execStmt(st, scope);
+                if (res === BREAK_SIG) return null;
+                if (res?.sig === "return") return res;
+              }
+            }
+          }
+          if (!matched && defaultCase) {
+            for (const st of defaultCase.stmts) {
+              const res = await execStmt(st, scope);
+              if (res === BREAK_SIG) return null;
+              if (res?.sig === "return") return res;
+            }
+          }
+          return null;
+        }
+      }
+      return null;
+    }
+
+    // Wrap user ISR handlers so hardware button clicks serialize like a single-core AVR
+    let isrQueue = Promise.resolve();
+    const origAttach = builtins.attachInterrupt;
+    builtins.attachInterrupt = (pin, fn, mode) => {
+      origAttach(pin, () => {
+        isrQueue = isrQueue
+          .then(() => callFn(fn, []))
+          .catch(() => {});
+        return isrQueue;
+      }, mode);
+    };
+    global.define("attachInterrupt", builtins.attachInterrupt);
+
+    for (const g of ast.globals) await execVar(g, global);
+    if (ast.functions.setup) await callFn(global.get("setup"), []);
+    let loops = 0;
+    while (running && loops < 100000) {
+      loops++;
+      if (ast.functions.loop) await callFn(global.get("loop"), []);
+      else break;
+      await tick();
+    }
+  }
 
   return {
     snapshot,
     async start(code) {
       if (running) return;
-      const compiled = transpileArduino(code);
-      const runner = new AsyncFunction("__rt", compiled);
+      const ast = parseProgram(code);
+      runId++;
       running = true;
-      startTime = Date.now();
+      lastWallTime = Date.now();
+      simTime = 0;
       serialLine = "";
       emit(true);
       try {
-        await runner(rt);
+        await evalProgram(ast);
       } catch (e) {
         if (e?.message !== "__STOP__") {
           running = false;
@@ -568,11 +1174,13 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
       }
     },
     stop() {
+      runId++;
       running = false;
       stopTone();
       emit(true);
     },
     setSpeed(s) {
+      advanceClock();
       speed = Math.max(0.25, Math.min(4, Number(s) || 1));
     },
     setButton(pin, pressed) {
@@ -580,7 +1188,6 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
       if (!(k in pins)) return;
       const prev = pins[k].digital;
       pins[k].pressed = pressed;
-      // INPUT_PULLUP buttons are active-low (pressed -> 0, released -> 1)
       const next = pins[k].mode === "INPUT_PULLUP" ? (pressed ? 0 : 1) : pressed ? 1 : 0;
       pins[k].digital = next;
       emit(true);
@@ -592,7 +1199,7 @@ export function createArduinoRuntime({ onState, onSerial, onTone, initialParts =
           (isr.mode === "RISING" && prev === 0 && next === 1);
         if (match) {
           try {
-            isr.fn();
+            Promise.resolve(isr.fn()).catch(() => {});
           } catch {}
         }
       }

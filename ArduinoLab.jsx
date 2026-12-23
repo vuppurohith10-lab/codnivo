@@ -50,7 +50,7 @@ const ledColors = {
   blue: ["#3b82f6", "#93c5fd"],
 };
 
-function UnoBoard({ snap }) {
+function UnoBoard({ snap, onReset }) {
   const lLed = snap.pins[13]?.pwm ?? 0;
   const topPins = [
     ["13", true], ["12", false], ["11", true, true], ["10", true, true],
@@ -86,9 +86,23 @@ function UnoBoard({ snap }) {
       <rect x="4" y="50" width="38" height="32" rx="2" fill="#e5ecf2" opacity="0.55" />
       {/* DC Barrel Jack */}
       <rect x="-2" y="182" width="60" height="42" rx="4" fill="#20252d" stroke="#111419" strokeWidth="2" />
-      {/* Reset button */}
-      <rect x="46" y="18" width="22" height="22" rx="4" fill="#cbd5e1" />
-      <circle cx="57" cy="29" r="6" fill="#e03131" />
+      {/* Reset button (clickable to restart sketch) */}
+      <g
+        role="button"
+        tabIndex={0}
+        aria-label="Reset Arduino board"
+        style={{ cursor: "pointer" }}
+        onClick={() => onReset?.()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onReset?.();
+          }
+        }}
+      >
+        <rect x="46" y="18" width="22" height="22" rx="4" fill="#cbd5e1" />
+        <circle cx="57" cy="29" r="6" fill="#e03131" />
+      </g>
       {/* Top Digital Header */}
       <rect x="92" y="20" width="248" height="20" rx="3" fill="#171b22" />
       {topPins.map(([num, , isPwm], idx) => {
@@ -440,8 +454,66 @@ function PartCard({ part, snap, runtime }) {
   return null;
 }
 
-export default function ArduinoLab({ lesson }) {
-  const storageKey = "ard_code_" + lesson.id;
+export const playgroundLesson = {
+  id: "playground",
+  title: "Arduino Uno R3 Playground",
+  parts: [
+    { type: "led", id: "led_r", pin: 10, color: "red", label: "Red LED (~D10)" },
+    { type: "led", id: "led_g", pin: 8, color: "green", label: "Green LED (D8)" },
+    { type: "button", id: "btn1", pin: 2, color: "blue", label: "Button (D2)" },
+    { type: "pot", id: "pot1", pin: "A0", label: "Potentiometer (A0)", value: 512 },
+    { type: "servo", id: "sv1", pin: 9, label: "Servo (D9)" },
+    { type: "buzzer", id: "bz1", pin: 7, label: "Buzzer (D7)" },
+    { type: "lcd", id: "lcd1", label: "LCD1602 I2C (A4/A5)" },
+  ],
+  code: `#include <Servo.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+Servo arm;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int BTN = 2, POT = A0;
+const int LED_G = 8, LED_R = 10, BUZZER = 7;
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(LED_G, OUTPUT);
+  pinMode(LED_R, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  arm.attach(9);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  Serial.println("Arduino Uno R3 Playground Ready!");
+}
+
+void loop() {
+  int raw = analogRead(POT);
+  int angle = map(raw, 0, 1023, 0, 180);
+  int pressed = (digitalRead(BTN) == LOW);
+  arm.write(angle);
+  digitalWrite(LED_G, pressed ? LOW : HIGH);
+  digitalWrite(LED_R, pressed ? HIGH : LOW);
+  if (pressed) tone(BUZZER, 660, 80);
+
+  lcd.setCursor(0, 0);
+  lcd.print("Angle: ");
+  lcd.print(angle);
+  lcd.print(" deg    ");
+  lcd.setCursor(0, 1);
+  lcd.print(pressed ? "BTN: PRESSED    " : "Pot: ");
+  if (!pressed) {
+    lcd.print(raw);
+    lcd.print("        ");
+  }
+  delay(120);
+}`,
+};
+
+export default function ArduinoLab({ lesson = playgroundLesson }) {
+  const storageKey =
+    lesson.id === "playground" ? "ard_playground" : "ard_code_" + lesson.id;
   const [code, setCode] = useState(() => {
     try {
       return localStorage.getItem(storageKey) ?? lesson.code;
@@ -555,6 +627,15 @@ export default function ArduinoLab({ lesson }) {
     setTxText("");
   }
 
+  function restartBoard() {
+    if (snap.running) {
+      stopSim();
+      setTimeout(startSim, 60);
+    } else {
+      startSim();
+    }
+  }
+
   const activePins = Object.entries(snap.pins).filter(
     ([k, p]) => p.mode !== "INPUT" || p.digital > 0 || p.pressed || Number(k) === 13,
   );
@@ -615,8 +696,8 @@ export default function ArduinoLab({ lesson }) {
         <button
           type="button"
           className="wokwiIcon"
-          title="Copy sketch"
-          aria-label="Copy sketch"
+          title={editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"}
+          aria-label={editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(editorTab === "sketch" ? code : diagramJson);
@@ -669,11 +750,11 @@ export default function ArduinoLab({ lesson }) {
                 }}
                 onKeyDown={(e) => {
                   if (snap.running) return;
+                  const el = e.currentTarget;
+                  const s = el.selectionStart,
+                    end = el.selectionEnd;
                   if (e.key === "Tab") {
                     e.preventDefault();
-                    const el = e.currentTarget;
-                    const s = el.selectionStart,
-                      end = el.selectionEnd;
                     const next = code.slice(0, s) + "  " + code.slice(end);
                     setCode(next);
                     try {
@@ -682,6 +763,23 @@ export default function ArduinoLab({ lesson }) {
                     requestAnimationFrame(() => {
                       el.selectionStart = el.selectionEnd = s + 2;
                     });
+                  } else if (e.key === "Enter" && !e.shiftKey) {
+                    const lineStart = code.lastIndexOf("\n", s - 1) + 1;
+                    const currentLine = code.slice(lineStart, s);
+                    const indent = currentLine.match(/^\s*/)?.[0] || "";
+                    const extra = /\{\s*$/.test(currentLine) ? "  " : "";
+                    if (indent || extra) {
+                      e.preventDefault();
+                      const insert = "\n" + indent + extra;
+                      const next = code.slice(0, s) + insert + code.slice(end);
+                      setCode(next);
+                      try {
+                        localStorage.setItem(storageKey, next);
+                      } catch {}
+                      requestAnimationFrame(() => {
+                        el.selectionStart = el.selectionEnd = s + insert.length;
+                      });
+                    }
                   }
                 }}
                 onChange={(e) => {
@@ -752,7 +850,7 @@ export default function ArduinoLab({ lesson }) {
             </a>
           </div>
           <div className="wokwiBoardWrap">
-            <UnoBoard snap={snap} />
+            <UnoBoard snap={snap} onReset={restartBoard} />
           </div>
           {(lesson.parts?.length ?? 0) > 0 && (
             <div className="ardParts">
@@ -763,7 +861,7 @@ export default function ArduinoLab({ lesson }) {
           )}
           <div className="wokwiPins">
             <Cpu aria-hidden="true" />
-            {activePins.slice(0, 7).map(([pin, state]) => (
+            {activePins.map(([pin, state]) => (
               <span key={pin} className={state.digital > 0 ? "hi" : ""}>
                 D{pin}: {state.isPwm ? `${state.pwm}` : state.digital ? "HIGH" : "LOW"}
               </span>

@@ -37,6 +37,30 @@ import Tutor from "./Tutor.jsx";
 import "./refresh.css";
 import "./arduino.css";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
+const ArduinoLab = lazy(() => import("./ArduinoLab.jsx"));
+const readArdSaved = () => {
+  try {
+    const raw = JSON.parse(storageGet("codnivo_arduino_progress") || "null");
+    return Array.isArray(raw?.saved)
+      ? [...new Set(raw.saved.filter((i) => Number.isInteger(i) && i >= 0))]
+      : [];
+  } catch {
+    return [];
+  }
+};
+function removeArdSaved(id) {
+  try {
+    const raw = JSON.parse(storageGet("codnivo_arduino_progress") || "{}");
+    const next = {
+      ...raw,
+      saved: (Array.isArray(raw?.saved) ? raw.saved : []).filter((x) => x !== id),
+    };
+    storageSet("codnivo_arduino_progress", JSON.stringify(next));
+    return next.saved;
+  } catch {
+    return [];
+  }
+}
 import {
   Eye,
   EyeOff,
@@ -112,7 +136,12 @@ function parseUrlRoute() {
     pageParam === "arduino" ||
     pageParam === "library";
   return {
-    lessonId: lessonId !== null && lessons[lessonId] ? lessonId : null,
+    lessonId:
+      page === "Arduino"
+        ? lessonId
+        : lessonId !== null && lessons[lessonId]
+          ? lessonId
+          : null,
     tab,
     page,
     hasDeepLink,
@@ -122,8 +151,11 @@ function buildUrl(page, lessonId, tab) {
   const q = new URLSearchParams();
   if (page === "Compiler") q.set("page", "compiler");
   else if (page === "Bookmarks") q.set("page", "bookmarks");
-  else if (page === "Arduino") q.set("page", "arduino");
-  else if (page === "Library") q.set("page", "library");
+  else if (page === "Arduino") {
+    q.set("page", "arduino");
+    if (Number.isInteger(lessonId) && lessonId >= 0)
+      q.set("lesson", String(lessonId));
+  } else if (page === "Library") q.set("page", "library");
   else if (Number.isInteger(lessonId) && lessons[lessonId]) {
     q.set("lesson", String(lessonId));
     if (tab && tab !== "lesson") q.set("tab", tab);
@@ -734,7 +766,35 @@ function App() {
     [drawer, S] = state(false),
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
+  const [activeTrack, setActiveTrack] = state(() =>
+    initialRoute.page === "Arduino"
+      ? "arduino"
+      : storageGet("activeTrack") === "arduino"
+        ? "arduino"
+        : "c",
+  );
+  const [ardLessonId, setArdLessonId] = state(() =>
+    initialRoute.page === "Arduino" && initialRoute.lessonId !== null
+      ? initialRoute.lessonId
+      : null,
+  );
+  const [ardSaved, setArdSaved] = state(readArdSaved);
+  const [ardMeta, setArdMeta] = state(null);
   const [preference, choose] = state(() => storageGet("platform", "Browser"));
+  effect(() => {
+    storageSet("activeTrack", activeTrack);
+  }, [activeTrack]);
+  effect(() => {
+    if (page === "Bookmarks") {
+      const list = readArdSaved();
+      setArdSaved(list);
+      if (list.length && !ardMeta) {
+        import("./arduino-course.js")
+          .then((mod) => setArdMeta(mod.arduinoLessons))
+          .catch(() => {});
+      }
+    }
+  }, [page, ardMeta]);
   const { current: id, saved, done } = p,
     l = lessons[id],
     m = l.module,
@@ -923,6 +983,7 @@ function App() {
   }
   function go(n, tab = "lesson") {
     navigated.current = true;
+    setActiveTrack("c");
     update({ current: n, tab });
     syncUrl("Course", n, tab);
     A([lessons[n].module]);
@@ -949,7 +1010,11 @@ function App() {
   const nav = [
     ["Course", BookOpen, "C Course"],
     ["Arduino", Cpu, "Arduino"],
-    ["Compiler", Terminal, "Compiler"],
+    [
+      "Compiler",
+      Terminal,
+      activeTrack === "arduino" ? "Simulator" : "Compiler",
+    ],
     ["Bookmarks", Bookmark, "Bookmarks"],
   ];
   return (
@@ -966,10 +1031,17 @@ function App() {
                 <button
                   key={name}
                   className={page === name ? "active" : ""}
+                  aria-current={page === name ? "page" : undefined}
                   onClick={() => {
                     setDemo(null);
+                    if (name === "Course") setActiveTrack("c");
+                    else if (name === "Arduino") setActiveTrack("arduino");
                     V(name);
-                    syncUrl(name, id, tab);
+                    syncUrl(
+                      name,
+                      name === "Arduino" ? (ardLessonId ?? 0) : id,
+                      tab,
+                    );
                     S(false);
                     scrollTo(0, 0);
                   }}
@@ -1010,7 +1082,9 @@ function App() {
             {(user.name || "Learner").split(" ")[0]}!
           </h1>
           <div className="courseGrid" role="group" aria-label="Choose a course">
-            <div className="courseCard active">
+            <div
+              className={"courseCard " + (activeTrack === "c" ? "active" : "")}
+            >
               <div className="courseCardIcon">
                 <CodeXml aria-hidden="true" />
               </div>
@@ -1022,11 +1096,21 @@ function App() {
                 Learn C17 from first printf to pointers, structs, sorting, Tic Tac
                 Toe and testing with our built-in Clang browser compiler.
               </p>
-              <button className="orange" onClick={() => showLibrary(true)}>
+              <button
+                className="orange"
+                onClick={() => {
+                  setActiveTrack("c");
+                  showLibrary(true);
+                }}
+              >
                 Start learning <ArrowRight aria-hidden="true" />
               </button>
             </div>
-            <div className="courseCard">
+            <div
+              className={
+                "courseCard " + (activeTrack === "arduino" ? "active" : "")
+              }
+            >
               <div className="courseCardIcon ard">
                 <Cpu aria-hidden="true" />
               </div>
@@ -1042,8 +1126,9 @@ function App() {
                 className="ardBtnPrimary"
                 onClick={() => {
                   setDemo(null);
+                  setActiveTrack("arduino");
                   V("Arduino");
-                  syncUrl("Arduino", 0, "lesson");
+                  syncUrl("Arduino", ardLessonId ?? 0, "lesson");
                   window.scrollTo(0, 0);
                 }}
               >
@@ -1138,7 +1223,15 @@ function App() {
             </main>
           }
         >
-          <ArduinoCourse />
+          <ArduinoCourse
+            initialLessonId={ardLessonId}
+            onLessonChange={(nextId) => {
+              setArdLessonId(nextId);
+              setActiveTrack("arduino");
+              syncUrl("Arduino", nextId, "lesson", true);
+            }}
+            onBookmarksChange={(list) => setArdSaved(list)}
+          />
         </Suspense>
       ) : page === "Course" ? (
         <main className="wrap">
@@ -1614,40 +1707,129 @@ function App() {
         </main>
       ) : (
         <article className="standalone" key={page}>
-          <h1>{page === "Compiler" ? "C Compiler" : "Bookmarks"}</h1>
+          <h1>
+            {page === "Compiler"
+              ? activeTrack === "arduino"
+                ? "Arduino Uno R3 Simulator"
+                : "C Compiler"
+              : "Bookmarks"}
+          </h1>
           {page === "Compiler" ? (
             <>
-              {demo && (
-                <button className="complete" onClick={() => go(demo.id)}>
-                  <ChevronLeft />
-                  Back to {demo.title}
-                </button>
-              )}
-              <Editor
-                key={demo?.id ?? "playground"}
-                full={!demo}
-                lesson={demo ?? lessons[0]}
-              />
-            </>
-          ) : saved.length ? (
-            saved.map((n) => (
-              <div className="saved" key={n}>
-                <button onClick={() => go(n)}>
-                  {label(n)} · {lessons[n].title}
+              <div
+                className="compilerSwitch"
+                role="group"
+                aria-label="Choose compiler or simulator"
+              >
+                <button
+                  type="button"
+                  aria-pressed={activeTrack === "c"}
+                  onClick={() => setActiveTrack("c")}
+                >
+                  <Terminal aria-hidden="true" />
+                  C Compiler (Clang)
                 </button>
                 <button
-                  aria-label="Remove bookmark"
-                  title="Remove bookmark"
-                  onClick={() => toggle("saved", n)}
+                  type="button"
+                  aria-pressed={activeTrack === "arduino"}
+                  onClick={() => {
+                    setDemo(null);
+                    setActiveTrack("arduino");
+                  }}
                 >
-                  <X />
+                  <Cpu aria-hidden="true" />
+                  Arduino Simulator (Uno R3)
                 </button>
               </div>
-            ))
+              {activeTrack === "arduino" ? (
+                <Suspense
+                  fallback={<p role="status">Loading Arduino Uno R3 simulator…</p>}
+                >
+                  <ArduinoLab />
+                </Suspense>
+              ) : (
+                <>
+                  {demo && (
+                    <button className="complete" onClick={() => go(demo.id)}>
+                      <ChevronLeft />
+                      Back to {demo.title}
+                    </button>
+                  )}
+                  <Editor
+                    key={demo?.id ?? "playground"}
+                    full={!demo}
+                    lesson={demo ?? lessons[0]}
+                  />
+                </>
+              )}
+            </>
+          ) : saved.length || ardSaved.length ? (
+            <>
+              {saved.length > 0 && (
+                <section aria-labelledby="bm-c">
+                  {ardSaved.length > 0 && <h2 id="bm-c">C Programming</h2>}
+                  {saved.map((n) => (
+                    <div className="saved" key={"c-" + n}>
+                      <button
+                        onClick={() => {
+                          setActiveTrack("c");
+                          go(n);
+                        }}
+                      >
+                        {label(n)} · {lessons[n].title}
+                      </button>
+                      <button
+                        aria-label="Remove bookmark"
+                        title="Remove bookmark"
+                        onClick={() => toggle("saved", n)}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {ardSaved.length > 0 && (
+                <section aria-labelledby="bm-ard">
+                  <h2 id="bm-ard">Arduino &amp; Embedded C</h2>
+                  {ardSaved.map((n) => (
+                    <div className="saved" key={"ard-" + n}>
+                      <button
+                        onClick={() => {
+                          setActiveTrack("arduino");
+                          setArdLessonId(n);
+                          V("Arduino");
+                          syncUrl("Arduino", n, "lesson");
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        Arduino {pad(n)} ·{" "}
+                        {ardMeta?.[n]?.title ?? "Lab " + (n + 1)}
+                      </button>
+                      <button
+                        aria-label="Remove Arduino bookmark"
+                        title="Remove bookmark"
+                        onClick={() => setArdSaved(removeArdSaved(n))}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              )}
+            </>
           ) : (
             <>
               <p>Bookmark a lesson to find it here.</p>
-              <button className="orange" onClick={() => go(id)}>
+              <button
+                className="orange"
+                onClick={() => {
+                  if (activeTrack === "arduino") {
+                    V("Arduino");
+                    syncUrl("Arduino", ardLessonId ?? 0, "lesson");
+                  } else go(id);
+                }}
+              >
                 Return to course
               </button>
             </>
