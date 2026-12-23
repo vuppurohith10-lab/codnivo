@@ -160,6 +160,14 @@ try {
   await fill("email", "test@example.com");
   await fill("password", "somethinglong");
   await page.locator("form .orange").click();
+  const start = page.getByRole("button", { name: "Start learning" });
+  await start.waitFor();
+  assert.equal(await page.locator(".hero").count(), 0);
+  await page.screenshot({
+    path: "/tmp/library-mobile.png",
+    animations: "disabled",
+  });
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await click("Test");
   await click("Sign out");
   await click("Forgot password?");
@@ -178,6 +186,13 @@ try {
   await page.locator("form .orange").click();
   await click("Test");
   await page.getByTitle("Close", { exact: true }).click();
+  await page.reload();
+  await start.waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: "/tmp/library.png", animations: "disabled" });
+  await start.click();
+  await page.locator(".hero").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.getByText("Test", { exact: true }).first().waitFor();
   assert.equal(

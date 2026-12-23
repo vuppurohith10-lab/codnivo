@@ -626,11 +626,16 @@ function App() {
   }
   const dialog = useRef(),
     queue = useRef(Promise.resolve());
-  function login(u) {
-    enter(false);
-    V("Course");
-    S(false);
+  function showLibrary(openCourse = false) {
+    history.replaceState({ ...history.state, openCourse }, "");
     setDemo(null);
+    S(false);
+    V(openCourse ? "Course" : "Library");
+    window.scrollTo(0, 0);
+  }
+  function login(u, restoring = false) {
+    enter(false);
+    showLibrary(!u || (restoring && history.state?.openCourse === true));
     T("");
     F((old) => ({ ...old, user: u }));
     const data = normalize(u?.progress || read());
@@ -645,7 +650,7 @@ function App() {
     api("me")
       .then((c) => {
         F({ ...c, ready: true });
-        if (c.user) login(c.user);
+        if (c.user) login(c.user, true);
       })
       .catch(() => F({ ready: true, offline: true }));
   }, []);
@@ -700,27 +705,29 @@ function App() {
     <>
       <header>
         <div className="wrap">
-          <button className="brand" onClick={() => V("Course")}>
+          <button className="brand" onClick={() => showLibrary(!user)}>
             <img src="/mark.svg" />
             Codnivo
           </button>
-          <nav>
-            {nav.map(([name, Icon]) => (
-              <button
-                key={name}
-                className={page === name ? "active" : ""}
-                onClick={() => {
-                  setDemo(null);
-                  V(name);
-                  S(false);
-                  scrollTo(0, 0);
-                }}
-              >
-                <Icon />
-                {name}
-              </button>
-            ))}
-          </nav>
+          {page !== "Library" && (
+            <nav>
+              {nav.map(([name, Icon]) => (
+                <button
+                  key={name}
+                  className={page === name ? "active" : ""}
+                  onClick={() => {
+                    setDemo(null);
+                    V(name);
+                    S(false);
+                    scrollTo(0, 0);
+                  }}
+                >
+                  <Icon />
+                  {name}
+                </button>
+              ))}
+            </nav>
+          )}
           <div className="account">
             <button title="Toggle theme" onClick={() => D(!dark)}>
               {dark ? <Sun /> : <Moon />}
@@ -740,7 +747,52 @@ function App() {
           {msg} <X />
         </button>
       )}
-      {page === "Course" ? (
+      {page === "Library" ? (
+        <main className="library">
+          <h1>
+            Welcome{user.progress ? " back" : ""}, {user.name.split(" ")[0]}!
+          </h1>
+          <section className="courseBanner" aria-labelledby="course-title">
+            <Sunset />
+            <div className="bannerCopy">
+              <div className="courseFacts">
+                <Layers /> {modules.length} modules <span>·</span> <BookOpen />{" "}
+                {core.length} lessons
+              </div>
+              <h2 id="course-title">C Programming</h2>
+              <p>
+                Write your first C program, build small projects and test your
+                code right in the browser.
+              </p>
+              <button className="orange" onClick={() => showLibrary(true)}>
+                Start learning <ArrowRight />
+              </button>
+            </div>
+          </section>
+          <div className="courseResume">
+            <div>
+              <strong>
+                {count || id || reviewing
+                  ? "Pick up where you left off"
+                  : "Your first lesson"}
+              </strong>
+              <p>
+                {reviewing
+                  ? module.name + " · " + (tab === "quiz" ? "Quiz" : "Coding")
+                  : l.title}
+              </p>
+            </div>
+            <div>
+              <strong>{percent}% complete</strong>
+              <progress
+                aria-label="Course progress"
+                value={percent}
+                max="100"
+              />
+            </div>
+          </div>
+        </main>
+      ) : page === "Course" ? (
         <main className="wrap">
           {drawer && <div className="shade" onClick={() => S(false)} />}
           <aside className={drawer ? "visible" : ""}>

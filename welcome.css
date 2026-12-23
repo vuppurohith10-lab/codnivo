@@ -423,3 +423,127 @@
     background: linear-gradient(125deg, #17152d, #593347);
   }
 }
+
+.library {
+  width: min(1080px, 92%);
+  margin: clamp(34px, 7vh, 86px) auto;
+  animation: rise 0.42s ease-out;
+}
+.library h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  margin: 0 0 26px;
+  letter-spacing: -0.05em;
+}
+.courseBanner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(125deg, #19162e, #352345);
+  border-radius: 26px;
+  color: white;
+}
+.courseBanner .sunset {
+  inset: auto 0 0 auto;
+  width: 59%;
+  height: 100%;
+  translate: none;
+  mask-image: linear-gradient(90deg, transparent, #000 42%);
+}
+.bannerCopy {
+  padding: clamp(48px, 5vw, 80px) 0 clamp(48px, 5vw, 80px) 6%;
+  width: 55%;
+}
+.courseFacts {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffd3b2;
+  font-weight: 550;
+  font-size: 14px;
+}
+.courseFacts span {
+  margin: 0 3px;
+}
+.courseBanner h2 {
+  font-size: clamp(38px, 5.1vw, 68px);
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+  margin: 22px 0 16px;
+  color: white;
+}
+.courseBanner p {
+  color: #ece4f3;
+  max-width: 390px;
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 0;
+}
+.courseBanner button {
+  margin-top: 32px;
+  font-size: 16px;
+  gap: 14px;
+  border-radius: 12px;
+  padding: 16px 24px;
+}
+.courseBanner button svg {
+  width: 19px;
+  height: 19px;
+}
+.courseResume {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 4px;
+  align-items: center;
+}
+.courseResume p {
+  margin: 5px 0 0;
+  font-size: 15px;
+}
+.courseResume progress {
+  display: block;
+  margin-top: 10px;
+  width: min(26vw, 270px);
+  height: 9px;
+  accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .library {
+    max-width: 520px;
+  }
+  .courseBanner {
+    border-radius: 19px;
+  }
+  .bannerCopy {
+    width: 100%;
+    padding: 30px 7% calc(57% + 22px);
+  }
+  .courseBanner .sunset {
+    width: 100%;
+    height: 65%;
+    mask-image: linear-gradient(transparent, #000 49%);
+  }
+  .courseBanner p {
+    font-size: 15px;
+  }
+  .courseFacts {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .courseBanner h2 {
+    font-size: clamp(29px, 9vw, 46px);
+    margin: 17px 0 10px;
+  }
+  .courseBanner button {
+    margin-top: 20px;
+    padding: 13px 20px;
+    font-size: 15px;
+  }
+  .courseResume {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .courseResume progress {
+    width: 100%;
+  }
+}
