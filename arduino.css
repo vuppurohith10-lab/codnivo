@@ -465,6 +465,12 @@
 }
 
 @media (max-width: 980px) {
+  .ardModulesBtn {
+    padding: 7px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    gap: 6px;
+  }
   .wokwiGrid {
     grid-template-columns: 1fr;
   }

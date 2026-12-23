@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Check,
   Circle,
@@ -117,22 +117,28 @@ export default function ArduinoCourse({ initialLessonId = null }) {
     const m = arduinoModules.find((mod) => mod.ids.includes(prog.current));
     return m ? m.index : 0;
   });
-  const [stageChoice, setStageChoice] = useState(null);
   const [drawer, setDrawer] = useState(false);
+  const outline = useRef(null);
 
   const l = arduinoLessons[prog.current];
   const mod = arduinoModules.find((m) => m.ids.includes(l.id)) || arduinoModules[0];
-  const stage = stageChoice ?? mod.stage;
   const percent = Math.round((prog.done.length / arduinoLessons.length) * 1000) / 10;
 
   useEffect(() => {
     saveProgress(prog);
   }, [prog]);
 
+  function jumpToModule(idx) {
+    setOpenMod(idx);
+    requestAnimationFrame(() => {
+      const target = outline.current?.querySelector(`[data-ard-mod="${idx}"]`);
+      target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+
   function go(id) {
     if (!arduinoLessons[id]) return;
     const targetMod = arduinoModules.find((m) => m.ids.includes(id));
-    setStageChoice(null);
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
     setDrawer(false);
@@ -150,14 +156,18 @@ export default function ArduinoCourse({ initialLessonId = null }) {
   return (
     <main className="wrap">
       {drawer && <div className="shade" onClick={() => setDrawer(false)} />}
-      <aside className={drawer ? "visible" : ""}>
+      <aside
+        ref={outline}
+        aria-label="Arduino course modules"
+        className={drawer ? "visible" : ""}
+      >
         <div className="progress">
           <h2>
             Arduino Uno R3
             <button
               className="mobile"
               title="Close menu"
-              aria-label="Close menu"
+              aria-label="Close course content"
               onClick={() => setDrawer(false)}
             >
               <X aria-hidden="true" />
@@ -179,88 +189,77 @@ export default function ArduinoCourse({ initialLessonId = null }) {
             <div style={{ width: percent + "%", background: "#0ea5e9" }} />
           </div>
           <small>
-            Beginner to advanced · Simulated Uno R3 workbench + Wokwi diagrams
+            Beginner to advanced · {arduinoModules.length} modules · {arduinoLessons.length} labs
           </small>
         </div>
 
-        <div className="stagePicker">
-          <label htmlFor="ard-level">Learning path</label>
+        <div className="modulePicker">
+          <label htmlFor="ardModuleJump">All {arduinoModules.length} modules</label>
           <select
-            id="ard-level"
-            value={stage}
-            onChange={(e) => {
-              const s = Number(e.target.value);
-              setStageChoice(s);
-              const first = arduinoModules.find((m) => m.stage === s);
-              if (first) setOpenMod(first.index);
-            }}
+            id="ardModuleJump"
+            aria-label="Jump to Arduino module"
+            value=""
+            onChange={(e) => jumpToModule(Number(e.target.value))}
           >
-            {arduinoStages.map(([name], n) => (
-              <option key={name} value={n}>
-                {n + 1} · {name}
+            <option value="" disabled>
+              Jump to module
+            </option>
+            {arduinoModules.map((m) => (
+              <option key={m.index} value={m.index}>
+                {pad(m.index)} · {m.name}
               </option>
             ))}
           </select>
-          <div className="steps">
-            {arduinoStages.map(([name], n) => (
-              <button
-                key={name}
-                title={name}
-                aria-label={name}
-                aria-pressed={n === stage}
-                onClick={() => {
-                  setStageChoice(n);
-                  const first = arduinoModules.find((m) => m.stage === n);
-                  if (first) setOpenMod(first.index);
-                }}
-              >
-                {n + 1}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {arduinoModules.map((m) => (
-          <div className="module" key={m.index} hidden={m.stage !== stage}>
-            <button
-              aria-expanded={openMod === m.index}
-              onClick={() => setOpenMod(openMod === m.index ? -1 : m.index)}
-            >
-              <span className={mod.index === m.index ? "current" : ""}>
-                {pad(m.index)}
-              </span>{" "}
-              {m.name}
-              <ChevronDown aria-hidden="true" />
-            </button>
-            {openMod === m.index && (
-              <div className="items">
-                <p className="moduleGoal">{m.goal}</p>
-                {m.items.map((item) => (
-                  <button
-                    key={item.id}
-                    className={item.id === l.id ? "selected" : ""}
-                    aria-current={item.id === l.id ? "step" : undefined}
-                    onClick={() => go(item.id)}
-                  >
-                    {prog.done.includes(item.id) ? (
-                      <Check aria-hidden="true" />
-                    ) : item.id === l.id ? (
-                      <span className="playing">
-                        <Play aria-hidden="true" fill="currentColor" />
-                      </span>
-                    ) : (
-                      <Circle aria-hidden="true" />
-                    )}
-                    {item.title}
-                  </button>
-                ))}
-              </div>
+        {arduinoModules.map((m, i) => (
+          <React.Fragment key={m.index}>
+            {arduinoModules[i - 1]?.stage !== m.stage && (
+              <h3 className="stageHeading">
+                Stage {m.stage + 1} · {arduinoStages[m.stage][0]}
+              </h3>
             )}
-          </div>
+            <div className="module" data-ard-mod={m.index}>
+              <button
+                aria-expanded={openMod === m.index}
+                onClick={() => setOpenMod(openMod === m.index ? -1 : m.index)}
+              >
+                <span className={mod.index === m.index ? "current" : ""}>
+                  {pad(m.index)}
+                </span>{" "}
+                {m.name}
+                <ChevronDown aria-hidden="true" />
+              </button>
+              {openMod === m.index && (
+                <div className="items">
+                  <p className="moduleGoal">{m.goal}</p>
+                  {m.items.map((item) => (
+                    <button
+                      key={item.id}
+                      className={item.id === l.id ? "selected" : ""}
+                      aria-current={item.id === l.id ? "step" : undefined}
+                      onClick={() => go(item.id)}
+                    >
+                      {prog.done.includes(item.id) ? (
+                        <Check aria-hidden="true" />
+                      ) : item.id === l.id ? (
+                        <span className="playing">
+                          <Play aria-hidden="true" fill="currentColor" />
+                        </span>
+                      ) : (
+                        <Circle aria-hidden="true" />
+                      )}
+                      {item.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </React.Fragment>
         ))}
 
         <div className="stageGoal">
-          {arduinoStages[stage][1]}
+          {arduinoStages[mod.stage][1]}
           <a
             href="https://docs.arduino.cc/programming/language-reference/"
             target="_blank"
@@ -285,12 +284,13 @@ export default function ArduinoCourse({ initialLessonId = null }) {
       <article key={"ard-article-" + l.id}>
         <div className="crumb">
           <button
-            className="mobile"
+            className="mobile ardModulesBtn"
             title="Course content"
             aria-label="Course content"
             onClick={() => setDrawer(true)}
           >
             <PanelLeft aria-hidden="true" />
+            <span>Modules</span>
           </button>
           <b>
             Module {pad(mod.index)} · {mod.name}
