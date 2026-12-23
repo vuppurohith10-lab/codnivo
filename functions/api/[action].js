@@ -23,6 +23,23 @@ export async function onRequest(context) {
   ) {
     return new Response(null, { status: 404 });
   }
+  if (request.method === "POST") {
+    const origin = request.headers.get("origin");
+    if (origin) {
+      try {
+        if (new URL(origin).origin !== new URL(request.url).origin)
+          return Response.json(
+            { error: "Cross-origin requests are blocked." },
+            { status: 403, headers: { "Cache-Control": "no-store" } },
+          );
+      } catch {
+        return Response.json(
+          { error: "Invalid request origin." },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
+  }
   if (!env.ACCOUNT_ORIGIN) {
     if (!env.CODNIVO_DB) return unavailable();
     try {

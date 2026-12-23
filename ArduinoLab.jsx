@@ -511,7 +511,7 @@ void loop() {
 }`,
 };
 
-export default function ArduinoLab({ lesson = playgroundLesson }) {
+export default function ArduinoLab({ lesson = playgroundLesson, onCodeChange }) {
   const storageKey =
     lesson.id === "playground" ? "ard_playground" : "ard_code_" + lesson.id;
   const [code, setCode] = useState(() => {
@@ -611,6 +611,7 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
   function resetSketch() {
     stopSim();
     setCode(lesson.code);
+    onCodeChange?.(lesson.code);
     setSerial([]);
     setError("");
     try {
@@ -736,6 +737,8 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
                 {highlightArduino(code + "\n")}
               </pre>
               <textarea
+                id="arduino-sketch-code"
+                name="sketch"
                 spellCheck={false}
                 aria-label="Arduino sketch code"
                 wrap="off"
@@ -757,6 +760,7 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
                     e.preventDefault();
                     const next = code.slice(0, s) + "  " + code.slice(end);
                     setCode(next);
+                    onCodeChange?.(next);
                     try {
                       localStorage.setItem(storageKey, next);
                     } catch {}
@@ -773,6 +777,7 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
                       const insert = "\n" + indent + extra;
                       const next = code.slice(0, s) + insert + code.slice(end);
                       setCode(next);
+                      onCodeChange?.(next);
                       try {
                         localStorage.setItem(storageKey, next);
                       } catch {}
@@ -784,6 +789,7 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
                 }}
                 onChange={(e) => {
                   setCode(e.target.value);
+                  onCodeChange?.(e.target.value);
                   setError("");
                   try {
                     localStorage.setItem(storageKey, e.target.value);
@@ -820,6 +826,8 @@ export default function ArduinoLab({ lesson = playgroundLesson }) {
             </pre>
             <form onSubmit={sendSerial}>
               <input
+                id="arduino-serial-input"
+                name="serialInput"
                 type="text"
                 aria-label="Serial input"
                 placeholder="Send to Serial (e.g. 1, 0, ?)"

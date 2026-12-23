@@ -28,14 +28,19 @@ import {
   Layers,
   GraduationCap,
   Cpu,
+  FileText,
+  ShieldCheck,
 } from "lucide-react";
 import "./fonts.css";
 import "./style.css";
 import "./welcome.css";
 import Studio from "./Studio.jsx";
 import Tutor from "./Tutor.jsx";
+import StudyNotes from "./StudyNotes.jsx";
+import { cModuleNotes } from "./technical-notes.js";
 import "./refresh.css";
 import "./arduino.css";
+import "./motion.css";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
 const ArduinoLab = lazy(() => import("./ArduinoLab.jsx"));
 const readArdSaved = () => {
@@ -115,7 +120,10 @@ function parseUrlRoute() {
     rawLesson !== null && /^\d+$/.test(rawLesson) ? Number(rawLesson) : null;
   const tabParam = q.get("tab");
   const tab =
-    tabParam === "quiz" || tabParam === "coding" || tabParam === "lesson"
+    tabParam === "quiz" ||
+    tabParam === "coding" ||
+    tabParam === "notes" ||
+    tabParam === "lesson"
       ? tabParam
       : "lesson";
   const pageParam = q.get("page");
@@ -656,6 +664,8 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
         </pre>
         <pre ref={pre}>{highlight(code + "\n")}</pre>
         <textarea
+          id="c-source-code"
+          name="source"
           spellCheck={false}
           aria-label="C source code"
           readOnly={busy}
@@ -720,6 +730,8 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
         <details open={!!lesson.input || full}>
           <summary>Program input (stdin)</summary>
           <textarea
+            id="c-stdin-input"
+            name="stdin"
             aria-label="Program input"
             placeholder="Enter input before running"
             value={input}
@@ -766,6 +778,7 @@ function App() {
     [drawer, S] = state(false),
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
+  const [hubCategory, setHubCategory] = state("all");
   const [activeTrack, setActiveTrack] = state(() =>
     initialRoute.page === "Arduino"
       ? "arduino"
@@ -1076,54 +1089,107 @@ function App() {
         </button>
       )}
       {page === "Library" ? (
-        <main className="library">
-          <h1>
-            Welcome{user.progress ? " back" : ""},{" "}
-            {(user.name || "Learner").split(" ")[0]}!
-          </h1>
-          <div className="courseGrid" role="group" aria-label="Choose a course">
-            <div
-              className={"courseCard " + (activeTrack === "c" ? "active" : "")}
-            >
-              <div className="courseCardIcon">
-                <CodeXml aria-hidden="true" />
-              </div>
-              <div className="courseCardMeta">
-                {modules.length} modules · {core.length} lessons · {percent}% done
-              </div>
-              <h3>C Programming</h3>
-              <p>
-                Learn C17 from first printf to pointers, structs, sorting, Tic Tac
-                Toe and testing with our built-in Clang browser compiler.
-              </p>
+        <main className="featuredHub">
+          <div className="featuredHead">
+            <span className="featuredEyebrow">
+              Welcome{user.progress ? " back" : ""},{" "}
+              {(user.name || "Learner").split(" ")[0]}
+            </span>
+            <h1 className="featuredTitle">
+              <span>Featured</span> Learning Courses
+            </h1>
+          </div>
+
+          <div
+            className="featuredTabs"
+            role="tablist"
+            aria-label="Course categories"
+          >
+            {[
+              ["all", "All Courses"],
+              ["software", "Programming"],
+              ["hardware", "Hardware & IoT"],
+            ].map(([key, text]) => (
               <button
-                className="orange"
+                key={key}
+                role="tab"
+                aria-selected={hubCategory === key}
+                onClick={() => setHubCategory(key)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+
+          <div className="featuredGrid" role="group" aria-label="Choose a course">
+            {(hubCategory === "all" || hubCategory === "software") && (
+              <button
+                type="button"
+                className="featuredCard"
+                onPointerMove={(e) => {
+                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+                    return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - r.left) / r.width;
+                  const py = (e.clientY - r.top) / r.height;
+                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
+                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
+                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = "";
+                }}
                 onClick={() => {
                   setActiveTrack("c");
                   showLibrary(true);
                 }}
               >
-                Start learning <ArrowRight aria-hidden="true" />
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-c.svg"
+                    alt="C Programming interactive editor"
+                    loading="eager"
+                  />
+                  <span className="featuredCardBadge">C17 · Browser Clang</span>
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <div className="featuredCardBody">
+                  <h2>C Programming: From First Printf to Capstone</h2>
+                  <p>
+                    {modules.length} modules and {core.length} interactive
+                    lessons with simple notes, quizzes, coding tests, and AI
+                    help right inside the browser.
+                  </p>
+                  <div className="featuredProgress">
+                    <div className="featuredProgressRow">
+                      <span>{percent}% complete</span>
+                      <span>{core.length} lessons</span>
+                    </div>
+                    <div className="featuredProgressBar">
+                      <div style={{ width: percent + "%" }} />
+                    </div>
+                  </div>
+                </div>
               </button>
-            </div>
-            <div
-              className={
-                "courseCard " + (activeTrack === "arduino" ? "active" : "")
-              }
-            >
-              <div className="courseCardIcon ard">
-                <Cpu aria-hidden="true" />
-              </div>
-              <div className="courseCardMeta">
-                12 modules · 30 lessons · Uno R3 Simulator
-              </div>
-              <h3>Arduino &amp; Embedded C</h3>
-              <p>
-                Build LED, sensor, servo, buzzer, LCD1602, interrupt and EEPROM
-                projects inside our Wokwi-style interactive simulator with AI tutor.
-              </p>
+            )}
+
+            {(hubCategory === "all" || hubCategory === "hardware") && (
               <button
-                className="ardBtnPrimary"
+                type="button"
+                className="featuredCard arduino"
+                onPointerMove={(e) => {
+                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+                    return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - r.left) / r.width;
+                  const py = (e.clientY - r.top) / r.height;
+                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
+                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
+                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = "";
+                }}
                 onClick={() => {
                   setDemo(null);
                   setActiveTrack("arduino");
@@ -1132,88 +1198,57 @@ function App() {
                   window.scrollTo(0, 0);
                 }}
               >
-                Open Arduino lab <ArrowRight aria-hidden="true" />
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-arduino.svg"
+                    alt="Arduino Uno R3 interactive simulator"
+                    loading="eager"
+                  />
+                  <span className="featuredCardBadge">Uno R3 · Simulator</span>
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <div className="featuredCardBody">
+                  <h2>Arduino &amp; Embedded C: Interactive Uno R3 Lab</h2>
+                  <p>
+                    12 modules and 30 hands-on labs with simple line-by-line
+                    code explanations, verified notes, wiring simulation, and
+                    Nivo AI tutor.
+                  </p>
+                  <div className="featuredProgress">
+                    <div className="featuredProgressRow">
+                      <span>Interactive circuit lab</span>
+                      <span>30 labs</span>
+                    </div>
+                    <div className="featuredProgressBar">
+                      <div style={{ width: "100%" }} />
+                    </div>
+                  </div>
+                </div>
               </button>
-            </div>
+            )}
           </div>
-          <section className="courseBanner" aria-labelledby="course-title">
-            <Studio />
-            <div className="bannerCopy">
-              <div className="courseFacts">
-                <Layers /> {modules.length} modules <span>·</span> <BookOpen />{" "}
-                {core.length} lessons
-              </div>
-              <h2 id="course-title">C Programming</h2>
-              <p>
-                Write your first C program, build small projects and test your
-                code right in the browser.
-              </p>
-              <button className="orange" onClick={() => showLibrary(true)}>
-                Continue C course <ArrowRight />
-              </button>
-            </div>
-          </section>
-          <div className="courseResume">
-            <div>
-              <strong>
-                {count || id || reviewing
-                  ? "Pick up where you left off"
-                  : "Your first lesson"}
-              </strong>
-              <p>
-                {reviewing
-                  ? module.name + " · " + (tab === "quiz" ? "Quiz" : "Coding")
-                  : l.title}
-              </p>
-            </div>
-            <div>
-              <strong>{percent}% complete</strong>
-              <progress
-                aria-label="Course progress"
-                value={percent}
-                max="100"
-              />
-            </div>
+
+          <div className="featuredFooterCta">
+            <button
+              type="button"
+              className="featuredPrimaryBtn"
+              onClick={() => {
+                if (activeTrack === "arduino") {
+                  setDemo(null);
+                  V("Arduino");
+                  syncUrl("Arduino", ardLessonId ?? 0, "lesson");
+                  window.scrollTo(0, 0);
+                } else {
+                  showLibrary(true);
+                }
+              }}
+            >
+              {count || id || reviewing
+                ? "Continue where you left off"
+                : "Start your first course"}
+              <ArrowRight aria-hidden="true" />
+            </button>
           </div>
-          <section className="path">
-            <h2>All {modules.length} modules</h2>
-            {stages.map(([name, summary], n) => (
-              <details key={name} open>
-                <summary>
-                  <b>Stage {n + 1}</b>
-                  <span>
-                    {name}
-                    <small>{summary}</small>
-                  </span>
-                  <ChevronDown />
-                </summary>
-                {modules.map(
-                  (item, i) =>
-                    item.stage === n && (
-                      <button
-                        key={item.key}
-                        onClick={() => {
-                          setDemo(null);
-                          go(item.items[0].id);
-                        }}
-                      >
-                        <span>{pad(i)}</span>
-                        {item.name}
-                        <small>
-                          {
-                            item.items.filter(
-                              (t) => core.includes(t) && done.includes(t.id),
-                            ).length
-                          }{" "}
-                          / {item.items.filter((t) => core.includes(t)).length}
-                        </small>
-                        <ChevronRight />
-                      </button>
-                    ),
-                )}
-              </details>
-            ))}
-          </section>
         </main>
       ) : page === "Arduino" ? (
         <Suspense
@@ -1442,7 +1477,7 @@ function App() {
                 role="group"
                 aria-label="Module sections"
               >
-                {["lesson", "quiz", "coding"].map((t) => (
+                {["lesson", "notes", "quiz", "coding"].map((t) => (
                   <button
                     key={t}
                     aria-pressed={tab === t}
@@ -1450,6 +1485,8 @@ function App() {
                   >
                     {t === "lesson" ? (
                       <BookOpen />
+                    ) : t === "notes" ? (
+                      <FileText />
                     ) : t === "quiz" ? (
                       <GraduationCap />
                     ) : (
@@ -1499,7 +1536,21 @@ function App() {
                 <span className="modulePoints">Score {result.total}/10</span>
               )}
             </div>
-            {reviewing ? (
+            {tab === "notes" ? (
+              <StudyNotes
+                track="c"
+                moduleIndex={m}
+                moduleName={module.name}
+                note={cModuleNotes[m]}
+                onAskAi={(question) =>
+                  window.dispatchEvent(
+                    new CustomEvent("codnivo:ask-nivo", {
+                      detail: { question },
+                    }),
+                  )
+                }
+              />
+            ) : reviewing ? (
               <Review
                 id={key}
                 tab={tab}
@@ -1836,6 +1887,18 @@ function App() {
           )}
         </article>
       )}
+      <footer className="siteFooter">
+        <span>© 2026 Codnivo · C17 &amp; Arduino Uno R3 Learning Lab</span>
+        <div>
+          <button type="button" onClick={() => M("security")}>
+            <ShieldCheck aria-hidden="true" />
+            Security policy
+          </button>
+          <a href="/.well-known/security.txt" target="_blank" rel="noopener noreferrer">
+            security.txt
+          </a>
+        </div>
+      </footer>
       <dialog
         ref={dialog}
         onCancel={() => M("")}
@@ -1852,26 +1915,52 @@ function App() {
           >
             <X aria-hidden="true" />
           </button>
-          {user && (
+          {modal === "security" ? (
             <>
-              <h2>{user.name}</h2>
-              <p>{user.email}</p>
-              <button
-                className="orange"
-                onClick={async () => {
-                  await queue.current;
-                  try {
-                    await api("logout", {});
-                    login(null);
-                  } catch {
-                    M("");
-                    T("Sign out failed. Check your connection and try again.");
-                  }
-                }}
-              >
-                Sign out
-              </button>
+              <h2>Codnivo Security Policy</h2>
+              <p>
+                Traffic is protected by HTTPS with HSTS, a strict Content
+                Security Policy, frame blocking (<code>X-Frame-Options: DENY</code>),
+                and disabled camera, mic, USB, and location permissions.
+              </p>
+              <p>
+                Sessions use opaque <code>HttpOnly; Secure; SameSite=Lax</code>{" "}
+                cookies, passwords are salted and hashed (<code>scrypt</code> /
+                PBKDF2-SHA256), and all C and Arduino code runs safely inside
+                your browser—never on our servers.
+              </p>
+              <p>
+                <a
+                  href="https://github.com/vuppurohith10-lab/codenivo/security/advisories/new"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Report a vulnerability privately <ExternalLink aria-hidden="true" />
+                </a>
+              </p>
             </>
+          ) : (
+            user && (
+              <>
+                <h2>{user.name}</h2>
+                <p>{user.email}</p>
+                <button
+                  className="orange"
+                  onClick={async () => {
+                    await queue.current;
+                    try {
+                      await api("logout", {});
+                      login(null);
+                    } catch {
+                      M("");
+                      T("Sign out failed. Check your connection and try again.");
+                    }
+                  }}
+                >
+                  Sign out
+                </button>
+              </>
+            )
           )}
         </div>
       </dialog>

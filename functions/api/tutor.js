@@ -8,14 +8,24 @@ const hex = (b) =>
   );
 const initialized = new WeakSet();
 export async function onRequest({ request, env }) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin)
+        return json({ error: "Cross-origin requests are blocked." }, 403);
+    } catch {
+      return json({ error: "Invalid request origin." }, 403);
+    }
+  }
   if (
     request.method !== "POST" ||
     request.headers.get("x-codnivo") !== "1" ||
     request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
       "application/json"
   )
-    return json({}, 403);
-  if (!env.AI || !env.CODNIVO_DB) return json({}, 503);
+    return json({ error: "Invalid request." }, 403);
+  if (!env.AI || !env.CODNIVO_DB)
+    return json({ error: "AI tutor is temporarily unavailable." }, 503);
   if (Number(request.headers.get("content-length")) > 12288)
     return json({}, 413);
   try {
@@ -58,15 +68,19 @@ export async function onRequest({ request, env }) {
     )
       .bind(key, (Math.floor(now / dayMs) + 1) * dayMs, now, now)
       .first();
-    if (count.hits > 12) return json({}, 429);
+    if (count.hits > 12)
+      return json(
+        { error: "Daily AI tutor limit reached. Try again tomorrow." },
+        429,
+      );
     const result = await env.AI.run(
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       { messages, max_tokens: 420, temperature: 0.3 },
     );
     return typeof result?.response === "string" && result.response
       ? json({ text: result.response })
-      : json({}, 503);
+      : json({ error: "AI tutor did not return a reply." }, 503);
   } catch {
-    return json({}, 503);
+    return json({ error: "AI tutor is temporarily unavailable." }, 503);
   }
 }

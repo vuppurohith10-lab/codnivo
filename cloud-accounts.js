@@ -137,7 +137,7 @@ export async function accounts({ request, env, params, waitUntil }) {
     if (
       !valid(id) ||
       !validGrades(grades) ||
-      !["lesson", "quiz", "coding"].includes(tab) ||
+      !["lesson", "notes", "quiz", "coding"].includes(tab) ||
       ![done, saved].every(
         (a) =>
           Array.isArray(a) && a.every(valid) && new Set(a).size === a.length,

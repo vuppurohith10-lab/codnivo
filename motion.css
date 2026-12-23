@@ -1,0 +1,605 @@
+/* Mac-style smooth spring motion, Featured Course Hub, Notes tab, and Arduino code explainer.
+   Strictly GPU-composited properties (transform / opacity) for smooth 60 FPS on every laptop. */
+
+:root {
+  --ease-mac: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --featured-blue: #2f74d0;
+  --featured-blue-hover: #235fae;
+}
+[data-theme="dark"] {
+  --featured-blue: #60a5fa;
+  --featured-blue-hover: #3b82f6;
+}
+
+/* Smooth glass header polish */
+header {
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+}
+
+/* Smooth view & tab entry transitions */
+@keyframes macEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes macFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+main.library,
+article,
+.studyNotes,
+.arduinoExplain {
+  animation: macEnter 0.42s var(--ease-mac) both;
+}
+.moduleTabs button,
+.featuredTabs button,
+.ardModuleTabs button {
+  transition:
+    color 0.2s var(--ease-soft),
+    background 0.22s var(--ease-mac),
+    box-shadow 0.22s var(--ease-mac),
+    transform 0.2s var(--ease-mac);
+}
+.moduleTabs button:active,
+.ardModuleTabs button:active,
+.featuredCard:active {
+  transform: scale(0.985);
+}
+
+/* Featured Learning Content hub (post-login) */
+main.featuredHub {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 52px 24px 72px;
+}
+.featuredHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.featuredEyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.featuredTitle {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-weight: 800;
+}
+.featuredTitle span {
+  color: var(--featured-blue);
+}
+.featuredTabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.featuredTabs::-webkit-scrollbar {
+  display: none;
+}
+.featuredTabs button {
+  position: relative;
+  background: transparent;
+  border: 0;
+  padding: 12px 2px 14px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.featuredTabs button:hover {
+  color: var(--ink);
+}
+.featuredTabs button[aria-selected="true"] {
+  color: var(--featured-blue);
+  font-weight: 650;
+}
+.featuredTabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--featured-blue);
+  animation: macFade 0.25s var(--ease-mac) both;
+}
+
+.featuredGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+}
+.featuredCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 12px 28px -18px rgba(15, 23, 42, 0.16);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition:
+    transform 0.34s var(--ease-mac),
+    box-shadow 0.34s var(--ease-mac),
+    border-color 0.25s var(--ease-soft);
+}
+.featuredCard:hover {
+  border-color: color-mix(in srgb, var(--featured-blue) 42%, var(--line));
+  box-shadow:
+    0 18px 42px -18px rgba(15, 23, 42, 0.24),
+    0 0 0 1px color-mix(in srgb, var(--featured-blue) 18%, transparent);
+}
+.featuredCardMedia {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: var(--soft);
+}
+.featuredCardMedia img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s var(--ease-mac);
+}
+.featuredCard:hover .featuredCardMedia img {
+  transform: scale(1.045);
+}
+.featuredCardSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.28),
+    transparent 60%
+  );
+  transition: opacity 0.3s var(--ease-soft);
+}
+.featuredCard:hover .featuredCardSheen {
+  opacity: 1;
+}
+.featuredCardBadge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+}
+.featuredCardBody {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.featuredCardBody h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-weight: 750;
+}
+.featuredCardBody p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.featuredProgress {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.featuredProgressRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.featuredProgressBar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.featuredProgressBar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--featured-blue);
+  transition: width 0.55s var(--ease-mac);
+}
+.featuredCard.arduino .featuredProgressBar > div {
+  background: #0ea5e9;
+}
+.featuredFooterCta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 34px;
+  flex-wrap: wrap;
+}
+.featuredPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 26px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--featured-blue);
+  box-shadow: 0 8px 20px -8px rgba(47, 116, 208, 0.55);
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease-soft),
+    transform 0.28s var(--ease-mac),
+    box-shadow 0.28s var(--ease-mac);
+}
+.featuredPrimaryBtn:hover {
+  background: var(--featured-blue-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(47, 116, 208, 0.65);
+}
+.featuredPrimaryBtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Arduino simple code explanation panel */
+.arduinoExplain {
+  margin: 22px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.14);
+}
+.arduinoExplainHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.arduinoExplainHead h3 {
+  margin: 0;
+  font-size: 16.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.arduinoExplainHead h3 svg {
+  width: 18px;
+  height: 18px;
+  color: #0ea5e9;
+}
+.arduinoExplainOverview {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #0ea5e9 10%, var(--soft));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.arduinoExplainList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.arduinoExplainList li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.arduinoExplainLine {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0b6e85;
+  background: color-mix(in srgb, #0ea5e9 14%, transparent);
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+[data-theme="dark"] .arduinoExplainLine {
+  color: #7dd3fc;
+}
+.arduinoExplainCode {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  word-break: break-word;
+}
+.arduinoExplainAiBtn,
+.notesAskBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--featured-blue) 35%, var(--line));
+  background: color-mix(in srgb, var(--featured-blue) 10%, var(--panel));
+  color: var(--featured-blue);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.22s var(--ease-mac), background 0.2s;
+}
+.arduinoExplainAiBtn:hover,
+.notesAskBtn:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--featured-blue) 16%, var(--panel));
+}
+.arduinoExplainAiBtn svg,
+.notesAskBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Dedicated Notes tab (shared by C and Arduino courses) */
+.studyNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.notesHero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 24px 26px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(47, 116, 208, 0.24), transparent 55%),
+    linear-gradient(140deg, #161b2e, #1f2b49 65%, #16374b);
+  color: #f8fafc;
+}
+.notesHero strong {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  margin-bottom: 6px;
+}
+.notesHero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+.notesHero p {
+  margin: 0;
+  max-width: 660px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #dbeafe;
+}
+.notesHero .notesAskBtn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+.notesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.notesCard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.notesCard h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.notesCard h2 svg {
+  width: 18px;
+  height: 18px;
+  color: #16a34a;
+}
+.notesCard.warn h2 svg {
+  color: #d97706;
+}
+.notesCard ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.syntaxCard pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #141824;
+  color: #e2e8f0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.notesSources {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+.notesSources h3 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+.notesSources h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--featured-blue);
+}
+.sourcePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sourcePills a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s var(--ease-mac);
+}
+.sourcePills a:hover {
+  border-color: var(--featured-blue);
+  transform: translateY(-1px);
+}
+.sourcePills a svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+.notesSources small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Security policy footer strip */
+.siteFooter {
+  max-width: 1120px;
+  margin: 36px auto 0;
+  padding: 18px 24px 36px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.siteFooter button,
+.siteFooter a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+.siteFooter button:hover,
+.siteFooter a:hover {
+  color: var(--ink);
+}
+
+/* Responsive tweaks */
+@media (max-width: 780px) {
+  .featuredGrid,
+  .notesGrid {
+    grid-template-columns: 1fr;
+  }
+  main.featuredHub {
+    padding: 30px 18px 56px;
+  }
+}
+
+/* Honor reduced-motion preference everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .featuredCard {
+    transform: none !important;
+  }
+}

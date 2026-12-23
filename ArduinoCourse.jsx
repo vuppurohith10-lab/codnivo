@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Circle,
@@ -16,6 +16,10 @@ import {
   PanelLeft,
   X,
   RotateCcw,
+  FileText,
+  GraduationCap,
+  Sparkles,
+  MessageSquareText,
 } from "lucide-react";
 import {
   arduinoStages,
@@ -24,6 +28,9 @@ import {
 } from "./arduino-course.js";
 import ArduinoLab from "./ArduinoLab.jsx";
 import Tutor from "./Tutor.jsx";
+import StudyNotes from "./StudyNotes.jsx";
+import { explainArduinoCode } from "./arduino-explain.js";
+import { arduinoModuleNotes } from "./technical-notes.js";
 
 const pad = (n) => String(n + 1).padStart(2, "0");
 const STORAGE_KEY = "codnivo_arduino_progress";
@@ -135,11 +142,22 @@ export default function ArduinoCourse({
     return m ? m.index : 0;
   });
   const [drawer, setDrawer] = useState(false);
+  const [tab, setTab] = useState("lesson");
   const outline = useRef(null);
 
   const l = arduinoLessons[prog.current];
+  const [liveCode, setLiveCode] = useState(l.code);
+  useEffect(() => {
+    setLiveCode(l.code);
+  }, [l.id, l.code]);
+  const explained = useMemo(() => explainArduinoCode(liveCode), [liveCode]);
   const mod = arduinoModules.find((m) => m.ids.includes(l.id)) || arduinoModules[0];
   const percent = Math.round((prog.done.length / arduinoLessons.length) * 1000) / 10;
+  function askNivo(question) {
+    window.dispatchEvent(
+      new CustomEvent("codnivo:ask-nivo", { detail: { question } }),
+    );
+  }
 
   useEffect(() => {
     saveProgress(prog);
@@ -154,11 +172,12 @@ export default function ArduinoCourse({
     });
   }
 
-  function go(id) {
+  function go(id, nextTab = "lesson") {
     if (!arduinoLessons[id]) return;
     const targetMod = arduinoModules.find((m) => m.ids.includes(id));
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
+    setTab(nextTab);
     onLessonChange?.(id);
     setDrawer(false);
     window.scrollTo(0, 0);
@@ -297,10 +316,10 @@ export default function ArduinoCourse({
       </aside>
 
       {!drawer && (
-        <Tutor key={"ard-" + l.id} lesson={l} tab="lesson" track="arduino" go={go} />
+        <Tutor key={"ard-" + l.id} lesson={l} tab={tab} track="arduino" go={go} />
       )}
 
-      <article key={"ard-article-" + l.id}>
+      <article key={"ard-article-" + l.id + "-" + tab}>
         <div className="crumb">
           <button
             className="mobile ardModulesBtn"
@@ -311,9 +330,28 @@ export default function ArduinoCourse({
             <PanelLeft aria-hidden="true" />
             <span>Modules</span>
           </button>
-          <b>
-            Module {pad(mod.index)} · {mod.name}
-          </b>
+          <div
+            className="moduleTabs ardModuleTabs"
+            role="group"
+            aria-label="Arduino module sections"
+          >
+            {["lesson", "notes", "quiz"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                onClick={() => setTab(t)}
+              >
+                {t === "lesson" ? (
+                  <BookOpen aria-hidden="true" />
+                ) : t === "notes" ? (
+                  <FileText aria-hidden="true" />
+                ) : (
+                  <GraduationCap aria-hidden="true" />
+                )}
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
+            ))}
+          </div>
           <div className="grow" />
           <button
             className={prog.saved.includes(l.id) ? "bookmarked" : ""}
@@ -344,88 +382,140 @@ export default function ArduinoCourse({
           </button>
         </div>
 
-        <div className="hero ardHero">
-          <div>
-            <strong>
-              MODULE {pad(mod.index)} · LESSON {pad(l.id)}
-            </strong>
-            <h1>{l.title}</h1>
-            <div className="meta">
-              <Clock3 aria-hidden="true" />{" "}
-              {Math.ceil((l.plain.length + l.code.length) / 500) + 2} min lab
-              <em />
-              <ChartNoAxesColumn aria-hidden="true" />{" "}
-              {[
-                "Beginner",
-                "Foundation",
-                "Intermediate",
-                "Sensors",
-                "Advanced",
-                "Capstone",
-              ][mod.stage]}
-            </div>
-          </div>
-        </div>
-
-        <h2>{l.heading}</h2>
-        <p className="walkthrough">{l.plain}</p>
-
-        <section className="keywords" aria-labelledby="ard-kw-heading">
-          <h3 id="ard-kw-heading">
-            <BookOpen aria-hidden="true" />
-            Important keywords
-          </h3>
-          <dl>
-            {Object.entries(l.keywords).map(([term, meaning]) => (
-              <div key={term}>
-                <dt>
-                  <code>{term}</code>
-                </dt>
-                <dd>{meaning}</dd>
+        {tab === "notes" ? (
+          <StudyNotes
+            track="arduino"
+            moduleIndex={mod.index}
+            moduleName={mod.name}
+            note={arduinoModuleNotes[mod.index]}
+            onAskAi={askNivo}
+          />
+        ) : tab === "quiz" ? (
+          <ArduinoQuiz key={l.id} lesson={l} />
+        ) : (
+          <>
+            <div className="hero ardHero">
+              <div>
+                <strong>
+                  MODULE {pad(mod.index)} · LESSON {pad(l.id)}
+                </strong>
+                <h1>{l.title}</h1>
+                <div className="meta">
+                  <Clock3 aria-hidden="true" />{" "}
+                  {Math.ceil((l.plain.length + l.code.length) / 500) + 2} min lab
+                  <em />
+                  <ChartNoAxesColumn aria-hidden="true" />{" "}
+                  {[
+                    "Beginner",
+                    "Foundation",
+                    "Intermediate",
+                    "Sensors",
+                    "Advanced",
+                    "Capstone",
+                  ][mod.stage]}
+                </div>
               </div>
-            ))}
-          </dl>
-        </section>
-
-        <div className="example">
-          <h2>
-            <span>
-              <Lightbulb aria-hidden="true" />
-            </span>
-            {l.example}
-          </h2>
-          <p>{l.detail}</p>
-        </div>
-
-        <ArduinoLab key={l.id} lesson={l} />
-
-        {l.expected && (
-          <details className="sample" open>
-            <summary>What to expect</summary>
-            <pre className="shell">{l.expected}</pre>
-          </details>
-        )}
-
-        {l.exercise && (
-          <div className="challenge">
-            <Lightbulb aria-hidden="true" />
-            <div>
-              <b>Change one thing</b>
-              <p>{l.exercise}</p>
             </div>
-          </div>
+
+            <h2>{l.heading}</h2>
+            <p className="walkthrough">{l.plain}</p>
+
+            <section className="keywords" aria-labelledby="ard-kw-heading">
+              <h3 id="ard-kw-heading">
+                <BookOpen aria-hidden="true" />
+                Important keywords
+              </h3>
+              <dl>
+                {Object.entries(l.keywords).map(([term, meaning]) => (
+                  <div key={term}>
+                    <dt>
+                      <code>{term}</code>
+                    </dt>
+                    <dd>{meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <div className="example">
+              <h2>
+                <span>
+                  <Lightbulb aria-hidden="true" />
+                </span>
+                {l.example}
+              </h2>
+              <p>{l.detail}</p>
+            </div>
+
+            <ArduinoLab key={l.id} lesson={l} onCodeChange={setLiveCode} />
+
+            <section
+              className="arduinoExplain"
+              aria-labelledby="ard-explain-heading"
+            >
+              <div className="arduinoExplainHead">
+                <h3 id="ard-explain-heading">
+                  <MessageSquareText aria-hidden="true" />
+                  Code explained in simple words
+                </h3>
+                <button
+                  type="button"
+                  className="arduinoExplainAiBtn"
+                  onClick={() =>
+                    askNivo(
+                      `Explain this Arduino code line by line in very simple words:\n\`\`\`c\n${liveCode.slice(0, 700)}\n\`\`\``,
+                    )
+                  }
+                >
+                  <Sparkles aria-hidden="true" />
+                  Ask Nivo AI
+                </button>
+              </div>
+              <p className="arduinoExplainOverview">{explained.overview}</p>
+              {explained.steps.length > 0 && (
+                <ul className="arduinoExplainList">
+                  {explained.steps.map((step, idx) => (
+                    <li key={idx}>
+                      <span className="arduinoExplainLine">L{step.line}</span>
+                      <div>
+                        <code className="arduinoExplainCode">{step.code}</code>
+                        <span>{step.text}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {l.expected && (
+              <details className="sample" open>
+                <summary>What to expect</summary>
+                <pre className="shell">{l.expected}</pre>
+              </details>
+            )}
+
+            {l.exercise && (
+              <div className="challenge">
+                <Lightbulb aria-hidden="true" />
+                <div>
+                  <b>Change one thing</b>
+                  <p>{l.exercise}</p>
+                </div>
+              </div>
+            )}
+
+            <ArduinoQuiz key={l.id} lesson={l} />
+
+            <a
+              className="reference"
+              href={l.reference[1]}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {l.reference[0]} <ExternalLink aria-hidden="true" />
+            </a>
+          </>
         )}
-
-        <ArduinoQuiz key={l.id} lesson={l} />
-
-        <a
-          className="reference"
-          href={l.reference[1]}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {l.reference[0]} <ExternalLink aria-hidden="true" />
-        </a>
 
         <div className="actions">
           <button className="complete" onClick={() => toggleList("done", l.id)}>

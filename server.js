@@ -96,20 +96,42 @@ const profile = (u) =>
 app.use(
   helmet({
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    crossOriginResourcePolicy: { policy: "same-origin" },
+    hsts: prod
+      ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+      : false,
+    frameguard: { action: "deny" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     contentSecurityPolicy: {
       directives: {
+        "default-src": ["'self'"],
         "script-src": [
           "'self'",
           "'wasm-unsafe-eval'",
           "https://accounts.google.com",
         ],
+        "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
+        "img-src": ["'self'", "data:", "blob:", "https://*.googleusercontent.com"],
+        "font-src": ["'self'", "data:"],
+        "worker-src": ["'self'", "blob:"],
         "frame-src": ["https://accounts.google.com"],
         "connect-src": ["'self'", "https://accounts.google.com"],
+        "frame-ancestors": ["'none'"],
+        "object-src": ["'none'"],
+        "base-uri": ["'self'"],
+        "form-action": ["'self'"],
         "upgrade-insecure-requests": prod ? [] : null,
       },
     },
   }),
 );
+app.use((req, res, next) => {
+  res.set(
+    "Permissions-Policy",
+    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
+  );
+  next();
+});
 app.use(
   "/clang",
   express.static("node_modules/@live-codes/clang-wasm/assets", {
@@ -149,7 +171,7 @@ app.post("/api/progress", (req, res) => {
   if (
     !valid(current) ||
     !validGrades(grades) ||
-    !["lesson", "quiz", "coding"].includes(tab) ||
+    !["lesson", "notes", "quiz", "coding"].includes(tab) ||
     ![done, saved].every(
       (a) => Array.isArray(a) && a.every(valid) && new Set(a).size === a.length,
     )

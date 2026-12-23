@@ -26,7 +26,6 @@ const build = spawnSync(
   {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, VITE_STATIC: "true" },
   },
 );
 if (build.status !== 0) process.exit(build.status ?? 1);
@@ -36,8 +35,14 @@ cpSync(clangSrc, path.join(dist, "clang"), { recursive: true });
 writeFileSync(
   path.join(dist, "_headers"),
   `/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
 
 /clang/*
   Cache-Control: public, max-age=604800
@@ -45,6 +50,10 @@ writeFileSync(
 /clang/bin/*.gz
   Content-Type: application/octet-stream
   Cache-Control: public, max-age=604800, immutable
+
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
 `,
 );
 

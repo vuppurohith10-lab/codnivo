@@ -51,6 +51,17 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
     return () => document.removeEventListener("keydown", keys);
   }, [opened]);
   useEffect(() => {
+    const onExternalAsk = (e) => {
+      const q = e.detail?.question;
+      set(true);
+      if (typeof q === "string" && q.trim()) {
+        setTimeout(() => send(q.trim()), 40);
+      }
+    };
+    window.addEventListener("codnivo:ask-nivo", onExternalAsk);
+    return () => window.removeEventListener("codnivo:ask-nivo", onExternalAsk);
+  });
+  useEffect(() => {
     chat.current.scrollTop = chat.current.scrollHeight;
   }, [history, waiting, opened]);
   async function send(q) {
@@ -91,9 +102,15 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
     }
   }
   const prompts =
-    tab === "coding"
-      ? ["Give me a hint", "How can I test edge cases?"]
-      : ["Explain this lesson", "Show a real example", "Define the key terms"];
+    track === "arduino"
+      ? [
+          "Explain this Arduino code",
+          "Explain the wiring & pins",
+          "Define the key terms",
+        ]
+      : tab === "coding"
+        ? ["Give me a hint", "How can I test edge cases?"]
+        : ["Explain this lesson", "Show a real example", "Define the key terms"];
   return (
     <div className={"tutor " + (opened ? "expanded" : "")}>
       <button
@@ -144,7 +161,11 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
           {!history.length && (
             <>
               <h3>What would you like to understand?</h3>
-              <p>Ask about this lesson or paste a small piece of C code.</p>
+              <p>
+                {track === "arduino"
+                  ? "Ask about this Uno R3 sketch, wiring, or pins."
+                  : "Ask about this lesson or paste a small piece of C code."}
+              </p>
               {prompts.map((p) => (
                 <button key={p} onClick={() => send(p)}>
                   {p}
@@ -177,9 +198,15 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
           }}
         >
           <textarea
+            id="nivo-question"
+            name="question"
             ref={field}
             aria-label="Ask Nivo"
-            placeholder="Ask a C question…"
+            placeholder={
+              track === "arduino"
+                ? "Ask an Arduino question…"
+                : "Ask a C question…"
+            }
             maxLength={900}
             rows={2}
             value={draft}
