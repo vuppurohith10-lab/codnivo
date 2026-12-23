@@ -23,6 +23,10 @@ try {
   await page.goto("http://127.0.0.1:3193");
   await page.getByText("Welcome back", { exact: true }).waitFor();
   await page.getByText("Continue as guest").waitFor();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByText(/Google sign-in is not available yet/).waitFor();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByRole("button", { name: "Back to sign in" }).click();
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [1366, 850],
