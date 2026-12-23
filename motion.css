@@ -600,6 +600,299 @@ main.featuredHub {
   }
 }
 
+/* Course Completion Congratulations Modal (60 FPS GPU-composited) */
+@keyframes celebFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes celebPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes celebPulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@keyframes celebBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.4) rotate(0deg);
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 190px), 0) scale(1) rotate(var(--rot));
+  }
+}
+@keyframes celebDraw {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}
+
+.celebBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  animation: celebFade 0.28s var(--ease-soft) both;
+}
+.celebConfetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.celebConfetti i {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: celebBurst var(--dur) var(--ease-mac) var(--delay) both;
+}
+.celebCard {
+  position: relative;
+  width: min(500px, 100%);
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--featured-blue) 28%, var(--line));
+  border-radius: 26px;
+  padding: 36px 32px 30px;
+  text-align: center;
+  box-shadow:
+    0 32px 80px -24px rgba(15, 23, 42, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+  animation: celebPop 0.55s var(--ease-mac) both;
+}
+.celebClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.celebClose:hover {
+  color: var(--ink);
+}
+.celebBadge {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+}
+.celebRing {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid #f59e0b;
+  animation: celebPulse 1.8s var(--ease-mac) infinite;
+}
+.celebRing.r2 {
+  animation-delay: 0.9s;
+  border-color: var(--featured-blue);
+}
+.celebCard.arduino .celebRing.r2 {
+  border-color: #0ea5e9;
+}
+.celebMedal {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #fde68a, #f59e0b 65%, #d97706);
+  color: #fff;
+  box-shadow: 0 14px 30px -10px rgba(217, 119, 6, 0.65);
+}
+.celebMedal > svg {
+  width: 40px;
+  height: 40px;
+}
+.celebCheck {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #16a34a;
+  color: #fff;
+  border: 3px solid var(--panel);
+}
+.celebCheck svg {
+  width: 14px;
+  height: 14px;
+  stroke-dasharray: 30;
+  animation: celebDraw 0.48s 0.25s var(--ease-mac) both;
+}
+.celebEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b45309;
+  background: #fef3c7;
+  margin-bottom: 12px;
+}
+[data-theme="dark"] .celebEyebrow {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+.celebEyebrow svg {
+  width: 14px;
+  height: 14px;
+}
+.celebTitle {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 4vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.celebTitle span {
+  background: linear-gradient(110deg, var(--featured-blue), #0ea5e9, #f59e0b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.celebSub {
+  margin: 0 auto 20px;
+  max-width: 380px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.celebStats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.celebStats > div {
+  min-width: 96px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.celebStats strong {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+}
+.celebStats span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.celebActions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.celebPrimary {
+  border: 0;
+  border-radius: 11px;
+  padding: 11px 22px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--featured-blue);
+  box-shadow: 0 8px 20px -8px rgba(47, 116, 208, 0.55);
+  cursor: pointer;
+}
+.celebPrimary:hover {
+  background: var(--featured-blue-hover);
+  transform: translateY(-1px);
+}
+.celebGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.celebGhost:hover {
+  border-color: var(--featured-blue);
+}
+.celebGhost svg {
+  width: 15px;
+  height: 15px;
+}
+.replayCongratsBtn {
+  width: 100%;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-theme="dark"] .replayCongratsBtn {
+  color: #fde68a;
+}
+.replayCongratsBtn:hover {
+  background: rgba(245, 158, 11, 0.22);
+}
+.replayCongratsBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
 /* Honor reduced-motion preference everywhere */
 @media (prefers-reduced-motion: reduce) {
   *,

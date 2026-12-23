@@ -30,6 +30,7 @@ import {
   Cpu,
   FileText,
   ShieldCheck,
+  Award,
 } from "lucide-react";
 import "./fonts.css";
 import "./style.css";
@@ -37,6 +38,7 @@ import "./welcome.css";
 import Studio from "./Studio.jsx";
 import Tutor from "./Tutor.jsx";
 import StudyNotes from "./StudyNotes.jsx";
+import Celebration from "./Celebration.jsx";
 import { cModuleNotes } from "./technical-notes.js";
 import "./refresh.css";
 import "./arduino.css";
@@ -779,6 +781,7 @@ function App() {
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
   const [hubCategory, setHubCategory] = state("all");
+  const [celebrateC, setCelebrateC] = state(false);
   const [activeTrack, setActiveTrack] = state(() =>
     initialRoute.page === "Arduino"
       ? "arduino"
@@ -842,6 +845,15 @@ function App() {
       Math.round(
         ((count + reviewCount) / (core.length + modules.length)) * 1000,
       ) / 10;
+  const cComplete = count === core.length && reviewCount === modules.length;
+  const cCelebKey =
+    "codnivo_celebrated_c:" + (user?.email ? user.email.toLowerCase() : "guest");
+  effect(() => {
+    if (!cComplete || (!user && !guest)) return;
+    if (storageGet(cCelebKey) === "1") return;
+    storageSet(cCelebKey, "1");
+    setCelebrateC(true);
+  }, [cComplete, cCelebKey, user, guest]);
   const outline = useRef(null);
   effect(() => {
     const panel = outline.current;
@@ -1366,12 +1378,15 @@ function App() {
         >
           <ArduinoCourse
             initialLessonId={ardLessonId}
+            userName={user?.name || ""}
+            userKey={user?.email ? user.email.toLowerCase() : "guest"}
             onLessonChange={(nextId) => {
               setArdLessonId(nextId);
               setActiveTrack("arduino");
               syncUrl("Arduino", nextId, "lesson", true);
             }}
             onBookmarksChange={(list) => setArdSaved(list)}
+            onExploreCourses={() => showLibrary(false)}
           />
         </Suspense>
       ) : page === "Course" ? (
@@ -1411,6 +1426,16 @@ function App() {
               <small>
                 {completedModules} of {modules.length} modules complete
               </small>
+              {cComplete && (
+                <button
+                  type="button"
+                  className="replayCongratsBtn"
+                  onClick={() => setCelebrateC(true)}
+                >
+                  <Award aria-hidden="true" />
+                  View congratulations
+                </button>
+              )}
               <label className="platform">
                 Practice in
                 <select
@@ -1567,7 +1592,23 @@ function App() {
               </a>
             </div>
           </aside>
-          {!drawer && <Tutor key={id} lesson={l} tab={tab} go={go} />}
+          {!drawer && <Tutor key="c-tutor" lesson={l} tab={tab} go={go} />}
+          <Celebration
+            open={celebrateC}
+            courseName="C Programming"
+            userName={user?.name || ""}
+            accent="c"
+            stats={[
+              [`${modules.length} / ${modules.length}`, "Modules"],
+              [`${core.length} / ${core.length}`, "Lessons"],
+              ["100%", "Complete"],
+            ]}
+            onClose={() => setCelebrateC(false)}
+            onExplore={() => {
+              setCelebrateC(false);
+              showLibrary(false);
+            }}
+          />
           <article key={String(id) + tab + (user?.email ?? "")}>
             <div className="crumb">
               <button

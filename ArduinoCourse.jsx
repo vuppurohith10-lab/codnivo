@@ -20,6 +20,7 @@ import {
   GraduationCap,
   Sparkles,
   MessageSquareText,
+  Award,
 } from "lucide-react";
 import {
   arduinoStages,
@@ -29,6 +30,7 @@ import {
 import ArduinoLab from "./ArduinoLab.jsx";
 import Tutor from "./Tutor.jsx";
 import StudyNotes from "./StudyNotes.jsx";
+import Celebration from "./Celebration.jsx";
 import { explainArduinoCode } from "./arduino-explain.js";
 import { arduinoModuleNotes } from "./technical-notes.js";
 
@@ -114,8 +116,11 @@ function ArduinoQuiz({ lesson }) {
 
 export default function ArduinoCourse({
   initialLessonId = null,
+  userName = "",
+  userKey = "guest",
   onLessonChange,
   onBookmarksChange,
+  onExploreCourses,
 }) {
   const [prog, setProg] = useState(() => {
     const base = loadProgress();
@@ -143,6 +148,7 @@ export default function ArduinoCourse({
   });
   const [drawer, setDrawer] = useState(false);
   const [tab, setTab] = useState("lesson");
+  const [celebrate, setCelebrate] = useState(false);
   const outline = useRef(null);
 
   const l = arduinoLessons[prog.current];
@@ -153,6 +159,16 @@ export default function ArduinoCourse({
   const explained = useMemo(() => explainArduinoCode(liveCode), [liveCode]);
   const mod = arduinoModules.find((m) => m.ids.includes(l.id)) || arduinoModules[0];
   const percent = Math.round((prog.done.length / arduinoLessons.length) * 1000) / 10;
+  const isComplete = prog.done.length === arduinoLessons.length;
+  const celebKey = "codnivo_celebrated_arduino:" + userKey;
+  useEffect(() => {
+    if (!isComplete) return;
+    try {
+      if (localStorage.getItem(celebKey) === "1") return;
+      localStorage.setItem(celebKey, "1");
+    } catch {}
+    setCelebrate(true);
+  }, [isComplete, celebKey]);
   function askNivo(question) {
     window.dispatchEvent(
       new CustomEvent("codnivo:ask-nivo", { detail: { question } }),
@@ -229,6 +245,16 @@ export default function ArduinoCourse({
           <small>
             Beginner to advanced · {arduinoModules.length} modules · {arduinoLessons.length} labs
           </small>
+          {isComplete && (
+            <button
+              type="button"
+              className="replayCongratsBtn"
+              onClick={() => setCelebrate(true)}
+            >
+              <Award aria-hidden="true" />
+              View congratulations
+            </button>
+          )}
         </div>
 
         <div className="modulePicker">
@@ -316,8 +342,24 @@ export default function ArduinoCourse({
       </aside>
 
       {!drawer && (
-        <Tutor key={"ard-" + l.id} lesson={l} tab={tab} track="arduino" go={go} />
+        <Tutor key="ard-tutor" lesson={l} tab={tab} track="arduino" go={go} />
       )}
+      <Celebration
+        open={celebrate}
+        courseName="Arduino & Embedded C"
+        userName={userName}
+        accent="arduino"
+        stats={[
+          [`${arduinoModules.length} / ${arduinoModules.length}`, "Modules"],
+          [`${arduinoLessons.length} / ${arduinoLessons.length}`, "Labs"],
+          ["100%", "Complete"],
+        ]}
+        onClose={() => setCelebrate(false)}
+        onExplore={() => {
+          setCelebrate(false);
+          onExploreCourses?.();
+        }}
+      />
 
       <article key={"ard-article-" + l.id + "-" + tab}>
         <div className="crumb">

@@ -105,12 +105,16 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
     track === "arduino"
       ? [
           "Explain this Arduino code",
-          "Explain the wiring & pins",
-          "Define the key terms",
+          "Explain wiring & pins in Uno R3",
+          "Ask anything about C or Arduino",
         ]
       : tab === "coding"
         ? ["Give me a hint", "How can I test edge cases?"]
-        : ["Explain this lesson", "Show a real example", "Define the key terms"];
+        : [
+            "Explain this lesson simply",
+            "How do pointers work in C?",
+            "Define the key terms",
+          ];
   return (
     <div className={"tutor " + (opened ? "expanded" : "")}>
       <button
@@ -160,11 +164,10 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
         <div className="chatBody" ref={chat} role="log" aria-live="polite">
           {!history.length && (
             <>
-              <h3>What would you like to understand?</h3>
+              <h3>Ask anything about the course</h3>
               <p>
-                {track === "arduino"
-                  ? "Ask about this Uno R3 sketch, wiring, or pins."
-                  : "Ask about this lesson or paste a small piece of C code."}
+                Not limited to this module — ask about any topic across C17 or
+                Arduino Uno R3.
               </p>
               {prompts.map((p) => (
                 <button key={p} onClick={() => send(p)}>
@@ -173,11 +176,11 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
               ))}
             </>
           )}
-          {history.map(({ from, text, id, title }, i) => (
+          {history.map(({ from, text, id, title, track: noteTrack }, i) => (
             <div className={"bubble " + from} key={i}>
               {from === "notes" && <b>AI unavailable · Course notes</b>}
               <Bubble text={text} />
-              {from === "notes" && (
+              {from === "notes" && (!noteTrack || noteTrack === track) && (
                 <button
                   onClick={() => {
                     set(false);
@@ -204,8 +207,8 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
             aria-label="Ask Nivo"
             placeholder={
               track === "arduino"
-                ? "Ask an Arduino question…"
-                : "Ask a C question…"
+                ? "Ask anything about Arduino or C…"
+                : "Ask anything about C or Arduino…"
             }
             maxLength={900}
             rows={2}

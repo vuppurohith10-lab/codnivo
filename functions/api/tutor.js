@@ -78,7 +78,7 @@ export async function onRequest({ request, env }) {
       );
     const result = await env.AI.run(
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-      { messages, max_tokens: 420, temperature: 0.3 },
+      { messages, max_tokens: 600, temperature: 0.3 },
     );
     return typeof result?.response === "string" && result.response
       ? json({ text: result.response })
