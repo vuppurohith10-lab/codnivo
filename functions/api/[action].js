@@ -1,3 +1,4 @@
+import { accounts } from "../../cloud-accounts.js";
 // Only the account endpoints are handled here. Course assets stay on Pages.
 const routes = new Set([
   "login",
@@ -8,7 +9,8 @@ const routes = new Set([
   "logout",
   "progress",
 ]);
-export async function onRequest({ request, env, params }) {
+export async function onRequest(context) {
+  const { request, env, params } = context;
   const action = params.action;
   const unavailable = () =>
     Response.json(
@@ -21,7 +23,15 @@ export async function onRequest({ request, env, params }) {
   ) {
     return new Response(null, { status: 404 });
   }
-  if (!env.ACCOUNT_ORIGIN) return unavailable();
+  if (!env.ACCOUNT_ORIGIN) {
+    if (!env.CODNIVO_DB) return unavailable();
+    try {
+      return await accounts(context);
+    } catch (e) {
+      console.error("Account service failure", e.name);
+      return unavailable();
+    }
+  }
   try {
     const target = new URL(env.ACCOUNT_ORIGIN);
     if (

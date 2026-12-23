@@ -46,6 +46,10 @@ Run node review-check.js after building to check the merged course in Chromium. 
 
 ## Welcome page and Cloudflare Pages
 
+For the production Pages build, bind a dedicated Cloudflare D1 database as `CODNIVO_DB` and leave `ACCOUNT_ORIGIN` unset. Deploy with `npm run build:pages`, output `dist`, from the repository root. The Pages Function initializes its tables automatically. The cloud database is separate from local SQLite. Use a different binding for previews. Run `node cloud-test.js` to exercise the handlers with in-memory SQLite and simulated email.
+
+Optional D1 integrations use Pages runtime variables. For Google, register the public JavaScript origins and set `GOOGLE_CLIENT_ID`. For password recovery use a verified sender in `OTP_FROM` and encrypted secrets `RESEND_API_KEY` and `OTP_SECRET` (an independent random 32-byte value). Redeploy after changes. Test real delivery before advertising recovery.
+
 The Node build serves the welcome page and account API together. For a split deployment, run the Node server behind HTTPS on a separate hostname with persistent SQLite storage. In the Cloudflare Pages project use the repository root, build command `npm run build:pages`, output directory `dist`, and configure the production Pages Function variable `ACCOUNT_ORIGIN` with the Node server's HTTPS origin. Use a separate test backend for previews. Redeploy with the repository's `functions` directory included. A static upload of `dist` alone supports guest study only. Check that `/api/me` on the public site returns JSON, then test login, progress sync, logout and email delivery.
 
 Register the public page origin with Google. Keep the Google client ID and SMTP settings on the Node server. Never put SMTP credentials in the client build. Google sign-in and email recovery need their respective providers. Account creation and email sign-in work with just the Node server.

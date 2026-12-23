@@ -204,49 +204,9 @@ function Auth({ config, login, guest, dark, toggle }) {
                   <button onClick={() => location.reload()}>try again</button>.
                 </div>
               )}
-              {mode === "forgot" && !config.reset && !config.offline && (
-                <p role="alert">
-                  Email recovery is not configured yet. Please contact the site
-                  owner.
-                </p>
-              )}
-              {normal && (
+              {normal && config.google && (
                 <>
-                  <div ref={ref} className="provider">
-                    {!config.google && (
-                      <button
-                        type="button"
-                        disabled={config.offline}
-                        aria-disabled="true"
-                        title="Google sign-in needs a configured Google client ID"
-                        onClick={() =>
-                          err(
-                            "Google sign-in is not configured yet. Please use email.",
-                          )
-                        }
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            fill="#4285f4"
-                            d="M22.6 12.25c0-.78-.07-1.54-.2-2.25H12v4.26h5.95c-.26 1.37-1.04 2.53-2.21 3.31v2.76h3.57c2.09-1.92 3.29-4.75 3.29-8.08Z"
-                          />
-                          <path
-                            fill="#34a853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.67l-3.56-2.76c-.98.66-2.23 1.05-3.72 1.05-2.87 0-5.31-1.94-6.18-4.55H2.14v2.85A11 11 0 0012 23Z"
-                          />
-                          <path
-                            fill="#fbbc05"
-                            d="M5.82 14.07a6.6 6.6 0 010-4.14V7.08H2.14a11 11 0 000 9.84Z"
-                          />
-                          <path
-                            fill="#ea4335"
-                            d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0012 1a11 11 0 00-9.86 6.08l3.68 2.85A6.51 6.51 0 0112 5.38Z"
-                          />
-                        </svg>
-                        Sign in with Google
-                      </button>
-                    )}
-                  </div>
+                  <div ref={ref} className="provider" />
                   <div className="or">or continue with email</div>
                 </>
               )}
@@ -306,7 +266,7 @@ function Auth({ config, login, guest, dark, toggle }) {
                         <label htmlFor="pwd">
                           {mode === "reset" ? "New password" : "Password"}
                         </label>
-                        {mode === "login" && (
+                        {mode === "login" && config.reset && (
                           <button
                             type="button"
                             disabled={pending}
