@@ -1,3 +1,4 @@
+import worker from "./deploy/redirect.js";
 import { onRequest as tutor } from "./functions/api/tutor.js";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
@@ -29,6 +30,7 @@ const env = {
   RESEND_API_KEY: "test",
   OTP_FROM: "test@example.com",
 };
+const pending = [];
 let cookie = "",
   code;
 const live = globalThis.fetch;
@@ -47,8 +49,9 @@ async function call(action, data, status = 200) {
     env,
     request,
     params: { action },
-    waitUntil: (p) => p,
+    waitUntil: (p) => pending.push(p),
   });
+  await Promise.all(pending.splice(0));
   const json = await res.json();
   assert.equal(res.status, status, action + ": " + json.error);
   if (res.headers.has("set-cookie"))
@@ -56,6 +59,23 @@ async function call(action, data, status = 200) {
   return json;
 }
 try {
+  const alias = "https://codenivo.example.workers.dev";
+  for (const path of ["/?lesson=12&tab=quiz", "//external.example/"]) {
+    const result = worker.fetch(new Request(alias + path));
+    assert.equal(result.headers.get("location"), "https://codnivo.in" + path);
+  }
+  assert.equal(
+    worker.fetch(new Request(alias + "/api/login", { method: "POST" })).status,
+    404,
+  );
+  assert.equal(worker.fetch(new Request("https://codnivo.in/")).status, 508);
+  for (const key of ["RESEND_API_KEY", "OTP_SECRET", "OTP_FROM"]) {
+    const value = env[key];
+    env[key] = " ";
+    assert.equal((await call("me")).reset, false);
+    env[key] = value;
+  }
+  assert.equal((await call("me")).reset, true);
   const chat = (lesson) =>
     tutor({
       request: new Request("https://example.org/api/tutor", {
@@ -99,6 +119,29 @@ try {
   assert.equal((await call("me")).user, null);
   await call("login", { ...account, password: "incorrect-password" }, 400);
   assert.deepEqual((await call("login", account)).user.progress.saved, [11]);
+  const accepted = globalThis.fetch;
+  const log = console.error;
+  const failures = [];
+  try {
+    console.error = (...args) => failures.push(args);
+    for (const fail of [
+      async () => new Response("", { status: 403 }),
+      async () => {
+        throw new DOMException("Timed out", "TimeoutError");
+      },
+    ]) {
+      globalThis.fetch = fail;
+      await call("forgot", account);
+      assert.equal(db.prepare("SELECT otp FROM students").get().otp, null);
+    }
+  } finally {
+    globalThis.fetch = accepted;
+    console.error = log;
+  }
+  assert.deepEqual(
+    failures.map((f) => f[1]),
+    ["403", "TimeoutError"],
+  );
   await call("forgot", account);
   await call("reset", { ...account, otp: "000000" }, 400);
   const changed = { ...account, password: "another-password", otp: code };

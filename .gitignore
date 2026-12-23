@@ -3,3 +3,7 @@ node_modules
 *.sqlite*
 dist
 *.log
+.wrangler/
+.dev.vars*
+.env.*
+!.env.example

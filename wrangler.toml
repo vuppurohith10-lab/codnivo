@@ -1,0 +1,5 @@
+# Standalone Workers Builds target. Pages owns the app and dashboard bindings.
+name = "codenivo"
+main = "deploy/redirect.js"
+compatibility_date = "2026-01-01"
+keep_vars = true

@@ -99,7 +99,9 @@ export async function accounts({ request, env, params, waitUntil }) {
           now,
         )
       : null;
-  const reset = Boolean(env.RESEND_API_KEY && env.OTP_FROM && env.OTP_SECRET);
+  const reset = [env.RESEND_API_KEY, env.OTP_FROM, env.OTP_SECRET].every(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
   if (action === "me")
     return reply({
       user: profile(await current()),
@@ -233,9 +235,10 @@ export async function accounts({ request, env, params, waitUntil }) {
     const code = String(
       100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
     );
+    const digest = await codeHash(code);
     const row = await get(
       "UPDATE students SET otp=?, expires=?, tries=5 WHERE email=? AND password IS NOT NULL AND (expires IS NULL OR expires<=?) RETURNING id",
-      await codeHash(code),
+      digest,
       now + 600000,
       email,
       now + 540000,
@@ -258,9 +261,24 @@ export async function accounts({ request, env, params, waitUntil }) {
           }),
         })
           .then((r) => {
-            if (!r.ok) console.error("Email delivery failed", r.status);
+            if (!r.ok) throw new Error(String(r.status));
           })
-          .catch((e) => console.error("Email delivery failed", e.name)),
+          .catch(async (error) => {
+            // Preserve a newer request if this one failed after a retry.
+            const status = /^\d{3}$/.test(error.message)
+              ? error.message
+              : error.name;
+            console.error("Reset email delivery failed", status);
+            await sql(
+              "UPDATE students SET otp=NULL, expires=NULL, tries=NULL WHERE id=? AND otp=? AND expires=?",
+              row.id,
+              digest,
+              now + 600000,
+            ).run();
+          })
+          .catch(() =>
+            console.error("Could not invalidate undelivered reset code"),
+          ),
       );
     return reply({});
   }

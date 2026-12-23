@@ -63,3 +63,20 @@ The five stages in catalog.js each cover four modules. Core lessons follow the s
 The animated scene uses Three.js with one WebGL canvas at a time. The interface uses public/nivo.webp when WebGL cannot run, data saving is enabled or a reduced-motion preference is active. Use node render-studio.js after npm run build to regenerate the preview image with Chrome.
 
 Bind Cloudflare Workers AI as AI in the Pages production environment. Chat sends only the learner’s question, the lesson number, active section and up to four recent messages. The Pages Function supplies the public course example. It does not send editor drafts, grades or profile details. The server uses a daily hashed IP key for rate limiting. Chat history lives in component state until cleared or the lesson changes. Node uses course notes by default. To enable AI, configure TUTOR_URL with a separate HTTPS endpoint and set OFFLINE_TUTOR=false. Pages allows 12 requests per visitor IP per UTC day. If the model is unreachable, the interface labels matching course notes as a fallback. See [Cloudflare’s Pages bindings guide](https://developers.cloudflare.com/pages/functions/bindings/).
+
+## Enable live password recovery
+
+The production site is Cloudflare **Pages → codenivo**. Set the values on the Pages project under **Production**. The separate Worker only redirects visitors. It needs no email credentials.
+
+1. In [Resend Domains](https://resend.com/domains), add `mail.codnivo.in`. In the DNS zone for `codnivo.in`, add the exact verification and sending records shown by Resend. Check the final hostnames to avoid repeating the domain suffix. Keep existing mail records. Wait for Resend to show Verified.
+2. In [Resend API Keys](https://resend.com/api-keys), create a sending-only key restricted to the verified domain. Store the key directly in the Cloudflare Pages production settings as the encrypted secret `RESEND_API_KEY`.
+3. In the same settings, add the text variable `OTP_FROM` with the value `Codnivo <no-reply@mail.codnivo.in>`. Use your verified domain if it differs.
+4. Run `openssl rand -hex 32` locally and save the output as the encrypted secret `OTP_SECRET`. Keep it stable across deploys. Never commit either secret, put them in Vite variables or paste them into chat.
+5. Save and retry the latest production deployment from Pages → Deployments. Leave the existing D1, Google and AI bindings intact.
+6. Visit [the account status endpoint](https://codnivo.in/api/me) and check that `reset` is true. This confirms the settings are present. To verify delivery, use Forgot password on a password account you control, enter the six-digit code within ten minutes, then sign in with the new password. Google accounts use Google recovery.
+
+If no message arrives, check the Resend email logs and Pages Functions logs. The app gives a generic response for unknown addresses. A 403 from Resend can indicate sender or key restrictions. Inspect the provider error before changing DNS. Failed sends invalidate the corresponding code.
+
+The independent Workers Builds target uses `wrangler.toml` and `deploy/redirect.js` to route browser visits to https://codnivo.in. Keep the custom domain on Pages. The Pages deployment uses `npm run build:pages` and `dist` with dashboard-managed bindings. The Worker uses `npx wrangler deploy` from the repository root.
+
+See [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) and [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction).
