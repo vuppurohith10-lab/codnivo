@@ -1,11 +1,11 @@
 {
-  "name": "Codnivo — C Programming",
+  "name": "Codnivo — Learn Embedded Systems from Scratch",
   "short_name": "Codnivo",
-  "description": "Interactive C programming course with an in-browser Clang compiler, quizzes, and coding exercises.",
+  "description": "Learn Embedded Systems from scratch with 145 C programming lessons, 31 Arduino Uno R3 labs, an in-browser Clang compiler, circuit simulator, simple notes, and AI tutor.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f7fa",
-  "theme_color": "#ff6325",
+  "theme_color": "#0047ff",
   "icons": [
     {
       "src": "/mark.svg",

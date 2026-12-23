@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { core, lessons, modules, stages } from "../catalog.js";
+import { core, modules, stages } from "../catalog.js";
 import {
   arduinoStages,
   arduinoModules,
@@ -8,7 +8,8 @@ import {
 } from "../arduino-course.js";
 
 const site = "https://codnivo.in";
-const repo = "https://github.com/vuppurohith10-lab/codenivo";
+const email = "vuppurohith10@gmail.com";
+const linkedin = "https://www.linkedin.com/in/rohithvuppu/";
 const esc = (s) =>
   String(s ?? "")
     .replaceAll("&", "&amp;")
@@ -59,14 +60,31 @@ for (const entry of aPages) entry.urlPath = `/learn/arduino/${entry.slug}`;
 const pageStyle = `
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
-  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
-  a { color: #2f74d0; text-decoration: none; font-weight: 600; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; text-decoration: none; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  a { color: #0047ff; text-decoration: none; font-weight: 600; }
   a:hover { text-decoration: underline; }
-  .cta { background: #2f74d0; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
-  .cta:hover { text-decoration: none; background: #235fae; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2f74d0; background: #e8f1fc; padding: 4px 10px; border-radius: 999px; }
+  .cta { background: #0047ff; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .cta:hover { text-decoration: none; background: #0039cc; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
+  .badge.ard { color: #0b6e85; background: #e0f5f9; }
   h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
+  .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
+  .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
+  .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
+  .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
+  .tabs a:hover { text-decoration: none; color: #0f172a; }
+  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 24px; }
+  .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
+  .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
+  .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
+  .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
+  .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
+  .trackCard.ard .go { color: #0b6e85; }
   article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
   pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
   dl { display: grid; gap: 8px; margin: 0; }
@@ -74,50 +92,86 @@ const pageStyle = `
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
   ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
-  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid #e4e5ed; font-size: 13px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   @media (prefers-color-scheme: dark) {
     body { background: #11121a; color: #f6f6fe; }
-    article.card, section.mod { background: #1a1b26; border-color: #303243; }
+    .brand, .trackCard h2 { color: #f8fafc; }
+    article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
+    .trackCard p, dd { color: #d5d6e6; }
     dl div { background: #252638; }
-    dd { color: #d5d6e6; }
-    footer { border-color: #303243; color: #94a3b8; }
+    .tabs, footer { border-color: #303243; }
+    footer { color: #94a3b8; }
     a { color: #60a5fa; }
+    .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tabs a:hover { color: #fff; }
     .badge { background: #1e293b; color: #93c5fd; }
+    .badge.ard { background: #12343d; color: #7dd3fc; }
   }
 `;
 
+const headerHtml = (ctaHref = "/?lesson=0", ctaText = "Start learning") => `
+<header>
+  <a class="brand" href="/">
+    <img src="/mark.svg" alt="Codnivo" />
+    Codnivo
+  </a>
+  <a class="cta" href="${ctaHref}">${esc(ctaText)} →</a>
+</header>`;
+
 const footerHtml = `<footer>
-  <span>Codnivo · Open source under <a href="${repo}/blob/main/LICENSE" rel="noopener noreferrer">ISC License</a></span>
+  <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
   <span>
-    <a href="${repo}" rel="noopener noreferrer">GitHub Repository</a> ·
+    Contact me:
+    <a href="mailto:${email}">${email}</a> ·
+    <a href="${linkedin}" target="_blank" rel="noopener noreferrer">linkedin.com/in/rohithvuppu</a> ·
     <a href="/syllabus">Syllabus</a> ·
-    <a href="/learn/">All lessons</a> ·
     <a href="/security">Security</a>
   </span>
 </footer>`;
 
-function renderLessonPage({ title, badge, summary, keywords, code, runUrl, runLabel, reference, canonicalPath, prev, next }) {
-  const kwHtml = keywords && Object.keys(keywords).length
-    ? `<article class="card"><h2>Key terms in simple words</h2><dl>${Object.entries(keywords)
-        .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
-        .join("")}</dl></article>`
-    : "";
+function renderLessonPage({
+  title,
+  badge,
+  isArduino = false,
+  summary,
+  keywords,
+  code,
+  runUrl,
+  runLabel,
+  reference,
+  canonicalPath,
+  prev,
+  next,
+}) {
+  const kwHtml =
+    keywords && Object.keys(keywords).length
+      ? `<article class="card"><h2>Key terms in simple words</h2><dl>${Object.entries(
+          keywords,
+        )
+          .map(
+            ([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`,
+          )
+          .join("")}</dl></article>`
+      : "";
   const refHtml = reference
     ? `<p>Reference: <a href="${esc(reference[1])}" target="_blank" rel="noopener noreferrer">${esc(reference[0])}</a></p>`
     : "";
-  const navHtml = prev || next
-    ? `<nav style="display:flex;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap">
+  const navHtml =
+    prev || next
+      ? `<nav style="display:flex;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap">
         <span>${prev ? `<a href="${prev.urlPath}">← ${esc(prev.item.title)}</a>` : ""}</span>
         <span>${next ? `<a href="${next.urlPath}">${esc(next.item.title)} →</a>` : ""}</span>
       </nav>`
-    : "";
+      : "";
   const desc = summary.slice(0, 155);
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${esc(title)} — Codnivo</title>
+    <title>${esc(title)} — Codnivo Embedded Systems</title>
     <meta name="description" content="${esc(desc)}" />
     <link rel="canonical" href="${site}${canonicalPath}" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
@@ -128,11 +182,8 @@ function renderLessonPage({ title, badge, summary, keywords, code, runUrl, runLa
   </head>
   <body>
     <main>
-      <header>
-        <a href="/learn/">← All lessons</a>
-        <a class="cta" href="${runUrl}">${esc(runLabel)} →</a>
-      </header>
-      <span class="badge">${esc(badge)}</span>
+      ${headerHtml(runUrl, runLabel)}
+      <span class="badge ${isArduino ? "ard" : ""}">${esc(badge)}</span>
       <h1>${esc(title)}</h1>
       <article class="card">
         <p>${esc(summary)}</p>
@@ -152,8 +203,11 @@ function renderLessonPage({ title, badge, summary, keywords, code, runUrl, runLa
 const publicDir = path.join(process.cwd(), "public");
 const learnDir = path.join(publicDir, "learn");
 const learnArdDir = path.join(learnDir, "arduino");
+const syllabusDir = path.join(publicDir, "syllabus");
 rmSync(learnDir, { recursive: true, force: true });
+rmSync(syllabusDir, { recursive: true, force: true });
 mkdirSync(learnArdDir, { recursive: true });
+mkdirSync(syllabusDir, { recursive: true });
 
 // Generate C & Beyond C lesson pages
 cPages.forEach((entry, i) => {
@@ -178,6 +232,7 @@ aPages.forEach((entry, i) => {
   const html = renderLessonPage({
     title: entry.item.title,
     badge: `Arduino Uno R3 · ${entry.mod?.name ?? "Lab"}`,
+    isArduino: true,
     summary: entry.item.plain || entry.item.detail || "",
     keywords: entry.item.keywords,
     code: entry.item.code,
@@ -197,20 +252,18 @@ const learnIndex = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>All C &amp; Arduino Lessons — Codnivo</title>
-    <meta name="description" content="Browse all ${cPages.length} C17 and Beyond C lessons plus ${aPages.length} Arduino Uno R3 labs with simple explanations and interactive sandboxes." />
+    <title>All Embedded Systems Lessons — Codnivo</title>
+    <meta name="description" content="Browse all ${cPages.length} C17 & Beyond C lessons and ${aPages.length} Arduino Uno R3 labs to learn embedded systems from scratch." />
     <link rel="canonical" href="${site}/learn/" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
   </head>
   <body>
     <main>
-      <header>
-        <a href="/">← Codnivo Home</a>
-        <a class="cta" href="/?lesson=0">Try a lesson →</a>
-      </header>
+      ${headerHtml("/?lesson=0", "Try a lesson")}
+      <span class="badge">Embedded Systems from Scratch</span>
       <h1>All Codnivo Lessons</h1>
-      <p>${cPages.length} C17 &amp; Beyond C lessons and ${aPages.length} interactive Arduino Uno R3 labs.</p>
+      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming Syllabus</a> or <a href="/syllabus/arduino">Arduino Uno R3 Syllabus</a>.</p>
       <section class="mod">
         <h2>C17 &amp; Beyond C (${cPages.length} lessons)</h2>
         <ul class="grid">
@@ -230,7 +283,6 @@ const learnIndex = `<!doctype html>
 `;
 writeFileSync(path.join(learnDir, "index.html"), learnIndex);
 
-// Build syllabus linking every C lesson and every unique Arduino lab URL
 const cPageById = new Map(cPages.map((p) => [p.item.id, p]));
 const aPageById = new Map(aPages.map((p) => [p.item.id, p]));
 
@@ -296,15 +348,16 @@ const arduinoSections = arduinoStages
   })
   .join("\n");
 
-const syllabus = `<!doctype html>
+// 1) /syllabus — Clean chooser page (C and Arduino kept SEPARATE, never merged!)
+const syllabusHub = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>C, Beyond C &amp; Arduino Syllabus — Codnivo</title>
+    <title>Embedded Systems Syllabus — C &amp; Arduino | Codnivo</title>
     <meta
       name="description"
-      content="Complete syllabus for Codnivo's free C17 & Beyond C (${modules.length} modules, ${core.length} lessons) and Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs) courses."
+      content="Choose your syllabus separately: C17 Programming (${modules.length} modules, ${core.length} lessons) or Arduino Uno R3 Embedded C (${arduinoModules.length} modules, ${arduinoLessons.length} labs)."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${site}/syllabus" />
@@ -313,18 +366,93 @@ const syllabus = `<!doctype html>
   </head>
   <body>
     <main>
-      <header>
-        <a href="/">← Codnivo</a>
-        <a class="cta" href="/?lesson=0">Try a lesson →</a>
-      </header>
-      <h1>C &amp; Beyond C Course Syllabus</h1>
+      ${headerHtml("/?page=library", "Open Dashboard")}
+      <span class="badge">Learn Embedded Systems from Scratch</span>
+      <h1>Choose a Syllabus</h1>
+      <p>C Programming and Arduino Uno R3 are listed separately so you can follow each embedded systems track cleanly step by step.</p>
+      <div class="chooser">
+        <a class="trackCard" href="/syllabus/c">
+          <span class="badge">Track 1 · Software Foundations</span>
+          <h2>C Programming Syllabus</h2>
+          <p>${core.length} lessons across ${modules.length} modules and ${stages.length} stages — from printf to pointers, memory, structs, data structures, and Beyond C.</p>
+          <span class="go">View C Syllabus (${modules.length} modules) →</span>
+        </a>
+        <a class="trackCard ard" href="/syllabus/arduino">
+          <span class="badge ard">Track 2 · Hardware Labs</span>
+          <h2>Arduino Uno R3 Syllabus</h2>
+          <p>${arduinoLessons.length} hands-on labs across ${arduinoModules.length} modules — LEDs, PWM, sensors, servo, LCD1602, interrupts, EEPROM, parking &amp; climate stations.</p>
+          <span class="go">View Arduino Syllabus (${arduinoModules.length} modules) →</span>
+        </a>
+      </div>
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+
+// 2) /syllabus/c — ONLY C Programming & Beyond C
+const syllabusC = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C Programming Syllabus — Codnivo Embedded Systems</title>
+    <meta
+      name="description"
+      content="Complete C17 & Beyond C syllabus (${modules.length} modules, ${core.length} lessons) to build strong embedded systems programming foundations."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/c" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+  </head>
+  <body>
+    <main>
+      ${headerHtml("/?lesson=0", "Start C Course")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a class="active" href="/syllabus/c">C Programming (${modules.length} modules)</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+      </nav>
+      <span class="badge">Embedded Systems · Track 1</span>
+      <h1>C Programming Syllabus</h1>
       <p>
         ${core.length} core lessons across ${modules.length} modules and ${stages.length} stages.
         Includes quizzes, graded coding exercises, simple verified notes, and an in-browser WebAssembly Clang compiler.
       </p>
 ${stageSections}
-      <hr style="margin:48px 0;border:0;border-top:1px solid #cbd5e1" />
-      <h1>Arduino &amp; Embedded C Syllabus</h1>
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+
+// 3) /syllabus/arduino — ONLY Arduino Uno R3
+const syllabusArduino = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arduino Uno R3 Syllabus — Codnivo Embedded Systems</title>
+    <meta
+      name="description"
+      content="Complete Arduino Uno R3 & Embedded C syllabus (${arduinoModules.length} modules, ${arduinoLessons.length} interactive labs) with live browser simulator."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/arduino" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+  </head>
+  <body>
+    <main>
+      ${headerHtml("/?page=arduino&lab=0", "Open Arduino Lab")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (${modules.length} modules)</a>
+        <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length} modules)</a>
+      </nav>
+      <span class="badge ard">Embedded Systems · Track 2</span>
+      <h1>Arduino Uno R3 Syllabus</h1>
       <p>
         ${arduinoLessons.length} interactive labs across ${arduinoModules.length} modules and ${arduinoStages.length} stages, each with its own direct link, Wokwi-style Uno R3 simulator, plain-English code explanation, verified notes, and AI tutor.
       </p>
@@ -338,6 +466,8 @@ ${stageSections}
 const sitemapEntries = [
   { loc: `${site}/`, priority: "1.0" },
   { loc: `${site}/syllabus`, priority: "0.9" },
+  { loc: `${site}/syllabus/c`, priority: "0.9" },
+  { loc: `${site}/syllabus/arduino`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
@@ -355,7 +485,9 @@ ${sitemapEntries
 `;
 
 writeFileSync(path.join(publicDir, "sitemap.xml"), sitemap);
-writeFileSync(path.join(publicDir, "syllabus.html"), syllabus);
+writeFileSync(path.join(publicDir, "syllabus.html"), syllabusHub);
+writeFileSync(path.join(syllabusDir, "c.html"), syllabusC);
+writeFileSync(path.join(syllabusDir, "arduino.html"), syllabusArduino);
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), syllabus.html, and ${cPages.length + aPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino, and ${cPages.length + aPages.length} /learn/* pages.`,
 );

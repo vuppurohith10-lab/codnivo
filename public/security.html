@@ -6,7 +6,7 @@
     <title>Security Policy — Codnivo</title>
     <meta
       name="description"
-      content="Codnivo's web security policies covering HTTPS/HSTS, Content Security Policy, authentication, browser sandboxing, AI privacy, and vulnerability reporting."
+      content="Codnivo's web security policies covering HTTPS/HSTS, Content Security Policy, authentication, browser sandboxing, AI privacy, and contact details."
     />
     <link rel="canonical" href="https://codnivo.in/security" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
@@ -16,12 +16,13 @@
       @media (prefers-color-scheme: dark) {
         body { background: #11121a; color: #e5e7eb; }
         article { background: #1a1b26; border-color: #303243; }
+        a { color: #60a5fa; }
       }
       main { max-width: 760px; margin: 0 auto; padding: 40px 20px 72px; }
       article { background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 28px 30px; }
       h1 { margin: 0 0 8px; letter-spacing: -0.03em; }
       h2 { margin-top: 24px; font-size: 18px; }
-      a { color: #2f74d0; font-weight: 600; text-decoration: none; }
+      a { color: #0047ff; font-weight: 600; text-decoration: none; }
       a:hover { text-decoration: underline; }
       code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.9em; }
       ul { padding-left: 20px; }
@@ -32,12 +33,12 @@
       <p><a href="/">← Back to Codnivo</a></p>
       <article>
         <h1>Security Policy</h1>
-        <p>Codnivo protects learners using modern browser security standards and isolated client-side code execution.</p>
+        <p>Codnivo is built to help you learn embedded systems from scratch using modern browser security standards and isolated client-side code execution.</p>
 
         <h2>Transport &amp; Browser Hardening</h2>
         <ul>
           <li><strong>HTTPS &amp; HSTS:</strong> All production traffic is enforced over HTTPS with <code>Strict-Transport-Security</code>.</li>
-          <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, styles, fonts, frames, images, workers, and network connections to Codnivo and Google Identity.</li>
+          <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, styles, fonts, frames, images, workers, and network connections to trusted origins only.</li>
           <li><strong>Clickjacking Protection:</strong> Sets <code>frame-ancestors 'none'</code> and <code>X-Frame-Options: DENY</code>.</li>
           <li><strong>Permissions Policy:</strong> Disables camera, microphone, geolocation, payment, USB, and motion sensor access.</li>
           <li><strong>Cross-Origin Policies:</strong> Enforces <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, and <code>Cross-Origin-Resource-Policy: same-origin</code>.</li>
@@ -47,7 +48,7 @@
         <ul>
           <li><strong>Password Hashing:</strong> Salted <code>scrypt</code> (Node server) and PBKDF2-SHA256 with 100,000 iterations (Cloudflare D1).</li>
           <li><strong>Session Cookies:</strong> Opaque 256-bit tokens stored hashed server-side inside <code>HttpOnly; Secure; SameSite=Lax</code> cookies.</li>
-          <li><strong>CSRF &amp; Abuse Protection:</strong> Requires JSON content-type, <code>X-Codnivo: 1</code>, same-origin validation, 12 KB payload limits, and per-IP rate limiting.</li>
+          <li><strong>CSRF &amp; Abuse Protection:</strong> Requires JSON content-type, <code>X-Codnivo: 1</code>, <code>Sec-Fetch-Site</code> and same-origin checks, 12 KB payload limits, and per-IP rate limiting.</li>
         </ul>
 
         <h2>Code Execution &amp; AI Privacy</h2>
@@ -57,10 +58,10 @@
           <li>Please never paste passwords, API keys, or personal data into Nivo AI chat.</li>
         </ul>
 
-        <h2>Reporting a Security Issue</h2>
+        <h2>Contact Me / Report a Vulnerability</h2>
         <p>
-          Report vulnerabilities privately via
-          <a href="https://github.com/vuppurohith10-lab/codenivo/security/advisories/new" rel="noopener noreferrer">GitHub Security Advisories</a>.
+          Email: <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a><br />
+          LinkedIn: <a href="https://www.linkedin.com/in/rohithvuppu/" target="_blank" rel="noopener noreferrer">linkedin.com/in/rohithvuppu</a>
         </p>
       </article>
     </main>

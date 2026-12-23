@@ -19,8 +19,9 @@ Codnivo is designed to teach C17 and Arduino Uno R3 safely in the browser with s
 - Do not submit passwords, keys, or personal data to Nivo AI.
 - Chat payloads are capped at 900 characters per question and rate-limited.
 
-## Reporting a Vulnerability
-Please report security issues privately through GitHub Security Advisories at:
-https://github.com/vuppurohith10-lab/codenivo/security/advisories/new
+## Contact & Reporting a Vulnerability
+Please report security issues privately via email:
+- Email: `vuppurohith10@gmail.com`
+- LinkedIn: https://www.linkedin.com/in/rohithvuppu/
 
 Include steps to reproduce, the affected URL/file, and expected impact.

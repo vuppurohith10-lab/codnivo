@@ -4,8 +4,8 @@
 :root {
   --ease-mac: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --featured-blue: #2f74d0;
-  --featured-blue-hover: #235fae;
+  --featured-blue: #0047ff;
+  --featured-blue-hover: #0039cc;
 }
 [data-theme="dark"] {
   --featured-blue: #60a5fa;

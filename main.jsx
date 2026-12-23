@@ -324,18 +324,18 @@ function Auth({ config, login, guest, dark, toggle }) {
           Codnivo
         </div>
         <h1>
-          Learn C &amp; Arduino
+          Learn Embedded Systems
           <br />
-          right in your <em>browser.</em>
+          from <em>scratch.</em>
         </h1>
         <p className="vistaLead">
-          {core.length} C17 &amp; Beyond C lessons, 31 interactive Arduino Uno R3
-          labs, an in-browser Clang compiler, quizzes, simple verified notes,
-          and course-wide Nivo AI — nothing to install.
+          Start with C17 foundations ({core.length} lessons, 21 modules) and
+          build real Arduino Uno R3 projects (31 labs, 12 modules) with an
+          in-browser Clang compiler, circuit simulator, simple notes, and Nivo AI.
         </p>
         <div className="vistaPills" aria-label="Course highlights">
-          <span>C17 Compiler</span>
-          <span>Uno R3 Simulator</span>
+          <span>C17 Foundations</span>
+          <span>Arduino Uno R3</span>
           <span>Simple Notes</span>
           <span>Nivo AI</span>
         </div>
@@ -358,23 +358,19 @@ function Auth({ config, login, guest, dark, toggle }) {
           </button>
         </div>
         <div className="vistaLinks">
+          <a href="/syllabus/c">C Syllabus</a>
+          <span>·</span>
+          <a href="/syllabus/arduino">Arduino Syllabus</a>
+          <span>·</span>
+          <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
+          <span>·</span>
           <a
-            href="https://github.com/vuppurohith10-lab/codenivo"
+            href="https://www.linkedin.com/in/rohithvuppu/"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open source on GitHub
+            LinkedIn
           </a>
-          <span>·</span>
-          <a
-            href="https://github.com/vuppurohith10-lab/codenivo/blob/main/LICENSE"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ISC License
-          </a>
-          <span>·</span>
-          <a href="/syllabus">Syllabus</a>
         </div>
       </section>
       <section className="entry">
@@ -1175,7 +1171,7 @@ function App() {
             <span className="featuredEyebrow">
               {user
                 ? `Welcome${user.progress ? " back" : ""}, ${(user.name || "Learner").split(" ")[0]}`
-                : "Learn C & Arduino interactively"}
+                : "Learn Embedded Systems from scratch"}
             </span>
             <h1 className="featuredTitle">
               <span>Featured</span> Learning Content
@@ -1230,7 +1226,7 @@ function App() {
                 <div className="featuredCardMedia">
                   <img
                     src="/course-c.jpg"
-                    alt="MacBook displaying highlighted programming code"
+                    alt="C Programming 3D hexagon badge and code editor"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">C17 · Browser Clang</span>
@@ -1283,7 +1279,7 @@ function App() {
                 <div className="featuredCardMedia">
                   <img
                     src="/course-arduino.jpg"
-                    alt="Arduino Uno R3 board wired to a breadboard"
+                    alt="Arduino Uno R3 with ultrasonic sensor and servo motor"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Uno R3 · Simulator</span>
@@ -1333,7 +1329,7 @@ function App() {
                 <div className="featuredCardMedia">
                   <img
                     src="/course-notes.jpg"
-                    alt="Study desk with laptop, coffee, and technical notebook"
+                    alt="Clean study guide cards with checkmarks and circuit icon"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Verified · Simple</span>
@@ -1385,7 +1381,7 @@ function App() {
                 <div className="featuredCardMedia">
                   <img
                     src="/course-lab.jpg"
-                    alt="Electronics workbench with PCB design and oscilloscope"
+                    alt="Code window connected to a microcontroller circuit board"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Live Sandbox</span>
@@ -2101,34 +2097,23 @@ function App() {
         </article>
       )}
       <footer className="siteFooter">
-        <span>
-          © 2026 Codnivo · Open source (
-          <a
-            href="https://github.com/vuppurohith10-lab/codenivo/blob/main/LICENSE"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ISC License
-          </a>
-          )
-        </span>
+        <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
         <div>
+          <a href="/syllabus/c">C Syllabus</a>
+          <a href="/syllabus/arduino">Arduino Syllabus</a>
+          <a href="/learn/">All lessons</a>
+          <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
           <a
-            href="https://github.com/vuppurohith10-lab/codenivo"
+            href="https://www.linkedin.com/in/rohithvuppu/"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub
+            LinkedIn
           </a>
-          <a href="/syllabus">Syllabus</a>
-          <a href="/learn/">All lessons</a>
           <button type="button" onClick={() => M("security")}>
             <ShieldCheck aria-hidden="true" />
             Security policy
           </button>
-          <a href="/.well-known/security.txt" target="_blank" rel="noopener noreferrer">
-            security.txt
-          </a>
         </div>
       </footer>
       <dialog
@@ -2171,12 +2156,16 @@ function App() {
                   Full Security Policy <ExternalLink aria-hidden="true" />
                 </a>
                 {" · "}
+                <a href="mailto:vuppurohith10@gmail.com">
+                  vuppurohith10@gmail.com
+                </a>
+                {" · "}
                 <a
-                  href="https://github.com/vuppurohith10-lab/codenivo/security/advisories/new"
+                  href="https://www.linkedin.com/in/rohithvuppu/"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Report a vulnerability <ExternalLink aria-hidden="true" />
+                  LinkedIn <ExternalLink aria-hidden="true" />
                 </a>
               </p>
             </>
