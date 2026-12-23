@@ -1164,8 +1164,8 @@ function App() {
               >
                 <div className="featuredCardMedia">
                   <img
-                    src="/course-c.svg"
-                    alt="C Programming interactive editor"
+                    src="/course-c.jpg"
+                    alt="MacBook displaying highlighted programming code"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">C17 · Browser Clang</span>
@@ -1217,8 +1217,8 @@ function App() {
               >
                 <div className="featuredCardMedia">
                   <img
-                    src="/course-arduino.svg"
-                    alt="Arduino Uno R3 interactive simulator"
+                    src="/course-arduino.jpg"
+                    alt="Arduino Uno R3 board wired to a breadboard"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Uno R3 · Simulator</span>
@@ -1267,8 +1267,8 @@ function App() {
               >
                 <div className="featuredCardMedia">
                   <img
-                    src="/course-notes.svg"
-                    alt="Simple verified technical notes"
+                    src="/course-notes.jpg"
+                    alt="Study desk with laptop, coffee, and technical notebook"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Verified · Simple</span>
@@ -1319,8 +1319,8 @@ function App() {
               >
                 <div className="featuredCardMedia">
                   <img
-                    src="/course-lab.svg"
-                    alt="Interactive C compiler and Arduino simulator"
+                    src="/course-lab.jpg"
+                    alt="Electronics workbench with PCB design and oscilloscope"
                     loading="eager"
                   />
                   <span className="featuredCardBadge">Live Sandbox</span>
