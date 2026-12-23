@@ -591,6 +591,28 @@ main.featuredHub {
 
 /* Responsive tweaks */
 @media (max-width: 780px) {
+  header {
+    overflow-x: clip;
+  }
+  header .wrap {
+    min-width: 0;
+  }
+  header nav {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  header nav::-webkit-scrollbar {
+    display: none;
+  }
+  header nav button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .featuredGrid,
   .notesGrid {
     grid-template-columns: 1fr;
