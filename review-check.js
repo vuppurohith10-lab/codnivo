@@ -14,10 +14,10 @@ try {
   assert.equal(
     new Set(modules.flatMap((m) => m.items.flatMap((item) => item.examples)))
       .size,
-    178,
+    184,
   );
-  assert.equal(core.length, 139);
-  assert.equal(sequence("Browser").length, 139);
+  assert.equal(core.length, 145);
+  assert.equal(sequence("Browser").length, 145);
   assert.equal(
     normalize({ current: 11, review: true, done: [12, 57] }).tab,
     "quiz",
@@ -49,16 +49,16 @@ try {
     page.locator(".moduleTabs").getByText(t, { exact: true }).click();
   await page.locator(".hero").waitFor();
   await page.screenshot({ path: "/tmp/single.png" });
-  assert.equal(await page.locator(".module:visible").count(), 20);
-  assert.equal(await page.locator("#moduleJump option:enabled").count(), 20);
-  await page.locator("#moduleJump").selectOption("19");
+  assert.equal(await page.locator(".module:visible").count(), 21);
+  assert.equal(await page.locator("#moduleJump option:enabled").count(), 21);
+  await page.locator("#moduleJump").selectOption("20");
   await page
     .locator(".module")
     .last()
     .locator(".assessmentLink")
     .first()
     .waitFor();
-  assert.equal(await page.locator(".module:visible").count(), 20);
+  assert.equal(await page.locator(".module:visible").count(), 21);
   for (const [j, mod] of modules.entries()) {
     const row = page.locator(".module").nth(j);
     if (

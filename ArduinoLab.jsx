@@ -1,0 +1,776 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Play,
+  Square,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  Send,
+  Trash2,
+  ExternalLink,
+  Copy,
+  Check,
+  Cpu,
+  FileCode2,
+  Braces,
+} from "lucide-react";
+import { buildWokwiDiagram } from "./arduino-course.js";
+import { createArduinoRuntime } from "./arduino-sim.js";
+
+const ardToken =
+  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^\s*#\s*[a-z]+|<[^>\n]+\.h>|\b(?:void|int|long|short|float|double|bool|boolean|byte|char|unsigned|signed|const|volatile|static|if|else|for|while|do|switch|case|default|break|continue|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|DHT11|DHT22|RISING|FALLING|CHANGE|Servo|LiquidCrystal_I2C|DHT|Serial|EEPROM)\b|\b(?:0[bB][01]+|0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[a-zA-Z_]\w*(?=\())/gm;
+
+function highlightArduino(src) {
+  return src.split(ardToken).map((t, i) => {
+    if (!(i % 2)) return t;
+    let color = "#da9aff";
+    if (t.startsWith("//") || t.startsWith("/*")) color = "#7c8294";
+    else if (/^["'<]/.test(t)) color = "#a5df93";
+    else if (/^\s*#/.test(t)) color = "#e5a0ff";
+    else if (/^\d/.test(t)) color = "#ffb579";
+    else if (/^(HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|DHT11|DHT22|RISING|FALLING|CHANGE)$/.test(t))
+      color = "#7dd3fc";
+    else if (/^(Serial|EEPROM|Servo|LiquidCrystal_I2C|DHT)$/.test(t))
+      color = "#ffd166";
+    else if (/^(void|int|long|short|float|double|bool|boolean|byte|char|unsigned|signed|const|volatile|static|if|else|for|while|do|switch|case|default|break|continue|return|true|false)$/.test(t))
+      color = "#da9aff";
+    else color = "#88c9ff";
+    return (
+      <span key={i} style={{ color }}>
+        {t}
+      </span>
+    );
+  });
+}
+
+const ledColors = {
+  red: ["#ff3b30", "#ff8a80"],
+  green: ["#22c55e", "#86efac"],
+  yellow: ["#facc15", "#fef08a"],
+  blue: ["#3b82f6", "#93c5fd"],
+};
+
+function UnoBoard({ snap }) {
+  const lLed = snap.pins[13]?.pwm ?? 0;
+  const topPins = [
+    ["13", true], ["12", false], ["11", true, true], ["10", true, true],
+    ["9", true, true], ["8", false], ["7", false], ["6", true, true],
+    ["5", true, true], ["4", false], ["3", true, true], ["2", false],
+    ["1", false], ["0", false],
+  ];
+  const analogPins = ["A0", "A1", "A2", "A3", "A4", "A5"];
+  const powerPins = ["5V", "3.3", "GND", "GND", "VIN"];
+  return (
+    <svg
+      className="unoBoard"
+      viewBox="0 0 380 265"
+      role="img"
+      aria-label="Arduino Uno R3 board"
+    >
+      {/* Main blue PCB */}
+      <path
+        d="M18 14 H348 L364 30 V236 L348 252 H18 Q8 252 8 242 V24 Q8 14 18 14 Z"
+        fill="#0d6e85"
+        stroke="#0a4f61"
+        strokeWidth="3"
+      />
+      {/* Mounting holes */}
+      {[[28, 30], [344, 34], [344, 232], [28, 236]].map(([cx, cy], i) => (
+        <g key={i}>
+          <circle cx={cx} cy={cy} r="7" fill="#e5c87b" />
+          <circle cx={cx} cy={cy} r="4" fill="#1b1e28" />
+        </g>
+      ))}
+      {/* USB-B Port */}
+      <rect x="-2" y="42" width="54" height="48" rx="4" fill="#c9d1d9" stroke="#7d8792" strokeWidth="2" />
+      <rect x="4" y="50" width="38" height="32" rx="2" fill="#e5ecf2" opacity="0.55" />
+      {/* DC Barrel Jack */}
+      <rect x="-2" y="182" width="60" height="42" rx="4" fill="#20252d" stroke="#111419" strokeWidth="2" />
+      {/* Reset button */}
+      <rect x="46" y="18" width="22" height="22" rx="4" fill="#cbd5e1" />
+      <circle cx="57" cy="29" r="6" fill="#e03131" />
+      {/* Top Digital Header */}
+      <rect x="92" y="20" width="248" height="20" rx="3" fill="#171b22" />
+      {topPins.map(([num, , isPwm], idx) => {
+        const x = 101 + idx * 17;
+        const p = snap.pins[Number(num)];
+        const active = p && p.digital > 0;
+        return (
+          <g key={num}>
+            <rect
+              x={x - 4}
+              y={26}
+              width="8"
+              height="8"
+              rx="1.5"
+              fill={active ? "#ff922b" : "#3a414d"}
+              stroke={active ? "#ffe066" : "#6b7280"}
+              strokeWidth="0.9"
+            />
+            <text
+              x={x}
+              y={52}
+              textAnchor="middle"
+              fontSize="7.5"
+              fill="#e6f6fa"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              {isPwm ? "~" : ""}
+              {num}
+            </text>
+          </g>
+        );
+      })}
+      {/* Bottom Power Header */}
+      <rect x="92" y="226" width="96" height="20" rx="3" fill="#171b22" />
+      {powerPins.map((label, idx) => {
+        const x = 104 + idx * 18;
+        return (
+          <g key={idx}>
+            <rect x={x - 4} y={232} width="8" height="8" rx="1.5" fill="#3a414d" stroke="#6b7280" strokeWidth="0.9" />
+            <text x={x} y={221} textAnchor="middle" fontSize="6.8" fill="#cdeef5" fontFamily="JetBrains Mono, monospace">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      {/* Bottom Analog Header */}
+      <rect x="218" y="226" width="114" height="20" rx="3" fill="#171b22" />
+      {analogPins.map((label, idx) => {
+        const x = 230 + idx * 18;
+        const val = snap.analog[label] ?? 0;
+        const lit = val > 20;
+        return (
+          <g key={label}>
+            <rect
+              x={x - 4}
+              y={232}
+              width="8"
+              height="8"
+              rx="1.5"
+              fill={lit ? "#a78bfa" : "#3a414d"}
+              stroke={lit ? "#ddd6fe" : "#6b7280"}
+              strokeWidth="0.9"
+            />
+            <text x={x} y={221} textAnchor="middle" fontSize="7.5" fill="#e6f6fa" fontFamily="JetBrains Mono, monospace">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      {/* Board labels */}
+      <text x="128" y="96" fontSize="21" fontWeight="800" fill="#ffffff" letterSpacing="-0.5" fontFamily="Inter Variable, sans-serif">
+        ARDUINO
+      </text>
+      <text x="234" y="96" fontSize="14" fontWeight="700" fill="#9eeaf7" fontFamily="Inter Variable, sans-serif">
+        UNO R3
+      </text>
+      <text x="128" y="111" fontSize="8" fill="#c7eef7" fontFamily="JetBrains Mono, monospace">
+        CODNIVO SIM • ATmega328P • 5V
+      </text>
+      {/* Onboard status LEDs */}
+      <g fontFamily="JetBrains Mono, monospace" fontSize="7" fill="#d8f5fa">
+        {/* L (Pin 13) */}
+        <rect x="112" y="128" width="10" height="6" rx="1.5" fill={lLed > 0 ? "#ffb703" : "#405158"} />
+        {lLed > 0 && (
+          <circle cx="117" cy="131" r="10" fill="#ffb703" opacity={(lLed / 255) * 0.55} />
+        )}
+        <text x="126" y="134">L</text>
+        {/* TX */}
+        <rect x="112" y="143" width="10" height="6" rx="1.5" fill={snap.tx ? "#facc15" : "#405158"} />
+        <text x="126" y="149">TX</text>
+        {/* RX */}
+        <rect x="112" y="158" width="10" height="6" rx="1.5" fill={snap.rx ? "#38bdf8" : "#405158"} />
+        <text x="126" y="164">RX</text>
+        {/* ON */}
+        <rect x="314" y="118" width="10" height="6" rx="1.5" fill={snap.running ? "#4ade80" : "#22543d"} />
+        {snap.running && <circle cx="319" cy="121" r="8" fill="#4ade80" opacity="0.45" />}
+        <text x="298" y="124">ON</text>
+      </g>
+      {/* ATmega328P DIP Chip */}
+      <rect x="172" y="146" width="154" height="46" rx="4" fill="#1c2026" stroke="#0d0f13" strokeWidth="2" />
+      <circle cx="180" cy="169" r="3" fill="#3a414d" />
+      <text x="249" y="172" textAnchor="middle" fontSize="9.5" fill="#9ca3af" fontFamily="JetBrains Mono, monospace">
+        ATMEGA328P-PU
+      </text>
+      {Array.from({ length: 14 }, (_, i) => (
+        <g key={i} fill="#b8c1cc">
+          <rect x={180 + i * 10} y="140" width="4" height="7" />
+          <rect x={180 + i * 10} y="191" width="4" height="7" />
+        </g>
+      ))}
+      {/* Crystal */}
+      <rect x="92" y="182" width="32" height="14" rx="7" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+      <text x="108" y="191.5" textAnchor="middle" fontSize="6" fill="#334155" fontFamily="JetBrains Mono, monospace">
+        16MHz
+      </text>
+    </svg>
+  );
+}
+
+function PartCard({ part, snap, runtime }) {
+  if (part.type === "led") {
+    const val = snap.pins[part.pin]?.pwm ?? 0;
+    const [base, bright] = ledColors[part.color] || ledColors.red;
+    const op = val / 255;
+    return (
+      <div className="ardPart">
+        <span className="ardWireDot" style={{ background: base }} />
+        <svg viewBox="0 0 60 66" className="ardSvg" aria-hidden="true">
+          {op > 0.02 && (
+            <circle cx="30" cy="24" r={16 + op * 10} fill={base} opacity={op * 0.52} />
+          )}
+          <path d="M18 36 V22 A12 12 0 0 1 42 22 V36 Z" fill={op > 0.05 ? bright : base} opacity={0.35 + op * 0.65} stroke={base} strokeWidth="2" />
+          <rect x="14" y="36" width="32" height="6" rx="2" fill={base} opacity={0.6 + op * 0.4} />
+          <rect x="22" y="42" width="3" height="20" fill="#cbd5e1" />
+          <rect x="35" y="42" width="3" height="16" fill="#94a3b8" />
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>{val > 0 ? `ON · PWM ${val}/255` : "OFF"}</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "rgb") {
+    const r = snap.pins[part.pins[0]]?.pwm ?? 0;
+    const g = snap.pins[part.pins[1]]?.pwm ?? 0;
+    const b = snap.pins[part.pins[2]]?.pwm ?? 0;
+    const lum = Math.max(r, g, b) / 255;
+    const col = `rgb(${r},${g},${b})`;
+    return (
+      <div className="ardPart">
+        <span className="ardWireDot" style={{ background: lum > 0.05 ? col : "#64748b" }} />
+        <svg viewBox="0 0 64 66" className="ardSvg" aria-hidden="true">
+          {lum > 0.05 && <circle cx="32" cy="24" r={16 + lum * 10} fill={col} opacity={lum * 0.55} />}
+          <path d="M20 36 V22 A12 12 0 0 1 44 22 V36 Z" fill={lum > 0.05 ? col : "#334155"} stroke="#e2e8f0" strokeWidth="1.5" />
+          <rect x="16" y="36" width="32" height="6" rx="2" fill="#475569" />
+          <rect x="19" y="42" width="2.5" height="18" fill="#f87171" />
+          <rect x="27" y="42" width="2.5" height="20" fill="#4ade80" />
+          <rect x="35" y="42" width="2.5" height="18" fill="#60a5fa" />
+          <rect x="43" y="42" width="2.5" height="16" fill="#94a3b8" />
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>RGB({r}, {g}, {b})</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "button") {
+    const pressed = snap.pins[part.pin]?.pressed;
+    const [base] = ledColors[part.color] || ledColors.red;
+    return (
+      <div className="ardPart">
+        <button
+          type="button"
+          className={"ardBtn " + (pressed ? "down" : "")}
+          style={{ "--btnCol": base }}
+          aria-pressed={!!pressed}
+          onPointerDown={() => runtime.current?.setButton(part.pin, true)}
+          onPointerUp={() => runtime.current?.setButton(part.pin, false)}
+          onPointerLeave={() => pressed && runtime.current?.setButton(part.pin, false)}
+          onKeyDown={(e) => {
+            if ((e.key === " " || e.key === "Enter") && !pressed) {
+              runtime.current?.setButton(part.pin, true);
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " " || e.key === "Enter") {
+              runtime.current?.setButton(part.pin, false);
+            }
+          }}
+        >
+          <span />
+        </button>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>{pressed ? "PRESSED (LOW)" : "Hold or click"}</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "pot") {
+    const val = snap.analog[part.pin] ?? part.value ?? 512;
+    const deg = -135 + (val / 1023) * 270;
+    const volts = ((val * 5) / 1023).toFixed(2);
+    return (
+      <div className="ardPart ardPartWide">
+        <svg viewBox="0 0 60 60" className="ardSvg" aria-hidden="true">
+          <rect x="8" y="8" width="44" height="44" rx="8" fill="#1e3a8a" stroke="#60a5fa" strokeWidth="1.5" />
+          <circle cx="30" cy="30" r="16" fill="#0f172a" stroke="#cbd5e1" strokeWidth="2" />
+          <g transform={`rotate(${deg} 30 30)`}>
+            <line x1="30" y1="30" x2="30" y2="16" stroke="#ff922b" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <input
+            type="range"
+            min="0"
+            max="1023"
+            value={val}
+            aria-label={part.label}
+            onChange={(e) => runtime.current?.setAnalog(part.pin, Number(e.target.value))}
+          />
+          <small>{val} / 1023 · {volts} V</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "servo") {
+    const angle = snap.servos[part.pin] ?? 90;
+    return (
+      <div className="ardPart">
+        <svg viewBox="0 0 92 70" className="ardSvgWide" aria-hidden="true">
+          <rect x="8" y="28" width="76" height="32" rx="4" fill="#2563eb" stroke="#1e40af" strokeWidth="2" />
+          <rect x="2" y="34" width="88" height="7" rx="2" fill="#3b82f6" />
+          <circle cx="58" cy="30" r="10" fill="#1d4ed8" />
+          <g transform={`rotate(${angle - 90} 58 30)`}>
+            <rect x="52" y="6" width="12" height="28" rx="6" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.5" />
+            <circle cx="58" cy="30" r="4" fill="#475569" />
+          </g>
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>{angle}°</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "buzzer") {
+    const active = snap.tone?.active;
+    return (
+      <div className="ardPart">
+        <svg viewBox="0 0 64 64" className="ardSvg" aria-hidden="true">
+          {active && (
+            <>
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#a78bfa" strokeWidth="2" opacity="0.7" />
+              <circle cx="32" cy="32" r="30" fill="none" stroke="#c4b5fd" strokeWidth="1.5" opacity="0.4" />
+            </>
+          )}
+          <circle cx="32" cy="32" r="20" fill="#18181b" stroke="#52525b" strokeWidth="2" />
+          <circle cx="32" cy="32" r="7" fill="#d4d4d8" />
+          <circle cx="32" cy="32" r="3" fill="#27272a" />
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>{active ? `${snap.tone.freq} Hz` : "Silent"}</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "lcd") {
+    const rows = snap.lcd?.rows || ["                ", "                "];
+    const lit = snap.lcd?.backlight !== false;
+    return (
+      <div className="ardPart ardPartFull">
+        <div className={"ardLcd " + (lit ? "lit" : "")} aria-label="16x2 I2C LCD">
+          <div className="ardLcdRow">{rows[0]}</div>
+          <div className="ardLcdRow">{rows[1]}</div>
+        </div>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <small>I2C 0x27 · SDA=A4, SCL=A5</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "ultrasonic") {
+    const dist = snap.sensors?.distance ?? part.distance ?? 80;
+    return (
+      <div className="ardPart ardPartWide">
+        <svg viewBox="0 0 92 52" className="ardSvgWide" aria-hidden="true">
+          <rect x="4" y="6" width="84" height="40" rx="5" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.5" />
+          <circle cx="24" cy="26" r="14" fill="#e2e8f0" stroke="#64748b" strokeWidth="2" />
+          <circle cx="24" cy="26" r="8" fill="#334155" />
+          <circle cx="68" cy="26" r="14" fill="#e2e8f0" stroke="#64748b" strokeWidth="2" />
+          <circle cx="68" cy="26" r="8" fill="#334155" />
+        </svg>
+        <div className="ardPartMeta">
+          <b>{part.label}</b>
+          <input
+            type="range"
+            min="2"
+            max="400"
+            value={dist}
+            aria-label={part.label}
+            onChange={(e) => runtime.current?.setSensor("distance", Number(e.target.value))}
+          />
+          <small>{dist} cm</small>
+        </div>
+      </div>
+    );
+  }
+  if (part.type === "dht22") {
+    const t = snap.sensors?.temp ?? part.temp ?? 26;
+    const h = snap.sensors?.humidity ?? part.humidity ?? 55;
+    return (
+      <div className="ardPart ardPartWide">
+        <div className="ardPartMeta" style={{ width: "100%" }}>
+          <b>{part.label}</b>
+          <label className="ardSliderRow">
+            <span>Temp</span>
+            <input
+              type="range"
+              min="-10"
+              max="60"
+              value={t}
+              aria-label="DHT22 temperature"
+              onChange={(e) => runtime.current?.setSensor("temp", Number(e.target.value))}
+            />
+            <small>{t}°C</small>
+          </label>
+          <label className="ardSliderRow">
+            <span>Hum</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={h}
+              aria-label="DHT22 humidity"
+              onChange={(e) => runtime.current?.setSensor("humidity", Number(e.target.value))}
+            />
+            <small>{h}%</small>
+          </label>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+export default function ArduinoLab({ lesson }) {
+  const storageKey = "ard_code_" + lesson.id;
+  const [code, setCode] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) ?? lesson.code;
+    } catch {
+      return lesson.code;
+    }
+  });
+  const [editorTab, setEditorTab] = useState("sketch");
+  const [speed, setSpeed] = useState(1);
+  const [muted, setMuted] = useState(true);
+  const [serial, setSerial] = useState([]);
+  const [txText, setTxText] = useState("");
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const runtime = useRef(null);
+  const audioCtx = useRef(null);
+  const osc = useRef(null);
+  const preRef = useRef(null);
+  const numRef = useRef(null);
+  const logRef = useRef(null);
+
+  const diagramJson = useMemo(
+    () => JSON.stringify(buildWokwiDiagram(lesson), null, 2),
+    [lesson],
+  );
+
+  const [snap, setSnap] = useState(() => {
+    const temp = createArduinoRuntime({ initialParts: lesson.parts });
+    return temp.snapshot();
+  });
+
+  function stopAudio() {
+    try {
+      osc.current?.stop();
+    } catch {}
+    osc.current = null;
+  }
+  function playTone(freq, on) {
+    stopAudio();
+    if (!on || muted || typeof AudioContext === "undefined") return;
+    try {
+      audioCtx.current ??= new AudioContext();
+      if (audioCtx.current.state === "suspended") audioCtx.current.resume();
+      const o = audioCtx.current.createOscillator();
+      const g = audioCtx.current.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      g.gain.value = 0.04;
+      o.connect(g);
+      g.connect(audioCtx.current.destination);
+      o.start();
+      osc.current = o;
+    } catch {}
+  }
+
+  useEffect(() => {
+    return () => {
+      runtime.current?.stop();
+      stopAudio();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [serial]);
+
+  useEffect(() => {
+    runtime.current?.setSpeed(speed);
+  }, [speed]);
+
+  useEffect(() => {
+    if (muted) stopAudio();
+  }, [muted]);
+
+  function startSim() {
+    runtime.current?.stop();
+    setError("");
+    setSerial([]);
+    const rt = createArduinoRuntime({
+      initialParts: lesson.parts,
+      speed,
+      onState: (s) => setSnap(s),
+      onSerial: (line) => setSerial((prev) => [...prev.slice(-149), line]),
+      onTone: (f, active) => playTone(f, active),
+    });
+    runtime.current = rt;
+    rt.start(code).catch((e) => {
+      setError(e?.message || String(e));
+    });
+  }
+  function stopSim() {
+    runtime.current?.stop();
+    stopAudio();
+  }
+  function resetSketch() {
+    stopSim();
+    setCode(lesson.code);
+    setSerial([]);
+    setError("");
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+    const temp = createArduinoRuntime({ initialParts: lesson.parts });
+    setSnap(temp.snapshot());
+  }
+  function sendSerial(e) {
+    e.preventDefault();
+    if (!txText) return;
+    runtime.current?.sendSerial(txText);
+    setSerial((prev) => [...prev.slice(-149), "> " + txText]);
+    setTxText("");
+  }
+
+  const activePins = Object.entries(snap.pins).filter(
+    ([k, p]) => p.mode !== "INPUT" || p.digital > 0 || p.pressed || Number(k) === 13,
+  );
+
+  return (
+    <section className="wokwi" aria-label="Arduino Uno R3 Simulator">
+      <div className="wokwiBar">
+        <div className="wokwiTabs" role="group" aria-label="Simulator files">
+          <button
+            type="button"
+            aria-pressed={editorTab === "sketch"}
+            onClick={() => setEditorTab("sketch")}
+          >
+            <FileCode2 aria-hidden="true" />
+            sketch.ino
+          </button>
+          <button
+            type="button"
+            aria-pressed={editorTab === "diagram"}
+            onClick={() => setEditorTab("diagram")}
+          >
+            <Braces aria-hidden="true" />
+            diagram.json
+          </button>
+        </div>
+        <div className="grow" />
+        <label className="wokwiSpeed">
+          Speed
+          <select
+            value={speed}
+            aria-label="Simulation speed"
+            onChange={(e) => setSpeed(Number(e.target.value))}
+          >
+            <option value={0.5}>0.5×</option>
+            <option value={1}>1×</option>
+            <option value={2}>2×</option>
+            <option value={4}>4×</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className="wokwiIcon"
+          title={muted ? "Unmute buzzer audio" : "Mute buzzer audio"}
+          aria-label={muted ? "Unmute buzzer audio" : "Mute buzzer audio"}
+          onClick={() => setMuted((m) => !m)}
+        >
+          {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          className="wokwiIcon"
+          title="Reset sketch"
+          aria-label="Reset sketch"
+          onClick={resetSketch}
+        >
+          <RotateCcw aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="wokwiIcon"
+          title="Copy sketch"
+          aria-label="Copy sketch"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(editorTab === "sketch" ? code : diagramJson);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1400);
+            } catch {}
+          }}
+        >
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        </button>
+        {snap.running ? (
+          <button type="button" className="wokwiStop" onClick={stopSim}>
+            <Square aria-hidden="true" fill="currentColor" />
+            Stop
+          </button>
+        ) : (
+          <button type="button" className="wokwiPlay" onClick={startSim}>
+            <Play aria-hidden="true" fill="currentColor" />
+            Start
+          </button>
+        )}
+      </div>
+
+      <div className="wokwiGrid">
+        {/* Left: Code + Serial Monitor */}
+        <div className="wokwiLeft">
+          {editorTab === "sketch" ? (
+            <div className="source wokwiEditor">
+              <pre ref={numRef} aria-hidden="true">
+                {code
+                  .split("\n")
+                  .map((_, i) => i + 1)
+                  .join("\n")}
+              </pre>
+              <pre ref={preRef} aria-hidden="true">
+                {highlightArduino(code + "\n")}
+              </pre>
+              <textarea
+                spellCheck={false}
+                aria-label="Arduino sketch code"
+                wrap="off"
+                value={code}
+                readOnly={snap.running}
+                onScroll={(e) => {
+                  if (preRef.current && numRef.current) {
+                    preRef.current.scrollTop = numRef.current.scrollTop =
+                      e.target.scrollTop;
+                    preRef.current.scrollLeft = e.target.scrollLeft;
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (snap.running) return;
+                  if (e.key === "Tab") {
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    const s = el.selectionStart,
+                      end = el.selectionEnd;
+                    const next = code.slice(0, s) + "  " + code.slice(end);
+                    setCode(next);
+                    try {
+                      localStorage.setItem(storageKey, next);
+                    } catch {}
+                    requestAnimationFrame(() => {
+                      el.selectionStart = el.selectionEnd = s + 2;
+                    });
+                  }
+                }}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  setError("");
+                  try {
+                    localStorage.setItem(storageKey, e.target.value);
+                  } catch {}
+                }}
+              />
+            </div>
+          ) : (
+            <pre className="wokwiDiagram">{diagramJson}</pre>
+          )}
+          {error && (
+            <div className="wokwiError" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="wokwiSerial">
+            <div className="wokwiSerialHead">
+              <span>Serial Monitor · 9600 baud</span>
+              <button
+                type="button"
+                title="Clear serial monitor"
+                aria-label="Clear serial monitor"
+                onClick={() => setSerial([])}
+              >
+                <Trash2 aria-hidden="true" />
+              </button>
+            </div>
+            <pre ref={logRef} aria-live="polite">
+              {serial.length
+                ? serial.join("\n")
+                : snap.running
+                  ? "Running… waiting for Serial output."
+                  : "Click Start to simulate this Arduino Uno R3 sketch."}
+            </pre>
+            <form onSubmit={sendSerial}>
+              <input
+                type="text"
+                aria-label="Serial input"
+                placeholder="Send to Serial (e.g. 1, 0, ?)"
+                value={txText}
+                onChange={(e) => setTxText(e.target.value)}
+              />
+              <button type="submit" aria-label="Send serial message">
+                <Send aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Right: Wokwi-style Circuit Canvas */}
+        <div className="wokwiCanvas">
+          <div className="wokwiCanvasTop">
+            <span className={"wokwiStatus " + (snap.running ? "on" : "")}>
+              <i />
+              {snap.running ? "Simulating · 16 MHz" : "Ready · Uno R3"}
+            </span>
+            <a
+              href="https://wokwi.com/projects/new/arduino-uno"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="wokwiExt"
+            >
+              Open in Wokwi <ExternalLink aria-hidden="true" />
+            </a>
+          </div>
+          <div className="wokwiBoardWrap">
+            <UnoBoard snap={snap} />
+          </div>
+          {(lesson.parts?.length ?? 0) > 0 && (
+            <div className="ardParts">
+              {lesson.parts.map((part) => (
+                <PartCard key={part.id} part={part} snap={snap} runtime={runtime} />
+              ))}
+            </div>
+          )}
+          <div className="wokwiPins">
+            <Cpu aria-hidden="true" />
+            {activePins.slice(0, 7).map(([pin, state]) => (
+              <span key={pin} className={state.digital > 0 ? "hi" : ""}>
+                D{pin}: {state.isPwm ? `${state.pwm}` : state.digital ? "HIGH" : "LOW"}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

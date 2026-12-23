@@ -1,6 +1,6 @@
 import Review from "./Review.jsx";
 import { score, matches } from "./assessments.js";
-import React, { useState as state, useEffect as effect, useRef } from "react";
+import React, { useState as state, useEffect as effect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
@@ -27,6 +27,7 @@ import {
   CodeXml,
   Layers,
   GraduationCap,
+  Cpu,
 } from "lucide-react";
 import "./fonts.css";
 import "./style.css";
@@ -34,6 +35,8 @@ import "./welcome.css";
 import Studio from "./Studio.jsx";
 import Tutor from "./Tutor.jsx";
 import "./refresh.css";
+import "./arduino.css";
+const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
 import {
   Eye,
   EyeOff,
@@ -97,13 +100,16 @@ function parseUrlRoute() {
       ? "Compiler"
       : pageParam === "bookmarks"
         ? "Bookmarks"
-        : pageParam === "library"
-          ? "Library"
-          : "Course";
+        : pageParam === "arduino"
+          ? "Arduino"
+          : pageParam === "library"
+            ? "Library"
+            : "Course";
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
     pageParam === "compiler" ||
     pageParam === "bookmarks" ||
+    pageParam === "arduino" ||
     pageParam === "library";
   return {
     lessonId: lessonId !== null && lessons[lessonId] ? lessonId : null,
@@ -116,6 +122,7 @@ function buildUrl(page, lessonId, tab) {
   const q = new URLSearchParams();
   if (page === "Compiler") q.set("page", "compiler");
   else if (page === "Bookmarks") q.set("page", "bookmarks");
+  else if (page === "Arduino") q.set("page", "arduino");
   else if (page === "Library") q.set("page", "library");
   else if (Number.isInteger(lessonId) && lessons[lessonId]) {
     q.set("lesson", String(lessonId));
@@ -940,9 +947,10 @@ function App() {
       />
     );
   const nav = [
-    ["Course", BookOpen],
-    ["Compiler", Terminal],
-    ["Bookmarks", Bookmark],
+    ["Course", BookOpen, "C Course"],
+    ["Arduino", Cpu, "Arduino"],
+    ["Compiler", Terminal, "Compiler"],
+    ["Bookmarks", Bookmark, "Bookmarks"],
   ];
   return (
     <>
@@ -954,7 +962,7 @@ function App() {
           </button>
           {page !== "Library" && (
             <nav>
-              {nav.map(([name, Icon]) => (
+              {nav.map(([name, Icon, text]) => (
                 <button
                   key={name}
                   className={page === name ? "active" : ""}
@@ -966,8 +974,8 @@ function App() {
                     scrollTo(0, 0);
                   }}
                 >
-                  <Icon />
-                  {name}
+                  <Icon aria-hidden="true" />
+                  {text}
                 </button>
               ))}
             </nav>
@@ -1001,6 +1009,48 @@ function App() {
             Welcome{user.progress ? " back" : ""},{" "}
             {(user.name || "Learner").split(" ")[0]}!
           </h1>
+          <div className="courseGrid" role="group" aria-label="Choose a course">
+            <div className="courseCard active">
+              <div className="courseCardIcon">
+                <CodeXml aria-hidden="true" />
+              </div>
+              <div className="courseCardMeta">
+                {modules.length} modules · {core.length} lessons · {percent}% done
+              </div>
+              <h3>C Programming</h3>
+              <p>
+                Learn C17 from first printf to pointers, structs, sorting, Tic Tac
+                Toe and testing with our built-in Clang browser compiler.
+              </p>
+              <button className="orange" onClick={() => showLibrary(true)}>
+                Start learning <ArrowRight aria-hidden="true" />
+              </button>
+            </div>
+            <div className="courseCard">
+              <div className="courseCardIcon ard">
+                <Cpu aria-hidden="true" />
+              </div>
+              <div className="courseCardMeta">
+                12 modules · 30 lessons · Uno R3 Simulator
+              </div>
+              <h3>Arduino &amp; Embedded C</h3>
+              <p>
+                Build LED, sensor, servo, buzzer, LCD1602, interrupt and EEPROM
+                projects inside our Wokwi-style interactive simulator with AI tutor.
+              </p>
+              <button
+                className="ardBtnPrimary"
+                onClick={() => {
+                  setDemo(null);
+                  V("Arduino");
+                  syncUrl("Arduino", 0, "lesson");
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Open Arduino lab <ArrowRight aria-hidden="true" />
+              </button>
+            </div>
+          </div>
           <section className="courseBanner" aria-labelledby="course-title">
             <Studio />
             <div className="bannerCopy">
@@ -1014,7 +1064,7 @@ function App() {
                 code right in the browser.
               </p>
               <button className="orange" onClick={() => showLibrary(true)}>
-                Start learning <ArrowRight />
+                Continue C course <ArrowRight />
               </button>
             </div>
           </section>
@@ -1080,6 +1130,16 @@ function App() {
             ))}
           </section>
         </main>
+      ) : page === "Arduino" ? (
+        <Suspense
+          fallback={
+            <main className="standalone">
+              <p role="status">Loading Arduino Uno R3 lab…</p>
+            </main>
+          }
+        >
+          <ArduinoCourse />
+        </Suspense>
       ) : page === "Course" ? (
         <main className="wrap">
           {drawer && <div className="shade" onClick={() => S(false)} />}

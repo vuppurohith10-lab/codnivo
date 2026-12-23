@@ -1012,11 +1012,61 @@ tasks.push([
     pair,
   ),
 ]);
+extra.push([
+  178,
+  181,
+  quiz(
+    180,
+    "Which GCC flag links math.h functions like sqrt on Linux?",
+    "-lm",
+    "-lc",
+    "-Wall",
+    "The -lm flag links the standard math library.",
+  ),
+  quiz(
+    182,
+    "In bubble sort, which elements are compared on each inner step?",
+    "Adjacent elements",
+    "Only the first and last",
+    "Every odd index",
+    "Bubble sort compares neighboring entries and swaps them if they are out of order.",
+  ),
+]);
+tasks.push([
+  task(
+    "Sort three numbers",
+    "Sort the three values in a[0], a[1] and a[2] in ascending order and print them separated by spaces.",
+    'for (int i = 0; i < 2; i++) for (int j = 0; j < 2 - i; j++) { @ }~printf("%d %d %d", a[0], a[1], a[2]);',
+    "if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }",
+    "Compare neighboring slots and swap them using a temporary variable when the left value is larger.",
+    [
+      ["9 2 5", "2 5 9"],
+      ["3 3 1", "1 3 3"],
+      ["-1 8 0", "-1 0 8"],
+    ],
+    "",
+    triple,
+  ),
+  task(
+    "Check a winning row",
+    "Complete rowWin. Return 'X' or 'O' if any of the 3 rows has three matching player symbols ('_' means empty), else return 'N'.",
+    'char b[3][3] = { {s[0],s[1],s[2]}, {s[3],s[4],s[5]}, {s[6],s[7],s[8]} };~printf("%c", rowWin(b));',
+    "for (int i = 0; i < 3; i++) if ((b[i][0] == 'X' || b[i][0] == 'O') && b[i][0] == b[i][1] && b[i][1] == b[i][2]) return b[i][0];~return 'N';",
+    "Check each row and verify the first cell is 'X' or 'O' so three empty '_' cells never count as a win.",
+    [
+      ["___XXX___", "X"],
+      ["XO_OOO_X_", "O"],
+      ["XOXOXOOXO", "N"],
+    ],
+    "char rowWin(char b[3][3]) {~    @~}",
+    word,
+  ),
+]);
 export const assessments = {};
 // These keys identify the existing submissions independently of syllabus order.
 const keys = [
   11, 17, 20, 27, 31, 39, 44, 49, 52, 56, 69, 93, 111, 126, 138, 150, 159, 167,
-  172, 177,
+  172, 177, 183,
 ];
 keys.forEach((id, i) => {
   const module = modules.find((m) => m.key === id);

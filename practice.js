@@ -1,4 +1,5 @@
 import {capstone} from "./capstone.js";
+import {cProjects} from "./c-projects.js";
 // Original questions keyed by permanent lesson IDs. Each row has a reference,
 // a question, the correct answer, two alternatives and a short explanation.
 const rows = String.raw`
@@ -226,7 +227,7 @@ export const questions = rows
     return { question, answer, options, why, source: reference(key) };
   });
 
-for (const {id,q:[question,answer,a,b,why],reference:source} of capstone){
+for (const {id,q:[question,answer,a,b,why],reference:source} of [...capstone, ...cProjects]){
  const options=[a,b];options.splice(id%3,0,answer);
  questions.push({question,answer,options,why,source});
 }

@@ -1,11 +1,13 @@
 import { lessons, modules } from "./catalog.js";
 import { assessments } from "./assessments.js";
+import { arduinoLessons, arduinoModules } from "./arduino-course.js";
 
-export function studyNotes(lesson, question) {
+export function studyNotes(lesson, question, track = "c") {
+  const pool = track === "arduino" ? arduinoLessons : lessons;
   const tokens = question.toLowerCase().match(/[a-z0-9_]+/g) || [];
   let best = lesson,
     score = 0;
-  for (const l of lessons) {
+  for (const l of pool) {
     const title = l.title.toLowerCase().match(/[a-z0-9_]+/g) || [];
     const keywords = Object.keys(l.keywords).map((k) => k.toLowerCase());
     const count = tokens
@@ -60,20 +62,23 @@ export function studyNotes(lesson, question) {
       : best.plain + "\n\n" + best.example + "\n" + best.code,
   };
 }
-export function promptFor({ lesson, tab, question, history = [] }) {
-  const l = lessons[lesson];
+export function promptFor({ lesson, tab, track = "c", question, history = [] }) {
   if (
     !Number.isInteger(lesson) ||
-    !l ||
     typeof question !== "string" ||
     !question.trim() ||
     question.length > 900 ||
     !Array.isArray(history)
   )
     return null;
-  const m = modules[l.module];
+  const isArduino = track === "arduino";
+  const l = isArduino ? arduinoLessons[lesson] : lessons[lesson];
+  if (!l) return null;
+  const m = isArduino
+    ? arduinoModules.find((mod) => mod.ids.includes(l.id))
+    : modules[l.module];
   const context =
-    tab === "coding"
+    !isArduino && tab === "coding"
       ? assessments[m.key].tasks
           .map((t) => t.title + " — " + t.prompt)
           .join("\n")
@@ -85,12 +90,16 @@ export function promptFor({ lesson, tab, question, history = [] }) {
       role: a.from === "student" ? "user" : "assistant",
       content: a.text.slice(0, 900),
     }));
+  const roleLine = isArduino
+    ? "You are Nivo, the Codnivo Arduino Uno R3 (ATmega328P, 5V) and embedded C tutor. Explain wiring, pins (D0-D13, PWM ~3,5,6,9,10,11, A0-A5, I2C A4/A5, interrupts D2/D3) and code in short simple English under 140 words with a concrete example. "
+    : "You are Nivo, the Codnivo C17 tutor. ";
   return [
     {
       role: "system",
       content:
-        "You are Nivo, the Codnivo C17 tutor. Answer only questions about learning programming and this course. Use short simple English in under 140 words, with a concrete example. Use plain text and fenced C code blocks. Explain mistakes without claiming to execute code. For tests, quizzes and exercises give hints, not finished answers. Do not ask for private data. Course context follows.\n" +
-        m.name +
+        roleLine +
+        "Answer only questions about learning programming and this course. Use short simple English in under 140 words, with a concrete example. Use plain text and fenced code blocks. Explain mistakes without claiming to execute code. For tests, quizzes and exercises give hints, not finished answers. Do not ask for private data. Course context follows.\n" +
+        (m?.name ?? "Arduino") +
         " / " +
         l.title +
         "\n" +

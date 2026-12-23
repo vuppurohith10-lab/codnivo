@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>C Programming Syllabus — Codnivo</title>
+    <title>C &amp; Arduino Programming Syllabus — Codnivo</title>
     <meta
       name="description"
-      content="Complete syllabus for Codnivo's free C17 programming course: 5 stages, 20 modules, and 139 core lessons with quizzes and coding tasks."
+      content="Complete syllabus for Codnivo's free C17 (21 modules, 145 lessons) and Arduino Uno R3 (12 modules, 30 lessons) courses."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://codnivo.in/syllabus.html" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="C Programming Syllabus — Codnivo" />
     <meta
       property="og:description"
-      content="Explore all 20 modules and 139 C programming lessons on Codnivo."
+      content="Explore all 21 modules and 145 C programming lessons on Codnivo."
     />
     <meta property="og:url" content="https://codnivo.in/syllabus.html" />
     <meta property="og:image" content="https://codnivo.in/nivo.webp" />
@@ -49,7 +49,7 @@
       </header>
       <h1>C Programming Course Syllabus</h1>
       <p>
-        139 core lessons across 20 modules and 5 stages.
+        145 core lessons across 21 modules and 5 stages.
         Every module includes quizzes, graded coding exercises, and an in-browser WebAssembly Clang compiler.
       </p>
 
@@ -353,6 +353,168 @@
             <li><a href="/?lesson=175">Search a sorted list</a></li>
             <li><a href="/?lesson=176">Test the boundaries</a></li>
             <li><a href="/?lesson=177">Capstone · Inventory manager</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>21 · Classic C projects</h3>
+          <p>Build classic programs covering escape sequences, math, strings, sorting and games.</p>
+          <ul>
+            <li><a href="/?lesson=178">Comments &amp; escape sequences</a></li>
+            <li><a href="/?lesson=179">Augmented assignment operators</a></li>
+            <li><a href="/?lesson=180">Hypotenuse &amp; circle calculator</a></li>
+            <li><a href="/?lesson=181">String functions</a></li>
+            <li><a href="/?lesson=182">Swap &amp; sort an array</a></li>
+            <li><a href="/?lesson=183">Tic Tac Toe game</a></li>
+          </ul>
+        </article>
+      </section>
+      <hr style="margin:48px 0;border:0;border-top:1px solid #cbd5e1" />
+      <h1>Arduino &amp; Embedded C Syllabus</h1>
+      <p>
+        30 interactive labs across 12 modules and 6 stages, featuring a Wokwi-style Arduino Uno R3 simulator, Serial Monitor, wiring diagrams and AI tutor.
+      </p>
+      
+      <section>
+        <h2>Arduino Stage 1: Getting started</h2>
+        <p>Understand the Uno R3 board, setup(), loop() and digital outputs.</p>
+        
+        <article class="mod">
+          <h3>01 · Arduino basics</h3>
+          <p>Meet the Uno R3 and blink your first onboard LED.</p>
+          <ul>
+            <li><a href="/?page=arduino">Meet the Arduino Uno R3</a></li>
+            <li><a href="/?page=arduino">setup() and loop()</a></li>
+            <li><a href="/?page=arduino">Blink the onboard LED</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>02 · Digital I/O &amp; Serial</h3>
+          <p>Wire external LEDs, buttons and talk over Serial.</p>
+          <ul>
+            <li><a href="/?page=arduino">External LED &amp; resistor</a></li>
+            <li><a href="/?page=arduino">Pushbutton &amp; INPUT_PULLUP</a></li>
+            <li><a href="/?page=arduino">Serial Monitor debugging</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Arduino Stage 2: Analog &amp; control</h2>
+        <p>Dim LEDs with PWM, read potentiometers, debounce buttons and read Serial input.</p>
+        
+        <article class="mod">
+          <h3>03 · PWM &amp; analog signals</h3>
+          <p>Smoothly fade LEDs and read voltages from A0-A5.</p>
+          <ul>
+            <li><a href="/?page=arduino">PWM LED fading</a></li>
+            <li><a href="/?page=arduino">Read a potentiometer</a></li>
+            <li><a href="/?page=arduino">map() and constrain()</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>04 · Logic &amp; interactive input</h3>
+          <p>Control traffic lights, toggle states and accept Serial commands.</p>
+          <ul>
+            <li><a href="/?page=arduino">Traffic light controller</a></li>
+            <li><a href="/?page=arduino">Button toggle &amp; debouncing</a></li>
+            <li><a href="/?page=arduino">Serial command controller</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Arduino Stage 3: Sound, light &amp; motion</h2>
+        <p>Drive buzzers, RGB LEDs, servo motors and 16x2 I2C LCD displays.</p>
+        
+        <article class="mod">
+          <h3>05 · Sound &amp; RGB light</h3>
+          <p>Generate tones and mix custom colors with PWM.</p>
+          <ul>
+            <li><a href="/?page=arduino">Piezo buzzer &amp; tone()</a></li>
+            <li><a href="/?page=arduino">RGB LED color mixing</a></li>
+            <li><a href="/?page=arduino">Threshold alarm with buzzer</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>06 · Motion &amp; display</h3>
+          <p>Position servo motors and print live values on LCD1602.</p>
+          <ul>
+            <li><a href="/?page=arduino">Servo motor sweep</a></li>
+            <li><a href="/?page=arduino">Potentiometer-controlled servo</a></li>
+            <li><a href="/?page=arduino">16x2 I2C LCD display</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Arduino Stage 4: Sensors &amp; functions</h2>
+        <p>Measure distance and temperature, organize arrays and stop using blocking delay().</p>
+        
+        <article class="mod">
+          <h3>07 · Real-world sensors</h3>
+          <p>Measure distance with HC-SR04 and climate with DHT22.</p>
+          <ul>
+            <li><a href="/?page=arduino">HC-SR04 ultrasonic sensor</a></li>
+            <li><a href="/?page=arduino">DHT22 temperature &amp; humidity</a></li>
+            <li><a href="/?page=arduino">Automated cooling fan LED</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>08 · Functions &amp; arrays</h3>
+          <p>Animate LED arrays and write non-blocking millis() code.</p>
+          <ul>
+            <li><a href="/?page=arduino">LED chaser with arrays</a></li>
+            <li><a href="/?page=arduino">Non-blocking millis()</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Arduino Stage 5: Embedded architecture</h2>
+        <p>Build multi-tasking schedulers, state machines, interrupts and EEPROM storage.</p>
+        
+        <article class="mod">
+          <h3>09 · Timing &amp; interrupts</h3>
+          <p>Schedule tasks, build state machines and react with attachInterrupt.</p>
+          <ul>
+            <li><a href="/?page=arduino">Multi-LED scheduler</a></li>
+            <li><a href="/?page=arduino">Finite state machine (FSM)</a></li>
+            <li><a href="/?page=arduino">External interrupts</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>10 · Memory &amp; low-level bits</h3>
+          <p>Save data in EEPROM and inspect bits &amp; port registers.</p>
+          <ul>
+            <li><a href="/?page=arduino">Persistent EEPROM storage</a></li>
+            <li><a href="/?page=arduino">Bitwise flags &amp; AVR ports</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Arduino Stage 6: Applied stations</h2>
+        <p>Combine sensors, actuators and displays into complete Arduino projects.</p>
+        
+        <article class="mod">
+          <h3>11 · Smart station projects</h3>
+          <p>Build a parking assistant and climate monitor.</p>
+          <ul>
+            <li><a href="/?page=arduino">Smart parking sensor</a></li>
+          </ul>
+        </article>
+
+        <article class="mod">
+          <h3>12 · Capstone dashboard</h3>
+          <p>Combine button, pot, servo, RGB LED, LCD and Serial into one Uno project.</p>
+          <ul>
+            <li><a href="/?page=arduino">Capstone · Uno Desk Dashboard</a></li>
           </ul>
         </article>
       </section>

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 const cwd = mkdtempSync("/tmp/codnivo-assess-");
 const compiler = await createCompiler("c", { std: "gnu17" });
-assert.equal(Object.keys(assessments).length, 20);
+assert.equal(Object.keys(assessments).length, 21);
 assert.ok(!validGrades({ 11: { passed: [3, 4] } }));
 for (const { id, quiz, tasks } of Object.values(assessments)) {
   assert.equal(quiz.length, 4);

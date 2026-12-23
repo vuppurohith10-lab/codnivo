@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, X, ArrowUp, BookOpen, Trash2 } from "lucide-react";
-import { studyNotes } from "./tutor.js";
 import { reference } from "./catalog.js";
 const isMac =
   typeof navigator !== "undefined" &&
@@ -26,7 +25,7 @@ function Bubble({ text }) {
     );
   });
 }
-export default function Tutor({ lesson, tab, go }) {
+export default function Tutor({ lesson, tab, track = "c", go }) {
   const [opened, set] = useState(false),
     [history, save] = useState([]),
     [draft, type] = useState(""),
@@ -71,6 +70,7 @@ export default function Tutor({ lesson, tab, go }) {
         body: JSON.stringify({
           lesson: lesson.id,
           tab,
+          track,
           question,
           history: history
             .slice(-4)
@@ -82,7 +82,8 @@ export default function Tutor({ lesson, tab, go }) {
       if (!result.ok || typeof answer.text !== "string") throw Error("offline");
       save([...next, { from: "assistant", text: answer.text }]);
     } catch {
-      save([...next, { from: "notes", ...studyNotes(lesson, question) }]);
+      const { studyNotes } = await import("./tutor.js");
+      save([...next, { from: "notes", ...studyNotes(lesson, question, track) }]);
     } finally {
       clearTimeout(timer);
       wait(false);
@@ -206,7 +207,11 @@ export default function Tutor({ lesson, tab, go }) {
             ? "Showing matching course notes when AI is unavailable. "
             : "Replies may use external AI. Omit private details. "}
           <a
-            href={reference(lesson.id)[1]}
+            href={
+              track === "arduino"
+                ? lesson.reference[1]
+                : reference(lesson.id)[1]
+            }
             target="_blank"
             rel="noopener noreferrer"
           >

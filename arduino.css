@@ -1,0 +1,478 @@
+/* Wokwi-inspired Arduino Uno R3 Workbench & Course Switcher */
+.courseGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 18px;
+  margin: 18px 0 28px;
+}
+.courseCard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 26px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+}
+.courseCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 30px -18px #181a2944;
+}
+.courseCard.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.courseCardIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--peach);
+  color: var(--accent);
+}
+.courseCardIcon.ard {
+  background: #e0f5f9;
+  color: #0b6e85;
+}
+[data-theme="dark"] .courseCardIcon.ard {
+  background: #12343d;
+  color: #67e8f9;
+}
+.courseCard h3 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.courseCard p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.courseCardMeta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.courseCard .orange,
+.courseCard .ardBtnPrimary {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+}
+.courseCard .ardBtnPrimary {
+  background: linear-gradient(#0e88a3, #0b6e85);
+}
+
+.ardHero {
+  background:
+    radial-gradient(ellipse at 82% 80%, #14b8a680, transparent 48%),
+    radial-gradient(ellipse at 20% 20%, #0284c740, transparent 52%),
+    linear-gradient(140deg, #0c2633, #0b4a5e 65%, #115e59) !important;
+}
+.ardHero strong {
+  color: #7dd3fc !important;
+}
+.ardHero::before {
+  opacity: 0.25;
+}
+
+.wokwi {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #2d3343;
+  background: #171a22;
+  color: #eef1f7;
+  margin: 18px 0 22px;
+  box-shadow: 0 12px 30px -18px #000000aa;
+}
+.wokwiBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #20242f;
+  border-bottom: 1px solid #2f3546;
+  flex-wrap: wrap;
+}
+.wokwiTabs {
+  display: flex;
+  gap: 4px;
+  background: #151821;
+  padding: 3px;
+  border-radius: 10px;
+}
+.wokwiTabs button {
+  color: #9ba3b4;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  border-radius: 7px;
+  gap: 6px;
+}
+.wokwiTabs button[aria-pressed="true"] {
+  background: #2b3140;
+  color: #fff;
+}
+.wokwiTabs button:hover:not(:disabled) {
+  background: #262b38;
+  color: #fff;
+}
+.wokwiSpeed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #9ba3b4;
+}
+.wokwiSpeed select {
+  background: #151821;
+  color: #eef1f7;
+  border: 1px solid #353b4d;
+  border-radius: 7px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.wokwiIcon {
+  color: #cbd5e1;
+  padding: 6px;
+  border-radius: 8px;
+}
+.wokwiIcon:hover:not(:disabled) {
+  background: #303748;
+}
+.wokwiPlay,
+.wokwiStop {
+  color: #fff;
+  border-radius: 9px;
+  padding: 8px 15px;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 6px;
+}
+.wokwiPlay {
+  background: #16a34a;
+}
+.wokwiPlay:hover:not(:disabled) {
+  background: #15803d;
+}
+.wokwiStop {
+  background: #dc2626;
+}
+.wokwiStop:hover:not(:disabled) {
+  background: #b91c1c;
+}
+.wokwiGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 490px;
+}
+.wokwiLeft {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #2f3546;
+  min-width: 0;
+}
+.wokwiEditor {
+  height: 315px;
+  flex: 1;
+  background: #14171f;
+}
+.wokwiEditor pre,
+.wokwiEditor textarea {
+  font-size: 12.8px;
+  line-height: 22px;
+}
+.wokwiDiagram {
+  margin: 0;
+  padding: 14px;
+  height: 315px;
+  flex: 1;
+  overflow: auto;
+  font: 12px/1.55 "JetBrains Mono", monospace;
+  color: #93c5fd;
+  background: #14171f;
+}
+.wokwiError {
+  background: #451a1a;
+  color: #fecaca;
+  font: 12.5px/1.45 "JetBrains Mono", monospace;
+  padding: 9px 14px;
+  border-top: 1px solid #7f1d1d;
+}
+.wokwiSerial {
+  border-top: 1px solid #2f3546;
+  background: #101218;
+  display: flex;
+  flex-direction: column;
+  height: 175px;
+}
+.wokwiSerialHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font: 600 11.5px "JetBrains Mono", monospace;
+  color: #94a3b8;
+  background: #181c26;
+  border-bottom: 1px solid #252a38;
+}
+.wokwiSerialHead button {
+  color: #94a3b8;
+  padding: 3px;
+}
+.wokwiSerial pre {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  font: 12px/1.5 "JetBrains Mono", monospace;
+  color: #86efac;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wokwiSerial form {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 10px;
+  border-top: 1px solid #252a38;
+  background: #14171f;
+}
+.wokwiSerial input {
+  flex: 1;
+  background: #0d1016;
+  border: 1px solid #2d3343;
+  color: #eef1f7;
+  padding: 6px 10px;
+  font: 12.5px "JetBrains Mono", monospace;
+  border-radius: 7px;
+}
+.wokwiSerial form button {
+  width: auto;
+  padding: 6px 10px;
+  background: #0b6e85;
+  color: #fff;
+  border-radius: 7px;
+}
+.wokwiCanvas {
+  background:
+    radial-gradient(#2d3447 1px, transparent 1.2px) 0 0 / 18px 18px,
+    #1b1f2b;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.wokwiCanvasTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wokwiStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12px "JetBrains Mono", monospace;
+  color: #cbd5e1;
+  background: #12151e;
+  border: 1px solid #2d3343;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.wokwiStatus i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.wokwiStatus.on i {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+.wokwiExt {
+  font-size: 12px;
+  color: #7dd3fc;
+  padding: 4px 8px;
+  border-radius: 7px;
+  gap: 5px;
+}
+.wokwiExt:hover {
+  background: #232938;
+}
+.wokwiBoardWrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+.unoBoard {
+  width: min(100%, 390px);
+  height: auto;
+  filter: drop-shadow(0 12px 24px #00000066);
+}
+.ardParts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.ardPart {
+  background: #141822e6;
+  border: 1px solid #2f3546;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+}
+.ardPartWide {
+  grid-column: span 2;
+}
+.ardPartFull {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: stretch;
+}
+.ardWireDot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.ardSvg {
+  width: 44px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.ardSvgWide {
+  width: 68px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.ardPartMeta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ardPartMeta b {
+  font-size: 12px;
+  color: #f1f5f9;
+  line-height: 1.25;
+}
+.ardPartMeta small {
+  font: 11px "JetBrains Mono", monospace;
+  color: #94a3b8;
+}
+.ardPartMeta input[type="range"] {
+  width: 100%;
+  accent-color: #14b8a6;
+}
+.ardSliderRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.ardSliderRow span {
+  width: 34px;
+}
+.ardSliderRow small {
+  width: 38px;
+  text-align: right;
+}
+.ardBtn {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #334155;
+  border: 2px solid #64748b;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.ardBtn span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--btnCol, #ef4444);
+  box-shadow: 0 3px 0 #0f172a;
+  transition: transform 0.08s;
+}
+.ardBtn.down span {
+  transform: translateY(2px) scale(0.94);
+  box-shadow: 0 1px 0 #0f172a;
+}
+.ardLcd {
+  background: #2f4324;
+  border: 5px solid #1e293b;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: 700 13.5px/1.45 "JetBrains Mono", monospace;
+  color: #16220f;
+  letter-spacing: 1px;
+  overflow-x: auto;
+  transition: background 0.2s;
+}
+.ardLcd.lit {
+  background: #9de03b;
+  box-shadow: inset 0 0 16px #3f621244;
+}
+.ardLcdRow {
+  white-space: pre;
+  min-height: 1.45em;
+}
+.wokwiPins {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: 11px "JetBrains Mono", monospace;
+  color: #94a3b8;
+  padding-top: 6px;
+  border-top: 1px solid #2a3040;
+}
+.wokwiPins span {
+  background: #141822;
+  border: 1px solid #2f3546;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.wokwiPins span.hi {
+  color: #fde047;
+  border-color: #854d0e;
+}
+
+@media (max-width: 980px) {
+  .wokwiGrid {
+    grid-template-columns: 1fr;
+  }
+  .wokwiLeft {
+    border-right: 0;
+    border-bottom: 1px solid #2f3546;
+  }
+  .ardPartWide {
+    grid-column: span 1;
+  }
+}

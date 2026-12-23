@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { core, modules, stages } from "../catalog.js";
+import { arduinoStages, arduinoModules, arduinoLessons } from "../arduino-course.js";
 
 const site = "https://codnivo.in";
 const esc = (s) =>
@@ -57,15 +58,45 @@ ${stageMods}
   })
   .join("\n");
 
+const arduinoSections = arduinoStages
+  .map(([stageName, summary], stageIdx) => {
+    const stageMods = arduinoModules
+      .filter((m) => m.stage === stageIdx)
+      .map((m) => {
+        const items = m.items
+          .map(
+            (item) =>
+              `<li><a href="/?page=arduino">${esc(item.title)}</a></li>`,
+          )
+          .join("\n            ");
+        return `
+        <article class="mod">
+          <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
+          <p>${esc(m.goal)}</p>
+          <ul>
+            ${items}
+          </ul>
+        </article>`;
+      })
+      .join("\n");
+    return `
+      <section>
+        <h2>Arduino Stage ${stageIdx + 1}: ${esc(stageName)}</h2>
+        <p>${esc(summary)}</p>
+        ${stageMods}
+      </section>`;
+  })
+  .join("\n");
+
 const syllabus = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>C Programming Syllabus — Codnivo</title>
+    <title>C &amp; Arduino Programming Syllabus — Codnivo</title>
     <meta
       name="description"
-      content="Complete syllabus for Codnivo's free C17 programming course: ${stages.length} stages, ${modules.length} modules, and ${core.length} core lessons with quizzes and coding tasks."
+      content="Complete syllabus for Codnivo's free C17 (${modules.length} modules, ${core.length} lessons) and Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} lessons) courses."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${site}/syllabus.html" />
@@ -112,6 +143,12 @@ const syllabus = `<!doctype html>
         Every module includes quizzes, graded coding exercises, and an in-browser WebAssembly Clang compiler.
       </p>
 ${stageSections}
+      <hr style="margin:48px 0;border:0;border-top:1px solid #cbd5e1" />
+      <h1>Arduino &amp; Embedded C Syllabus</h1>
+      <p>
+        ${arduinoLessons.length} interactive labs across ${arduinoModules.length} modules and ${arduinoStages.length} stages, featuring a Wokwi-style Arduino Uno R3 simulator, Serial Monitor, wiring diagrams and AI tutor.
+      </p>
+      ${arduinoSections}
     </main>
   </body>
 </html>

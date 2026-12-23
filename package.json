@@ -11,6 +11,7 @@
     "test:cloud": "node cloud-test.js",
     "test:pages": "node pages-test.js",
     "test:reviews": "node review-check.js",
+    "test:arduino": "node arduino-test.js",
     "build:seo": "node scripts/generate-seo.mjs",
     "build": "node scripts/generate-seo.mjs && vite build --configLoader native",
     "build:pages": "node scripts/build-pages.mjs",

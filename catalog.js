@@ -1,4 +1,5 @@
 import { capstone } from "./capstone.js";
+import { cProjects } from "./c-projects.js";
 import { lessons as first, source, setups } from "./course.js";
 import { advanced } from "./advanced.js";
 
@@ -71,6 +72,7 @@ const plan = [
   [167, "Trees & hash tables", [161, 160, 162, 163, 164, 165, 166, 167]],
   [172, "Collections in C & Python", [169, 168, 170, 171, 172]],
   [177, "Testing & capstone", [173, 174, 175, 176, 177]],
+  [183, "Classic C projects", [178, 179, 180, 181, 182, 183]],
 ];
 const names = {
   65: "Compare two fares",
@@ -123,8 +125,9 @@ const goals = [
   "Compare lookup strategies and search a tree by key.",
   "Follow a linked list and update entries without changing their order.",
   "Validate input and test a stock manager when an order is rejected.",
+  "Build classic programs covering escape sequences, math, strings, sorting and games.",
 ];
-const original = [...first, ...advanced, ...capstone];
+const original = [...first, ...advanced, ...capstone, ...cProjects];
 export const lessons = original.map((l) => ({
   ...l,
   title: names[l.id] ?? l.title.replace(/^\d+\.\d+ /, ""),
@@ -165,7 +168,13 @@ export const modules = plan.map(([key, name, groups], index) => {
     }
     return lessons[ids[0]];
   });
-  return { key, name, items, goal: goals[index], stage: Math.floor(index / 4) };
+  return {
+    key,
+    name,
+    items,
+    goal: goals[index],
+    stage: Math.min(stages.length - 1, Math.floor(index / 4)),
+  };
 });
 if (seen.size !== lessons.length)
   throw Error(
