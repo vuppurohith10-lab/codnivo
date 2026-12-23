@@ -49,8 +49,17 @@ try {
     page.locator(".moduleTabs").getByText(t, { exact: true }).click();
   await page.locator(".hero").waitFor();
   await page.screenshot({ path: "/tmp/single.png" });
+  assert.equal(await page.locator(".module:visible").count(), 20);
+  assert.equal(await page.locator("#moduleJump option:enabled").count(), 20);
+  await page.locator("#moduleJump").selectOption("19");
+  await page
+    .locator(".module")
+    .last()
+    .locator(".assessmentLink")
+    .first()
+    .waitFor();
+  assert.equal(await page.locator(".module:visible").count(), 20);
   for (const [j, mod] of modules.entries()) {
-    await page.locator("#level").selectOption(String(mod.stage));
     const row = page.locator(".module").nth(j);
     if (
       (await row.locator("button").first().getAttribute("aria-expanded")) ===

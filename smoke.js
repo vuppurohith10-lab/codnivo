@@ -224,6 +224,7 @@ try {
   await page.locator("form .orange").click();
   const start = page.getByRole("button", { name: "Start learning" });
   await start.waitFor();
+  assert.equal(await page.locator(".path button:visible").count(), 20);
   assert.equal(await page.evaluate(() => localStorage.getItem("guest")), null);
   assert.equal(await page.locator(".hero").count(), 0);
   await page.screenshot({
@@ -343,8 +344,8 @@ try {
   assert.match(await page.locator(".codingNav").innerText(), /100%/);
   await tab("Lesson");
   await page.getByTitle("Course content").click();
-  await page.locator("#level").selectOption("4");
-  await page.locator(".module>button").nth(18).click();
+  assert.equal(await page.locator(".module:visible").count(), 20);
+  await page.locator("#moduleJump").selectOption("18");
   await click("Python dictionaries from 3.6 to 3.7+");
   await page.getByTitle("Start quiz").click();
   await tab("Coding");

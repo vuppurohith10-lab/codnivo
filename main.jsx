@@ -762,8 +762,17 @@ function App() {
       Math.round(
         ((count + reviewCount) / (core.length + modules.length)) * 1000,
       ) / 10;
-  const [stageChoice, chooseStage] = state(null);
-  const stage = stageChoice ?? module.stage;
+  const outline = useRef(null);
+  effect(() => {
+    const panel = outline.current;
+    const row = panel?.querySelector('.module > button[aria-expanded="true"]');
+    if (!row || !panel.clientHeight) return;
+    const top =
+      row.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    const inset = panel.querySelector(".modulePicker").offsetHeight;
+    if (top < inset || top + row.offsetHeight + 90 > panel.clientHeight)
+      panel.scrollTop += top - inset - 6;
+  }, [open, page, drawer, guest, user]);
   const latest = useRef(p);
   function grade({ index, points, answers }) {
     const all = latest.current.grades ?? {};
@@ -817,7 +826,6 @@ function App() {
     window.scrollTo(0, 0);
   }
   function login(u, restoring = false) {
-    chooseStage(null);
     enter(false);
     const route = parseUrlRoute();
     const data = normalize(u?.progress || read());
@@ -871,7 +879,6 @@ function App() {
   effect(() => {
     const pop = () => {
       const route = parseUrlRoute();
-      chooseStage(null);
       navigated.current = true;
       if (route.lessonId !== null) {
         update({ current: route.lessonId, tab: route.tab });
@@ -909,7 +916,6 @@ function App() {
   }
   function go(n, tab = "lesson") {
     navigated.current = true;
-    chooseStage(null);
     update({ current: n, tab });
     syncUrl("Course", n, tab);
     A([lessons[n].module]);
@@ -1035,11 +1041,11 @@ function App() {
             </div>
           </div>
           <section className="path">
-            <h2>Learning path</h2>
+            <h2>All {modules.length} modules</h2>
             {stages.map(([name, summary], n) => (
-              <details key={name} open={n === module.stage}>
+              <details key={name} open>
                 <summary>
-                  <b>{pad(n)}</b>
+                  <b>Stage {n + 1}</b>
                   <span>
                     {name}
                     <small>{summary}</small>
@@ -1077,11 +1083,19 @@ function App() {
       ) : page === "Course" ? (
         <main className="wrap">
           {drawer && <div className="shade" onClick={() => S(false)} />}
-          <aside className={drawer ? "visible" : ""}>
+          <aside
+            ref={outline}
+            aria-label="Course modules"
+            className={drawer ? "visible" : ""}
+          >
             <div className="progress">
               <h2>
                 C Programming
-                <button className="mobile" onClick={() => S(false)}>
+                <button
+                  aria-label="Close course content"
+                  className="mobile"
+                  onClick={() => S(false)}
+                >
                   <X />
                 </button>
               </h2>
@@ -1129,131 +1143,120 @@ function App() {
                 </small>
               )}
             </div>
-            <div className="stagePicker">
-              <label htmlFor="level">Learning path</label>
+            <div className="modulePicker">
+              <label htmlFor="moduleJump">All {modules.length} modules</label>
               <select
-                id="level"
-                value={stage}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  chooseStage(next);
-                  A([next === module.stage ? m : next * 4]);
-                }}
+                id="moduleJump"
+                aria-label="Jump to module"
+                value=""
+                onChange={(e) => A([Number(e.target.value)])}
               >
-                {stages.map(([name], n) => (
-                  <option key={name} value={n}>
-                    {n + 1} · {name}
+                <option value="" disabled>
+                  Jump to module
+                </option>
+                {modules.map(({ key, name }, i) => (
+                  <option key={key} value={i}>
+                    {pad(i)} · {name}
                   </option>
                 ))}
               </select>
-              <div className="steps">
-                {stages.map(([name], n) => (
-                  <button
-                    key={name}
-                    title={name}
-                    aria-label={name}
-                    aria-pressed={n === stage}
-                    onClick={() => {
-                      chooseStage(n);
-                      A([n === module.stage ? m : n * 4]);
-                    }}
-                  >
-                    {n + 1}
-                  </button>
-                ))}
-              </div>
             </div>
             {modules.map(({ name, items }, i) => {
               const end = modules[i].key,
                 result = score(end, grades[end]);
               return (
-                <div
-                  className="module"
-                  key={i}
-                  hidden={modules[i].stage !== stage}
-                >
-                  <button
-                    aria-expanded={open.includes(i)}
-                    onClick={() => A(open.includes(i) ? [] : [i])}
-                  >
-                    <span className={m === i ? "current" : ""}>{pad(i)}</span>{" "}
-                    {name}
-                    <ChevronDown />
-                  </button>
-                  {open.includes(i) && (
-                    <div className="items">
-                      <p className="moduleGoal">{modules[i].goal}</p>
-                      {items
-                        .filter((item) => order.includes(item.id))
-                        .map(({ title, id: n }) => (
-                          <React.Fragment key={n}>
-                            {n === guides[0] && (
-                              <div className="groupTitle">
-                                Optional · {platform} setup
-                              </div>
-                            )}
-                            {n === 11 && guides.length > 0 && (
-                              <div className="groupTitle">Back to C</div>
-                            )}
-                            <button
-                              className={
-                                n === l.primary && !reviewing ? "selected" : ""
-                              }
-                              aria-current={
-                                n === l.primary && !reviewing
-                                  ? "step"
-                                  : undefined
-                              }
-                              onClick={() => go(n)}
-                            >
-                              {done.includes(n) ? (
-                                <Check />
-                              ) : n === l.primary && !reviewing ? (
-                                <span className="playing">
-                                  <Play fill="currentColor" />
-                                </span>
-                              ) : (
-                                <Circle />
-                              )}
-                              {title}
-                            </button>
-                          </React.Fragment>
-                        ))}
-                      {["quiz", "coding"].map((mode) => (
-                        <button
-                          key={mode}
-                          className={
-                            "assessmentLink " +
-                            (m === i && tab === mode ? "selected" : "")
-                          }
-                          onClick={() =>
-                            go(m === i ? id : items.at(-1).id, mode)
-                          }
-                          aria-current={
-                            m === i && tab === mode ? "step" : undefined
-                          }
-                        >
-                          {mode === "quiz" ? (
-                            <>
-                              <GraduationCap />
-                              Quiz<b>{result.correct}/4</b>
-                            </>
-                          ) : (
-                            <>
-                              <CodeXml />
-                              Coding
-                              <b>{Math.round((result.coding / 6) * 100)}%</b>
-                            </>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                <React.Fragment key={end}>
+                  {modules[i - 1]?.stage !== modules[i].stage && (
+                    <h3 className="stageHeading">
+                      Stage {modules[i].stage + 1} ·{" "}
+                      {stages[modules[i].stage][0]}
+                    </h3>
                   )}
-                </div>
+                  <div className="module">
+                    <button
+                      aria-expanded={open.includes(i)}
+                      onClick={() => A(open.includes(i) ? [] : [i])}
+                    >
+                      <span className={m === i ? "current" : ""}>{pad(i)}</span>{" "}
+                      {name}
+                      <ChevronDown />
+                    </button>
+                    {open.includes(i) && (
+                      <div className="items">
+                        <p className="moduleGoal">{modules[i].goal}</p>
+                        {items
+                          .filter((item) => order.includes(item.id))
+                          .map(({ title, id: n }) => (
+                            <React.Fragment key={n}>
+                              {n === guides[0] && (
+                                <div className="groupTitle">
+                                  Optional · {platform} setup
+                                </div>
+                              )}
+                              {n === 11 && guides.length > 0 && (
+                                <div className="groupTitle">Back to C</div>
+                              )}
+                              <button
+                                className={
+                                  n === l.primary && !reviewing
+                                    ? "selected"
+                                    : ""
+                                }
+                                aria-current={
+                                  n === l.primary && !reviewing
+                                    ? "step"
+                                    : undefined
+                                }
+                                onClick={() => go(n)}
+                              >
+                                {done.includes(n) ? (
+                                  <Check />
+                                ) : n === l.primary && !reviewing ? (
+                                  <span className="playing">
+                                    <Play fill="currentColor" />
+                                  </span>
+                                ) : (
+                                  <Circle />
+                                )}
+                                {title}
+                              </button>
+                            </React.Fragment>
+                          ))}
+                        {["quiz", "coding"].map((mode) => (
+                          <button
+                            key={mode}
+                            className={
+                              "assessmentLink " +
+                              (m === i && tab === mode ? "selected" : "")
+                            }
+                            onClick={() =>
+                              go(m === i ? id : items.at(-1).id, mode)
+                            }
+                            aria-current={
+                              m === i && tab === mode ? "step" : undefined
+                            }
+                          >
+                            {mode === "quiz" ? (
+                              <>
+                                <GraduationCap />
+                                Quiz<b>{result.correct}/4</b>
+                              </>
+                            ) : (
+                              <>
+                                <CodeXml />
+                                Coding
+                                <b>{Math.round((result.coding / 6) * 100)}%</b>
+                              </>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </React.Fragment>
               );
             })}
             <div className="stageGoal">
-              {stages[stage][1]}
               <a
                 href="https://beej.us/guide/bgc/html/split/"
                 target="_blank"
