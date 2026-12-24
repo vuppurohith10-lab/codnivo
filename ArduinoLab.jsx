@@ -24,6 +24,8 @@ import {
   Minimize2,
   RefreshCw,
 } from "lucide-react";
+import Tutor from "./Tutor.jsx";
+import { useNivoEditor } from "./NivoEditor.jsx";
 import { boards, projects, makeProject, signals } from "./boards.js";
 import { buildCircuitDiagram } from "./arduino-course.js";
 import PicoBoard from "./PicoBoard.jsx";
@@ -1148,6 +1150,35 @@ function Session({
     if (muted) stopAudio();
   }, [muted]);
 
+  useNivoEditor(() => ({
+    code,
+    diagnostic: error,
+    signals: parts
+      .map((part) => {
+        const pins = Object.entries(signals(boards[board], part)).map(
+          ([terminal, pin]) => {
+            const name =
+              typeof pin === "number" ? boards[board].prefix + pin : pin;
+            const state = snap.pins[pin];
+            const reading =
+              part.type === "pot"
+                ? snap.analog[pin]
+                : part.type === "touch"
+                  ? snap.touch[pin]
+                  : part.type === "servo"
+                    ? snap.servos[pin]
+                    : state?.isPwm
+                      ? state.pwm
+                      : state?.digital;
+            return (
+              terminal + " " + name + (reading == null ? "" : " = " + reading)
+            );
+          },
+        );
+        return part.type + " · " + pins.join(", ");
+      })
+      .join("\n"),
+  }));
   const highlighted = useMemo(() => highlightArduino(code + "\n"), [code]);
   const lines = useMemo(
     () =>
@@ -1254,6 +1285,8 @@ function Session({
   );
 
   return (
+    <>
+    {!lesson && <Tutor track={isPico?"pico":isEsp32?"esp32":"arduino"} lesson={null} tab="sandbox" project={template?.title}/>}
     <section
       className="bench"
       aria-label={
@@ -1764,5 +1797,6 @@ function Session({
         Consult the board guide before wiring physical hardware.
       </div>
     </section>
+    </>
   );
 }

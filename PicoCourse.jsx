@@ -356,9 +356,9 @@ export default function PicoCourse({
     setCelebrate(true);
   }, [isComplete, celebKey]);
 
-  function askNivo(question) {
+  function askNivo(question, review = false) {
     window.dispatchEvent(
-      new CustomEvent("codnivo:ask-nivo", { detail: { question } }),
+      new CustomEvent("codnivo:ask-nivo", { detail: { question, review } }),
     );
   }
 
@@ -724,7 +724,8 @@ export default function PicoCourse({
                   className="arduinoExplainAiBtn"
                   onClick={() =>
                     askNivo(
-                      `Explain this Raspberry Pi Pico (RP2040) code line by line in very simple words:\n\`\`\`c\n${liveCode.slice(0, 700)}\n\`\`\``,
+                      "Explain this sketch step by step and predict what I should see.",
+                      true,
                     )
                   }
                 >

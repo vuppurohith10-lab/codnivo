@@ -37,6 +37,7 @@ import "./style.css";
 import "./welcome.css";
 import Studio from "./Studio.jsx";
 import Tutor from "./Tutor.jsx";
+import { NivoWorkspace, useNivoEditor } from "./NivoEditor.jsx";
 import StudyNotes from "./StudyNotes.jsx";
 import Celebration from "./Celebration.jsx";
 import { cModuleNotes } from "./technical-notes.js";
@@ -666,6 +667,10 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     [busy, B] = state(false),
     [out, O] = state(""),
     [copied, P] = state(false);
+  useNivoEditor(() => ({
+    code,
+    diagnostic: out?.match(/^.*(?:error:|warning:).*$/gmi)?.slice(0, 3).join("\n"),
+  }));
   const worker = useRef(),
     timer = useRef(),
     pre = useRef(),
@@ -2093,7 +2098,7 @@ function App() {
               </a>
             </div>
           </aside>
-          {!drawer && <Tutor key="c-tutor" lesson={l} tab={tab} go={go} />}
+          {!drawer && <Tutor key={"c-" + l.id} lesson={l} tab={tab} go={go} />}
           <Celebration
             open={celebrateC}
             courseName="C Programming"
@@ -2482,6 +2487,11 @@ function App() {
                       Back to {demo.title}
                     </button>
                   )}
+                  <Tutor
+                    key={"compiler-" + (demo?.id ?? "sandbox")}
+                    lesson={demo ?? null}
+                    tab={demo ? "lesson" : "sandbox"}
+                  />
                   <Editor
                     key={demo?.id ?? "playground"}
                     full={!demo}
@@ -2768,4 +2778,8 @@ function App() {
     </>
   );
 }
-createRoot(document.querySelector("#root")).render(<App />);
+createRoot(document.querySelector("#root")).render(
+  <NivoWorkspace>
+    <App />
+  </NivoWorkspace>,
+);

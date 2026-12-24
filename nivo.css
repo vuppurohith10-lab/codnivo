@@ -1,0 +1,363 @@
+/* Keep the tutor outside transformed lesson panels and clear of the 3D canvas. */
+body:has(.benchWorld.expanded) .tutor {
+  display: none;
+}
+body .tutor {
+  --nivo-blue: #2655e6;
+  --nivo-wash: #eef3ff;
+  --glow: linear-gradient(135deg, #3065ff 5%, #9298fc 50%, #82cdfa);
+  z-index: 30;
+}
+[data-theme="dark"] body .tutor {
+  --nivo-wash: #283556;
+  --nivo-blue: #a9c4ff;
+}
+.tutor .askNivo {
+  background: var(--panel);
+  box-shadow: 0 7px 32px #183e971c;
+}
+.tutor .askNivo svg.lucide-sparkles,
+.nivoThinking svg.lucide-sparkles {
+  stroke: var(--nivo-blue);
+  fill: var(--nivo-wash);
+}
+.tutor .chat {
+  width: min(425px, calc(100vw - 36px));
+  height: min(642px, calc(100dvh - 48px));
+  background: var(--panel);
+  padding: 16px 17px 12px;
+  box-shadow:
+    0 22px 65px #0e204d38,
+    0 4px 10px #17276414;
+}
+.tutor .chat:before {
+  padding: 1px;
+}
+.tutor .chatHeader {
+  gap: 10px;
+}
+.tutor .chatHeader button {
+  color: var(--muted);
+  padding: 8px;
+}
+.nivoAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #253257, #10152b);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.nivoAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.35);
+}
+.nivoName {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nivoName span {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.tutor .chatLesson {
+  background: var(--nivo-wash);
+  color: var(--nivo-blue);
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 11px;
+  margin: 13px 0 4px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tutor .chatBody {
+  padding: 5px 1px 10px;
+  min-height: 0;
+}
+.nivoIntro {
+  padding: 6px 2px;
+}
+.tutor .nivoIntro h3 {
+  font-size: 22px;
+  color: var(--ink);
+  line-height: 1.24;
+  margin: 14px 0 8px;
+  font-weight: 680;
+  letter-spacing: -0.65px;
+}
+.tutor .nivoIntro p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 19px;
+}
+.tutor .nivoIntro button {
+  justify-content: flex-start;
+  width: 100%;
+  margin: 8px 0;
+  gap: 10px;
+  min-height: 46px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  color: var(--ink);
+}
+.nivoIntro button svg:first-child {
+  color: var(--nivo-blue);
+}
+.nivoIntro button svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  width: 15px;
+}
+.tutor .chatBody button:hover:not(:disabled) {
+  background: var(--nivo-wash);
+  color: var(--nivo-blue);
+}
+.tutor .bubble {
+  margin: 11px 0;
+  padding: 13px 14px;
+  line-height: 1.58;
+}
+.tutor .bubble.student {
+  background: #204fda;
+  color: #fff;
+  max-width: 88%;
+}
+.tutor .bubble.student small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: #d5e2ff;
+  margin-bottom: 5px;
+}
+.bubble.student small svg {
+  width: 13px;
+  height: 13px;
+}
+.tutor .bubble.assistant,
+.tutor .bubble.notes {
+  background: var(--soft);
+  color: var(--ink);
+}
+.tutor .bubble code {
+  background: var(--panel);
+  color: var(--nivo-blue);
+  font-family: "JetBrains Mono", monospace;
+  overflow-wrap: anywhere;
+}
+.nivoCode {
+  border-radius: 12px;
+  background: #141c2e;
+  overflow: hidden;
+  white-space: normal;
+}
+.nivoCode > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px 5px 13px;
+  color: #b7c7ef;
+  font:
+    12px "JetBrains Mono",
+    monospace;
+  background: #222e48;
+}
+.tutor .nivoCode button {
+  color: #e6ecff;
+  background: #354567;
+  font-size: 11px;
+  padding: 6px 9px;
+  margin: 0;
+  border-radius: 7px;
+}
+.tutor .nivoCode button svg {
+  width: 14px;
+  height: 14px;
+}
+.tutor .nivoCode pre {
+  background: none;
+  white-space: pre;
+  margin: 0;
+  padding: 14px;
+  font:
+    12px/1.7 "JetBrains Mono",
+    monospace;
+  overflow-x: auto;
+}
+.tutor a.nivoResource {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: flex-start;
+  padding: 10px 0 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  line-height: 1.45;
+  color: var(--nivo-blue);
+  font-size: 12px;
+  white-space: normal;
+  text-decoration: none;
+}
+.tutor a.nivoResource:hover {
+  background: none;
+  text-decoration: underline;
+}
+.nivoResource svg {
+  width: 16px;
+}
+.nivoResource svg:last-child {
+  margin-left: auto;
+}
+.nivoFollow,
+.nivoThinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--nivo-blue);
+  font-size: 13px;
+}
+.tutor .nivoFollow button,
+.tutor .nivoRetry {
+  margin: 3px 0;
+  padding: 8px 11px;
+  background: var(--panel);
+  color: var(--nivo-blue);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.tutor .nivoRetry {
+  margin-top: 10px;
+}
+.tutor .chat form {
+  padding: 5px 7px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.tutor .chat form:focus-within {
+  border-color: var(--nivo-blue);
+  box-shadow: 0 0 0 3px var(--nivo-wash);
+}
+.tutor .chat form button {
+  background: #204fda;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.tutor .chat form button:hover:not(:disabled) {
+  background: #1239af;
+}
+.tutor .chat form .nivoAttach {
+  background: var(--soft);
+  color: var(--muted);
+}
+.tutor .chat form .nivoAttach:hover:not(:disabled) {
+  background: var(--nivo-wash);
+  color: var(--nivo-blue);
+}
+.tutor .chat textarea {
+  flex: 1;
+  width: 100%;
+  color: var(--ink);
+}
+.nivoPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--soft);
+  border-radius: 13px;
+  padding: 6px 11px 10px;
+  min-height: 0;
+  margin-bottom: 6px;
+}
+.nivoPreview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.nivoPreview button {
+  padding: 6px;
+}
+.tutor .chat .nivoPreview textarea {
+  flex: 0 1 auto;
+  font:
+    12px/1.5 "JetBrains Mono",
+    monospace;
+  white-space: pre;
+  min-height: 50px;
+  height: clamp(88px, 19dvh, 165px);
+  background: #151d31;
+  color: #e7edff;
+  padding: 10px;
+  border-radius: 8px;
+}
+@media (min-height: 481px) {
+  .tutor .chatBody:empty {
+    display: none;
+  }
+  .tutor .fullPreview {
+    flex: 1;
+    margin-top: 8px;
+  }
+  .tutor .chat .fullPreview textarea {
+    flex: 1;
+  }
+}
+.nivoNotice {
+  font-size: 12px;
+  color: var(--accent);
+  padding-bottom: 6px;
+}
+@media (max-width: 600px) {
+  body .tutor {
+    right: 13px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .tutor .chat {
+    width: calc(100vw - 26px);
+    height: min(680px, calc(100dvh - 34px));
+    padding: 13px;
+  }
+  .tutor .chatHeader {
+    gap: 6px;
+  }
+  .tutor .chat form textarea {
+    font-size: 16px;
+  }
+  .tutor .chat .nivoPreview textarea {
+    font-size: 16px;
+  }
+  .nivoName span {
+    font-size: 11px;
+  }
+}
+@media (max-height: 480px) {
+  .tutor .chat {
+    max-height: calc(100dvh - 28px);
+    padding: 8px 13px;
+    overflow: auto;
+  }
+  .tutor .chatLesson,
+  .nivoAvatar,
+  .chat .nivoName span {
+    display: none;
+  }
+  .tutor .chatBody {
+    min-height: 56px;
+  }
+  .tutor .chat form textarea {
+    height: 36px;
+  }
+  .tutor .nivoPreview {
+    min-height: 132px;
+  }
+}

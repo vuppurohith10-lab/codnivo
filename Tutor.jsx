@@ -1,140 +1,363 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, X, ArrowUp, BookOpen, Trash2 } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
+import {
+  Sparkles,
+  X,
+  ArrowUp,
+  BookOpen,
+  Trash2,
+  Check,
+  Copy,
+  Square,
+  Paperclip,
+  ArrowUpRight,
+  RotateCcw,
+  Lightbulb,
+  Code2,
+  ScanSearch,
+  MessagesSquare,
+} from "lucide-react";
 import { reference } from "./catalog.js";
+import { useCurrentEditor } from "./NivoEditor.jsx";
+import { streamAnswer } from "./nivo-client.js";
+import "./nivo.css";
 const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const names = {
+  c: "C17",
+  arduino: "Arduino Uno R3",
+  esp32: "ESP32",
+  pico: "Raspberry Pi Pico",
+};
+
 function Inline({ text }) {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) => {
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
-      return <code key={i}>{part.slice(1, -1)}</code>;
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4)
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
-    return <React.Fragment key={i}>{part}</React.Fragment>;
-  });
-}
-function Bubble({ text }) {
-  const parts = text.split("```");
-  return parts.map((part, i) => {
-    const isCodeBlock = i % 2 === 1 && i < parts.length - 1;
-    if (isCodeBlock) return <pre key={i}>{part.replace(/^c?\n/i, "")}</pre>;
-    return (
-      <span key={i}>
-        <Inline text={part} />
-      </span>
+  return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((part, i) => {
+    if (i % 2 === 0) return part;
+    return part[0] === "`" ? (
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      <strong key={i}>{part.slice(2, -2)}</strong>
     );
   });
 }
-export default function Tutor({ lesson, tab, track = "c", go }) {
-  const [opened, set] = useState(false),
+function Code({ text }) {
+  const [label, setLabel] = useState("Copy");
+  const timer = useRef();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const match = text.match(/^([\w+#.-]*)\s*\n/);
+  const code = match ? text.slice(match[0].length).replace(/\n$/, "") : text;
+  return (
+    <div className="nivoCode">
+      <div>
+        <span>{match?.[1] || "Code"}</span>
+        <button
+          type="button"
+          aria-label="Copy code block"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(code);
+              setLabel("Copied");
+            } catch {
+              setLabel("Select and copy");
+            }
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => setLabel("Copy"), 1800);
+          }}
+        >
+          {label === "Copied" ? <Check /> : <Copy />}
+          {label}
+        </button>
+      </div>
+      <pre tabIndex={0}>{code}</pre>
+    </div>
+  );
+}
+const Bubble = React.memo(function Bubble({ text }) {
+  return text
+    .split("```")
+    .map((part, i) =>
+      i % 2 ? (
+        <Code key={i} text={part} />
+      ) : (
+        <Inline key={i} text={part.replace(/^#{1,4} (.+)$/gm, "**$1**")} />
+      ),
+    );
+});
+function Resource({ item }) {
+  if (!item || !Object.hasOwn(names, item.track) || !Number.isInteger(item.id))
+    return null;
+  const href =
+    item.track === "c"
+      ? "/?lesson=" + item.id
+      : "/?page=" + item.track + "&lab=" + item.id;
+  return (
+    <a
+      href={href}
+      className="nivoResource"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <BookOpen />
+      <span>
+        {names[item.track]} · {item.title}
+      </span>
+      <ArrowUpRight />
+    </a>
+  );
+}
+function promptsFor(track, tab) {
+  if (tab === "coding" || tab === "quiz")
+    return [
+      [Lightbulb, "Give me a hint"],
+      [ScanSearch, "How can I check my reasoning?"],
+    ];
+  if (tab === "sandbox")
+    return [
+      [
+        ScanSearch,
+        track === "c" ? "Help me debug my program" : "Help me check my wiring",
+      ],
+      [Code2, track === "c" ? "Explain my program" : "Explain my sketch"],
+      [
+        Lightbulb,
+        track === "c"
+          ? "Suggest a short loop exercise"
+          : "Give me a small project for " + names[track],
+      ],
+    ];
+  return [
+    [Lightbulb, "Explain this lesson simply"],
+    [
+      Code2,
+      track === "c"
+        ? "Walk me through the code"
+        : "Explain this sketch and its pins",
+    ],
+    [MessagesSquare, "Quiz me on this lesson"],
+  ];
+}
+export default function Tutor({ lesson, tab, track = "c", project }) {
+  const [opened, open] = useState(false),
     [history, save] = useState([]),
     [draft, type] = useState(""),
-    [waiting, wait] = useState(false);
-  const chat = useRef(),
+    [waiting, wait] = useState(false),
+    [partial, stream] = useState(""),
+    [attachment, attach] = useState(null),
+    [notice, notify] = useState("");
+  const editor = useCurrentEditor(),
+    chat = useRef(),
     field = useRef(),
     button = useRef(),
-    request = useRef();
-  useEffect(() => () => request.current?.abort(), []);
+    request = useRef(),
+    pinned = useRef(true);
+  const sandbox = tab === "sandbox";
+  const title =
+    lesson?.title || project || (track === "c" ? "Compiler" : "3D sandbox");
+  const canAttach = !!editor;
+  const graded = tab === "coding" || tab === "quiz";
+  function close() {
+    open(false);
+    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+  }
+  function stop() {
+    const pending = request.current;
+    if (!pending) return;
+    request.current = null;
+    pending.abort();
+    wait(false);
+    stream("");
+    save((list) => list.slice(0, -1));
+    type((value) => value || pending.question);
+    if (tab === pending.tab) attach(pending.attachment);
+  }
+  function review(question) {
+    if (request.current) return;
+    const value = editor?.();
+    if (value) {
+      attach(value);
+      notify("");
+    } else notify("Open a sketch or program to attach code.");
+    if (question) type(question);
+  }
+  useEffect(
+    () => () => {
+      const pending = request.current;
+      request.current = null;
+      pending?.abort();
+    },
+    [],
+  );
   useEffect(() => {
-    if (opened) field.current.focus({ preventScroll: true });
+    attach(null);
+    notify("");
+  }, [tab]);
+  useEffect(() => {
+    if (opened) field.current?.focus({ preventScroll: true });
     const keys = (e) => {
-      if (e.key === "Escape" && opened) {
-        set(false);
-        button.current.focus({ preventScroll: true });
-      }
+      if (e.key === "Escape" && opened) close();
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        set((v) => !v);
+        if (opened) close();
+        else open(true);
       }
     };
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
   }, [opened]);
   useEffect(() => {
-    const onExternalAsk = (e) => {
+    const ask = (e) => {
       const q = e.detail?.question;
-      set(true);
-      if (typeof q === "string" && q.trim()) {
-        setTimeout(() => send(q.trim()), 40);
-      }
+      open(true);
+      if (typeof q !== "string" || !q.trim() || request.current) return;
+      if (e.detail.review) review(q);
+      else if (attachment || draft) type(q.slice(0, 900));
+      else send(q);
     };
-    window.addEventListener("codnivo:ask-nivo", onExternalAsk);
-    return () => window.removeEventListener("codnivo:ask-nivo", onExternalAsk);
+    window.addEventListener("codnivo:ask-nivo", ask);
+    return () => window.removeEventListener("codnivo:ask-nivo", ask);
   });
   useEffect(() => {
+    if (!opened || !pinned.current) return;
     chat.current.scrollTop = chat.current.scrollHeight;
-  }, [history, waiting, opened]);
-  async function send(q) {
-    if (waiting || !q.trim()) return;
-    const question = q.trim(),
-      next = [...history, { from: "student", text: question }];
-    save(next);
-    type("");
-    wait(true);
+  }, [history, waiting, partial, opened]);
+  async function send(value) {
+    const question = value.trim();
+    if (request.current || !question || question.length > 900) return;
+    const snapshot = attachment?.trim() || "";
+    const previous = history
+      .filter((m) => m.from !== "notes" && !m.private)
+      .slice(-4)
+      .map(({ from, text }) => ({ from, text: text.slice(0, 650) }));
+    const payload = {
+      lesson: lesson?.id ?? 0,
+      track,
+      tab,
+      question,
+      history: previous,
+      ...(snapshot ? { attachment: snapshot } : {}),
+    };
+    while (previous.length && new Blob([JSON.stringify(payload)]).size > 12288)
+      previous.shift();
+    const body = JSON.stringify(payload);
+    if (new Blob([body]).size > 12288) {
+      notify("Shorten the code preview before sending.");
+      return;
+    }
+    const next = [
+      ...history.slice(-39),
+      { from: "student", text: question, private: !!snapshot },
+    ];
     const controller = new AbortController();
+    controller.question = question;
+    controller.attachment = attachment;
+    controller.tab = tab;
     request.current = controller;
-    const timer = setTimeout(() => controller.abort(), 23000);
+    const active = () => request.current === controller;
+    pinned.current = true;
+    save(next);
+    wait(true);
+    type("");
+    notify("");
+    stream("");
+    attach(null);
+    let response,
+      frame = 0,
+      current = "",
+      reason = "AI unavailable";
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await fetch("/api/tutor", {
+      response = await fetch("/api/tutor", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-codnivo": "1" },
-        body: JSON.stringify({
-          lesson: lesson.id,
-          tab,
-          track,
-          question,
-          history: history
-            .slice(-4)
-            .map(({ from, text }) => ({ from, text: text.slice(0, 650) })),
-        }),
+        headers: {
+          "content-type": "application/json",
+          "x-codnivo": "1",
+          accept: "text/event-stream, application/json",
+        },
+        body,
         signal: controller.signal,
       });
-      const answer = await result.json();
-      if (!result.ok || typeof answer.text !== "string") throw Error("offline");
-      save([...next, { from: "assistant", text: answer.text }]);
+      if (!response.ok) {
+        if (response.status === 429) reason = "AI request limit reached";
+        if (response.status === 413) reason = "Message too large";
+        throw Error("Unavailable");
+      }
+      let text, related;
+      if (response.headers.get("content-type")?.includes("text/event-stream")) {
+        related = JSON.parse(
+          decodeURIComponent(response.headers.get("x-nivo-lesson") || "null"),
+        );
+        text = await streamAnswer(response.body, (value) => {
+          current = value;
+          if (!frame && active())
+            frame = requestAnimationFrame(() => {
+              if (active()) stream(current);
+              frame = 0;
+            });
+        });
+      } else {
+        ({ text, related } = await response.json());
+        if (typeof text !== "string" || !text.trim())
+          throw Error("Empty response");
+      }
+      if (active())
+        save([
+          ...next,
+          { from: "assistant", text, related, private: !!snapshot },
+        ]);
     } catch {
-      const { studyNotes } = await import("./tutor.js");
-      save([...next, { from: "notes", ...studyNotes(lesson, question, track) }]);
+      if (!active()) return;
+      if (controller.signal.aborted) reason = "AI took too long";
+      if (current.trim())
+        save([
+          ...next,
+          {
+            from: "assistant",
+            text: current,
+            reason: "Reply interrupted",
+            retry: question,
+            private: !!snapshot,
+          },
+        ]);
+      else {
+        let note;
+        try {
+          const { studyNotes } = await import("./tutor.js");
+          note = studyNotes(lesson, question, track, tab);
+        } catch {}
+        if (active())
+          save([
+            ...next,
+            {
+              from: "notes",
+              reason,
+              retry: question,
+              related: note,
+              text: note?.text || "Reconnect and try your question again.",
+              private: !!snapshot,
+            },
+          ]);
+      }
     } finally {
       clearTimeout(timer);
-      wait(false);
-      field.current?.focus({ preventScroll: true });
+      cancelAnimationFrame(frame);
+      if (active()) {
+        request.current = null;
+        stream("");
+        wait(false);
+      }
     }
   }
-  const prompts =
-    track === "pico"
-      ? [
-          "Explain this Pi Pico code",
-          "Difference between Uno, ESP32 & Pico",
-          "Ask anything about C, Arduino, ESP32 or Pico",
-        ]
-      : track === "esp32"
-        ? [
-            "Explain this ESP32 code",
-            "Difference between Uno & ESP32",
-            "Ask anything about C, Arduino, ESP32 or Pico",
-          ]
-        : track === "arduino"
-          ? [
-              "Explain this Arduino code",
-              "Explain wiring & pins in Uno R3",
-              "Ask anything about C, Arduino, ESP32 or Pico",
-            ]
-          : tab === "coding"
-            ? ["Give me a hint", "How can I test edge cases?"]
-            : [
-                "Explain this lesson simply",
-                "How do pointers work in C?",
-                "Define the key terms",
-              ];
-  return (
+  const quick = promptsFor(track, tab);
+  const last = history.at(-1);
+  return createPortal(
     <div className={"tutor " + (opened ? "expanded" : "")}>
       <button
         ref={button}
         className="askNivo"
         aria-expanded={opened}
         aria-controls="nivo"
-        onClick={() => set(true)}
+        onClick={() => open(true)}
         inert={opened}
       >
         <Sparkles aria-hidden="true" />
@@ -147,87 +370,214 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
         inert={!opened}
       >
         <div className="chatHeader">
-          <Sparkles aria-hidden="true" />
-          <b>Nivo AI</b>
+          <span className="nivoAvatar">
+            <img src="/nivo.webp" alt="" />
+          </span>
+          <div className="nivoName">
+            <b>Nivo AI</b>
+            <span>
+              {names[track]} ·{" "}
+              {graded ? "Hints only" : sandbox ? "Workbench" : "Course tutor"}
+            </span>
+          </div>
           <span className="grow" />
           <button
-            disabled={waiting || !history.length}
+            disabled={!history.length && !draft && !attachment}
             title="Clear conversation"
             aria-label="Clear conversation"
-            onClick={() => save([])}
-          >
-            <Trash2 aria-hidden="true" />
-          </button>
-          <button
-            title="Close tutor"
-            aria-label="Close tutor"
             onClick={() => {
-              set(false);
-              button.current.focus({ preventScroll: true });
+              stop();
+              save([]);
+              type("");
+              attach(null);
+              notify("");
+              field.current?.focus();
             }}
           >
-            <X aria-hidden="true" />
+            <Trash2 />
+          </button>
+          <button title="Close tutor" aria-label="Close tutor" onClick={close}>
+            <X />
           </button>
         </div>
         <div className="chatLesson">
           <BookOpen />
-          {lesson.title}
+          {title}
         </div>
-        <div className="chatBody" ref={chat} role="log" aria-live="polite">
-          {!history.length && (
-            <>
-              <h3>Ask anything about the course</h3>
+        <div
+          className="chatBody"
+          role="log"
+          ref={chat}
+          aria-live="polite"
+          aria-busy={waiting}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            pinned.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 64;
+          }}
+        >
+          {!history.length && attachment === null && (
+            <div className="nivoIntro">
+              <h3>
+                {graded
+                  ? "Let’s find the next step."
+                  : sandbox
+                    ? "What are you building?"
+                    : "What would you like to understand?"}
+              </h3>
               <p>
-                Not limited to this module — ask about any topic across C17,
-                Arduino Uno R3, ESP32, or Raspberry Pi Pico.
+                {graded
+                  ? "I can help you reason through the problem one hint at a time."
+                  : sandbox
+                    ? "Share a question or attach a snapshot to check your work."
+                    : "Ask about this lesson or explore C, Arduino, ESP32 and Pico."}
               </p>
-              {prompts.map((p) => (
-                <button key={p} onClick={() => send(p)}>
-                  {p}
+              {quick.map(([Icon, q], i) => (
+                <button
+                  key={q}
+                  onClick={() => (sandbox && i < 2 ? review(q) : send(q))}
+                >
+                  <Icon />
+                  {q}
+                  <ArrowUpRight />
                 </button>
               ))}
-            </>
-          )}
-          {history.map(({ from, text, id, title, track: noteTrack }, i) => (
-            <div className={"bubble " + from} key={i}>
-              {from === "notes" && <b>AI unavailable · Course notes</b>}
-              <Bubble text={text} />
-              {from === "notes" && (!noteTrack || noteTrack === track) && (
-                <button
-                  onClick={() => {
-                    set(false);
-                    go(id);
-                  }}
-                >
-                  Open {title}
-                </button>
-              )}
             </div>
-          ))}
-          {waiting && <div role="status">Thinking…</div>}
+          )}
+          {history.map(
+            ({ from, text, related, reason, retry, private: attached }, i) => (
+              <div className={"bubble " + from} key={i}>
+                {from === "student" && attached && (
+                  <small>
+                    <Paperclip /> Code snapshot
+                  </small>
+                )}
+                {reason && (
+                  <b>
+                    {reason}
+                    {from === "notes" && related ? " · Course notes" : ""}
+                  </b>
+                )}
+                {from === "student" ? text : <Bubble text={text} />}
+                {related && <Resource item={related} />}
+                {retry && (
+                  <button
+                    className="nivoRetry"
+                    disabled={waiting}
+                    onClick={() => {
+                      type(retry);
+                      field.current?.focus();
+                      if (attached)
+                        notify("Attach a new snapshot to include code again.");
+                    }}
+                  >
+                    <RotateCcw /> Edit and retry
+                  </button>
+                )}
+              </div>
+            ),
+          )}
+          {waiting &&
+            (partial ? (
+              <div className="bubble assistant">
+                <Bubble text={partial} />
+              </div>
+            ) : (
+              <div className="nivoThinking" role="status">
+                <Sparkles /> Thinking…
+              </div>
+            ))}
+          {last?.from === "assistant" &&
+            last.private &&
+            !waiting &&
+            attachment === null && (
+              <div className="nivoFollow">
+                <small>The snapshot and this reply aren’t shared again.</small>
+                {canAttach && (
+                  <button onClick={() => review()}>
+                    <Paperclip /> Review a new snapshot
+                  </button>
+                )}
+              </div>
+            )}
+          {last?.from === "assistant" &&
+            !waiting &&
+            attachment === null &&
+            !last.private &&
+            !last.reason && (
+              <div className="nivoFollow">
+                {(graded
+                  ? ["Give me another hint"]
+                  : ["Make it simpler", "How do I test it?"]
+                ).map((q) => (
+                  <button key={q} onClick={() => send(q)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
         </div>
+        {attachment !== null && (
+          <div
+            className={
+              history.length ? "nivoPreview" : "nivoPreview fullPreview"
+            }
+          >
+            <div>
+              <b>Review before sending</b>
+              <button
+                aria-label="Remove attachment"
+                title="Remove attachment"
+                onClick={() => attach(null)}
+              >
+                <X />
+              </button>
+            </div>
+            <textarea
+              aria-label="Code preview"
+              spellCheck={false}
+              maxLength={3200}
+              value={attachment}
+              onChange={(e) => attach(e.target.value)}
+            />
+            <small>
+              Remove private details. Only this snapshot will be attached.
+            </small>
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="nivoNotice">
+            {notice}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send(draft);
           }}
         >
+          {canAttach && attachment === null && (
+            <button
+              type="button"
+              className="nivoAttach"
+              title="Attach code"
+              aria-label="Attach code"
+              disabled={waiting}
+              onClick={() => review()}
+            >
+              <Paperclip />
+            </button>
+          )}
           <textarea
+            ref={field}
             id="nivo-question"
             name="question"
-            ref={field}
+            rows={2}
+            maxLength={900}
             aria-label="Ask Nivo"
             placeholder={
-              track === "pico"
-                ? "Ask anything about Pi Pico, ESP32, Arduino or C…"
-                : track === "esp32"
-                  ? "Ask anything about ESP32, Pico, Arduino or C…"
-                  : track === "arduino"
-                    ? "Ask anything about Arduino, ESP32, Pico or C…"
-                    : "Ask anything about C, Arduino, ESP32 or Pico…"
+              sandbox ? "Ask about your project…" : "Ask a question…"
             }
-            maxLength={900}
-            rows={2}
             value={draft}
             onChange={(e) => type(e.target.value)}
             onKeyDown={(e) => {
@@ -241,30 +591,45 @@ export default function Tutor({ lesson, tab, track = "c", go }) {
               }
             }}
           />
-          <button
-            disabled={waiting || !draft.trim()}
-            aria-label="Send question"
-          >
-            <ArrowUp />
-          </button>
+          {waiting ? (
+            <button
+              key="stop"
+              type="button"
+              aria-label="Stop response"
+              onClick={(event) => {
+                event.preventDefault();
+                stop();
+              }}
+            >
+              <Square fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              key="send"
+              type="submit"
+              disabled={!draft.trim()}
+              aria-label="Send question"
+            >
+              <ArrowUp />
+            </button>
+          )}
         </form>
         <small>
-          {history.some((h) => h.from === "notes")
-            ? "Showing matching course notes when AI is unavailable. "
-            : "Replies may use external AI. Omit private details. "}
-          <a
-            href={
-              track === "arduino" || track === "esp32" || track === "pico"
-                ? lesson.reference[1]
-                : reference(lesson.id)[1]
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Check the lesson source
-          </a>
+          Replies may use external AI. Omit private details.{" "}
+          {lesson && (
+            <a
+              href={
+                track === "c" ? reference(lesson.id)[1] : lesson.reference[1]
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Lesson source
+            </a>
+          )}
         </small>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

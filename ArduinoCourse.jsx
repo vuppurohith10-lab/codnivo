@@ -176,9 +176,9 @@ export default function ArduinoCourse({
     } catch {}
     setCelebrate(true);
   }, [isComplete, celebKey]);
-  function askNivo(question) {
+  function askNivo(question, review = false) {
     window.dispatchEvent(
-      new CustomEvent("codnivo:ask-nivo", { detail: { question } }),
+      new CustomEvent("codnivo:ask-nivo", { detail: { question, review } }),
     );
   }
 
@@ -349,7 +349,7 @@ export default function ArduinoCourse({
       </aside>
 
       {!drawer && (
-        <Tutor key="ard-tutor" lesson={l} tab={tab} track="arduino" go={go} />
+        <Tutor key={l.id} lesson={l} tab={tab} track="arduino" go={go} />
       )}
       <Celebration
         open={celebrate}
@@ -515,7 +515,8 @@ export default function ArduinoCourse({
                   className="arduinoExplainAiBtn"
                   onClick={() =>
                     askNivo(
-                      `Explain this Arduino code line by line in very simple words:\n\`\`\`c\n${liveCode.slice(0, 700)}\n\`\`\``,
+                      "Explain this sketch step by step and predict what I should see.",
+                      true,
                     )
                   }
                 >

@@ -1,4 +1,4 @@
-import { promptFor } from "../../tutor.js";
+import { prepareTutor } from "../../tutor.js";
 const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const encoder = new TextEncoder();
@@ -51,8 +51,8 @@ export async function onRequest({ request, env }) {
     } catch {
       return json({}, 400);
     }
-    const messages = promptFor(payload || {});
-    if (!messages) return json({}, 400);
+    const prepared = prepareTutor(payload || {});
+    if (!prepared) return json({}, 400);
     const now = Date.now(),
       dayMs = 86400000,
       ip = request.headers.get("cf-connecting-ip") || "local";
@@ -76,12 +76,24 @@ export async function onRequest({ request, env }) {
         { error: "Daily AI tutor limit reached. Try again tomorrow." },
         429,
       );
+    const { messages, related } = prepared;
+    const stream =
+      request.headers.get("accept")?.includes("text/event-stream") === true;
     const result = await env.AI.run(
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-      { messages, max_tokens: 600, temperature: 0.3 },
+      { messages, stream, max_tokens: 750, temperature: 0.2 },
     );
+    if (stream && result instanceof ReadableStream) {
+      return new Response(result, {
+        headers: {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-store, no-transform",
+          "x-nivo-lesson": encodeURIComponent(JSON.stringify(related)),
+        },
+      });
+    }
     return typeof result?.response === "string" && result.response
-      ? json({ text: result.response })
+      ? json({ text: result.response, related })
       : json({ error: "AI tutor did not return a reply." }, 503);
   } catch {
     return json({ error: "AI tutor is temporarily unavailable." }, 503);

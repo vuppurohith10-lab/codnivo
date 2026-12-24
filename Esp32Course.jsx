@@ -186,9 +186,9 @@ export default function Esp32Course({
     setCelebrate(true);
   }, [isComplete, celebKey]);
 
-  function askNivo(question) {
+  function askNivo(question, review = false) {
     window.dispatchEvent(
-      new CustomEvent("codnivo:ask-nivo", { detail: { question } }),
+      new CustomEvent("codnivo:ask-nivo", { detail: { question, review } }),
     );
   }
 
@@ -359,7 +359,7 @@ export default function Esp32Course({
       </aside>
 
       {!drawer && (
-        <Tutor key="esp-tutor" lesson={l} tab={tab} track="esp32" go={go} />
+        <Tutor key={l.id} lesson={l} tab={tab} track="esp32" go={go} />
       )}
       <Celebration
         open={celebrate}
@@ -530,7 +530,8 @@ export default function Esp32Course({
                   className="arduinoExplainAiBtn"
                   onClick={() =>
                     askNivo(
-                      `Explain this ESP32 code line by line in very simple words:\n\`\`\`c\n${liveCode.slice(0, 700)}\n\`\`\``,
+                      "Explain this sketch step by step and predict what I should see.",
+                      true,
                     )
                   }
                 >
