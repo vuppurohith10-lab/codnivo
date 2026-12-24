@@ -39,7 +39,7 @@ try {
   await page.locator(".studyNotes").waitFor();
   await button("Courses").click();
   await page.locator(".hubQuickCard.pico").last().click();
-  await page.locator(".picoBoard").waitFor();
+  await page.locator(".benchWorld").waitFor();
   assert.equal(page.url(), origin + "/?page=compiler&track=pico");
   await button("Add part").click();
   const pins = page.getByLabel("Component pin", { exact: true });
@@ -96,11 +96,11 @@ try {
   await page.locator(".saved button").first().click();
   await page.locator(".picoHero").waitFor();
   await button("Simulator").click();
-  await page.locator(".picoBoard").waitFor();
+  await page.locator(".benchWorld").waitFor();
   await button("Start").click();
-  await page.locator('.wokwi input[type="range"]').first().fill("4095");
+  await page.locator('.bench input[type="range"]').first().fill("4095");
   await page.waitForFunction(() =>
-    document.querySelector(".wokwiSerial pre")?.textContent.includes("180"),
+    document.querySelector(".benchSerial pre")?.textContent.includes("180"),
   );
   await button("Stop").click();
   for (const width of [800, 990, 1140, 1240]) {
@@ -122,7 +122,7 @@ try {
       l.code,
     );
     assert.equal(await page.locator(".answers button").count(), 3);
-    assert.equal(await page.locator(".picoBoard").count(), 1);
+    assert.equal(await page.locator(".benchWorld").count(), 1);
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -131,9 +131,9 @@ try {
     );
   }
   await button("Start").click();
-  const board = await page.locator(".picoBoard").boundingBox();
-  const editor = await page.locator(".wokwiEditor").boundingBox();
-  const serial = await page.locator(".wokwiSerial").boundingBox();
+  const board = await page.locator(".benchWorld").boundingBox();
+  const editor = await page.locator(".benchEditor").boundingBox();
+  const serial = await page.locator(".benchSerial").boundingBox();
   assert.ok(board.height >= 240, "Board is too small on mobile");
   assert.ok(editor.height >= 300, "Editor collapsed on mobile");
   assert.ok(
@@ -141,7 +141,7 @@ try {
     "Serial Monitor overlaps the editor",
   );
   await page
-    .locator(".picoBoard")
+    .locator(".benchWorld")
     .evaluate((el) =>
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );

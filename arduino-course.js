@@ -1,14 +1,10 @@
+import {guides} from "./component-guides.js";
 // Verified Beginner-to-Advanced Arduino Uno R3 Curriculum (ATmega328P, 5V, 16 MHz)
 // References: Official Arduino Language Reference & Built-in Examples (docs.arduino.cc)
-// and Wokwi Uno R3 part definitions (docs.wokwi.com).
 
 const ARD = (label, path) => [
   "Arduino Docs · " + label,
   "https://docs.arduino.cc/" + path,
-];
-const WOK = (label, path) => [
-  "Wokwi Docs · " + label,
-  "https://docs.wokwi.com/parts/" + path,
 ];
 
 export const arduinoStages = [
@@ -160,7 +156,7 @@ void loop() {
     parts: [{ type: "led", id: "led1", pin: 8, color: "green", label: "Green LED" }],
     expected: "LED ON\nLED OFF",
     exercise: "Move LED_PIN to 7 and change the wire or color to watch it blink.",
-    reference: WOK("wokwi-led", "wokwi-led"),
+    reference: guides["led"],
     q: ["Why do we put a 220 ohm resistor in series with an LED?", "To limit current safely", "To raise voltage to 12V", "To invert HIGH and LOW", "Without a resistor, an LED draws excessive current and can damage the LED or microcontroller pin."],
   },
   {
@@ -563,7 +559,7 @@ void loop() {
     parts: [{ type: "rgb", id: "rgb1", pins: [11, 10, 9], label: "RGB LED (11,10,9)" }],
     expected: "RGB LED cycles through Red, Cyan, Orange and Violet.",
     exercise: "Add a pure White color step (255, 255, 255).",
-    reference: WOK("wokwi-rgb-led", "wokwi-rgb-led"),
+    reference: guides["rgb-led"],
     q: ["What color does an RGB LED produce with analogWrite(R,255), analogWrite(G,255), analogWrite(B,0)?", "Yellow", "Magenta", "Cyan", "Red light combined with green light appears yellow in additive color mixing."],
   },
   {
@@ -731,7 +727,7 @@ void loop() {
     parts: [{ type: "lcd", id: "lcd1", label: "LCD1602 I2C (A4/A5)" }],
     expected: "LCD displays 'Codnivo Uno R3' on line 1 and ticking seconds on line 2.",
     exercise: "Print your own name on the first line using setCursor(0, 0).",
-    reference: WOK("wokwi-lcd1602", "wokwi-lcd1602"),
+    reference: guides["lcd1602"],
     q: ["Which Uno R3 pins carry hardware I2C signals (SDA and SCL)?", "A4 (SDA) and A5 (SCL)", "D0 and D1", "D9 and D10", "On the Arduino Uno R3, A4 is SDA and A5 is SCL (also duplicated near AREF)."],
   },
   {
@@ -773,7 +769,7 @@ void loop() {
     parts: [{ type: "ultrasonic", id: "us1", trigPin: 3, echoPin: 4, label: "HC-SR04 (D3/D4)", distance: 85 }],
     expected: "Drag the Distance slider (2-400 cm) to update Serial readings live.",
     exercise: "Print 'TOO CLOSE' whenever cm < 25.",
-    reference: WOK("wokwi-hc-sr04", "wokwi-hc-sr04"),
+    reference: guides["hc-sr04"],
     q: ["Why do we divide the sound travel distance by 2 in HC-SR04 calculations?", "The wave travels out to the object and back", "Because Uno runs at 5V", "To convert mm to cm", "Echo time includes both the outbound chirp and the return reflection."],
   },
   {
@@ -816,7 +812,7 @@ void loop() {
     parts: [{ type: "dht22", id: "dht1", pin: 2, label: "DHT22 (D2)", temp: 26, humidity: 58 }],
     expected: "Adjust Temperature and Humidity sliders to watch live telemetry.",
     exercise: "Print Fahrenheit using (t * 9.0 / 5.0) + 32.",
-    reference: WOK("wokwi-dht22", "wokwi-dht22"),
+    reference: guides["dht22"],
     q: ["Why should you check isnan(t) after reading a DHT22 sensor?", "To detect a failed or timed-out read", "To convert Celsius to Kelvin", "To reset the baud rate", "If the sensor fails to reply cleanly, DHT returns NaN instead of valid temperature data."],
   },
   {
@@ -1235,7 +1231,7 @@ void loop() {
     ],
     expected: "Slide distance under 40 cm to trigger STOP alert, LCD warning and high beep.",
     exercise: "Add a green LED on pin 11 that lights only in the SAFE zone.",
-    reference: WOK("Wokwi Uno Projects", "wokwi-arduino-uno"),
+    reference: guides["arduino-uno"],
     q: ["Which band triggers the fastest high-pitch alert in this parking sensor?", "Under 40 cm (STOP)", "40 to 99 cm", "100 cm or more", "Distances below 40 cm drive the 1200 Hz STOP warning and solid red LED."],
   },
   {
@@ -1396,7 +1392,7 @@ void loop() {
     ],
     expected: "Slide DHT22 Temperature to 32 C or above to trigger HOT! on the LCD, red LED and beep.",
     exercise: "Also alert when humidity climbs above 75% using || (OR).",
-    reference: WOK("DHT22 + LCD1602", "wokwi-dht22"),
+    reference: guides["dht22"],
     q: ["What happens when the DHT22 reading reaches 32 C in this climate monitor?", "LCD shows HOT! and D10 LED turns HIGH", "The Uno resets automatically", "LCD turns off its backlight", "At 32.0 C or higher, the sketch displays STATUS: HOT!, lights D10 and sounds a short 980 Hz beep."],
   },
 ];
@@ -1407,58 +1403,58 @@ export const arduinoModules = arduinoModuleDefs.map((m, idx) => ({
   items: m.ids.map((id) => arduinoLessons[id]),
 }));
 
-export function buildWokwiDiagram(lesson) {
+export function buildCircuitDiagram(lesson) {
   const parts = [
-    { type: "wokwi-arduino-uno", id: "uno", top: 0, left: 0, attrs: {} },
+    { type: "arduino-uno", id: "uno", top: 0, left: 0, attrs: {} },
   ];
   const connections = [];
   for (const p of lesson.parts || []) {
     if (p.type === "led") {
-      parts.push({ type: "wokwi-led", id: p.id, attrs: { color: p.color || "red" } });
+      parts.push({ type: "led", id: p.id, attrs: { color: p.color || "red" } });
       connections.push([`uno:${p.pin}`, `${p.id}:A`, p.color || "green"]);
       connections.push([`${p.id}:C`, "uno:GND.1", "black"]);
     } else if (p.type === "button") {
-      parts.push({ type: "wokwi-pushbutton", id: p.id, attrs: { color: p.color || "green" } });
+      parts.push({ type: "pushbutton", id: p.id, attrs: { color: p.color || "green" } });
       connections.push([`uno:${p.pin}`, `${p.id}:1.l`, "orange"]);
       connections.push([`${p.id}:2.l`, "uno:GND.1", "black"]);
     } else if (p.type === "pot") {
-      parts.push({ type: "wokwi-potentiometer", id: p.id, attrs: {} });
+      parts.push({ type: "potentiometer", id: p.id, attrs: {} });
       connections.push([`uno:${p.pin}`, `${p.id}:SIG`, "purple"]);
       connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
       connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "rgb") {
-      parts.push({ type: "wokwi-rgb-led", id: p.id, attrs: {} });
+      parts.push({ type: "rgb-led", id: p.id, attrs: {} });
       connections.push([`uno:${p.pins[0]}`, `${p.id}:R`, "red"]);
       connections.push([`uno:${p.pins[1]}`, `${p.id}:G`, "green"]);
       connections.push([`uno:${p.pins[2]}`, `${p.id}:B`, "blue"]);
       connections.push([`${p.id}:COM`, "uno:GND.1", "black"]);
     } else if (p.type === "buzzer") {
-      parts.push({ type: "wokwi-buzzer", id: p.id, attrs: { mode: "smooth" } });
+      parts.push({ type: "buzzer", id: p.id, attrs: { mode: "smooth" } });
       connections.push([`uno:${p.pin}`, `${p.id}:2`, "magenta"]);
       connections.push([`${p.id}:1`, "uno:GND.1", "black"]);
     } else if (p.type === "servo") {
-      parts.push({ type: "wokwi-servo", id: p.id, attrs: {} });
+      parts.push({ type: "servo", id: p.id, attrs: {} });
       connections.push([`uno:${p.pin}`, `${p.id}:PWM`, "orange"]);
       connections.push(["uno:5V", `${p.id}:V+`, "red"]);
       connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "lcd") {
-      parts.push({ type: "wokwi-lcd1602", id: p.id, attrs: { pins: "i2c" } });
+      parts.push({ type: "lcd1602", id: p.id, attrs: { pins: "i2c" } });
       connections.push(["uno:A4", `${p.id}:SDA`, "blue"]);
       connections.push(["uno:A5", `${p.id}:SCL`, "yellow"]);
       connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
       connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "ultrasonic") {
-      parts.push({ type: "wokwi-hc-sr04", id: p.id, attrs: {} });
+      parts.push({ type: "hc-sr04", id: p.id, attrs: {} });
       connections.push([`uno:${p.trigPin}`, `${p.id}:TRIG`, "orange"]);
       connections.push([`uno:${p.echoPin}`, `${p.id}:ECHO`, "yellow"]);
       connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
       connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "dht22") {
-      parts.push({ type: "wokwi-dht22", id: p.id, attrs: {} });
+      parts.push({ type: "dht22", id: p.id, attrs: {} });
       connections.push([`uno:${p.pin}`, `${p.id}:SDA`, "cyan"]);
       connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
       connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
     }
   }
-  return { version: 1, editor: "codnivo-wokwi-sim", parts, connections };
+  return { version: 1, editor: "codnivo-uno-sim", parts, connections };
 }

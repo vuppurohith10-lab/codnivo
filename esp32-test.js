@@ -3,7 +3,7 @@ import {
   esp32Stages,
   esp32Modules,
   esp32Lessons,
-  buildEsp32WokwiDiagram,
+  buildEsp32CircuitDiagram,
 } from "./esp32-course.js";
 import { transpileArduino, createArduinoRuntime } from "./arduino-sim.js";
 import { promptFor, studyNotes } from "./tutor.js";
@@ -33,13 +33,13 @@ for (const [idx, l] of esp32Lessons.entries()) {
   assert.ok(l.q[0].endsWith("?"), "Quiz question must end with ?: " + l.title);
   assert.equal(new Set([l.q[1], l.q[2], l.q[3]]).size, 3, "Duplicate quiz options: " + l.title);
   assert.equal(new URL(l.reference[1]).protocol, "https:", "Non-HTTPS ref: " + l.title);
-  const diagram = buildEsp32WokwiDiagram(l);
+  const diagram = buildEsp32CircuitDiagram(l);
   assert.equal(diagram.version, 1);
-  assert.equal(diagram.parts[0].type, "board-esp32-devkit-c-v4");
+  assert.equal(diagram.parts[0].type, "esp32-devkit-v1");
   const ex = explainArduinoCode(l.code, "esp32");
   assert.ok(ex.overview.includes("ESP32 DevKit V1") && ex.steps.length > 0, "Explainer missing for " + l.title);
 }
-console.log("ESP32 curriculum, notes, explainers & Wokwi diagrams verified (20 lessons, 10 modules).");
+console.log("ESP32 curriculum, notes, explainers & circuit diagrams verified (20 lessons, 10 modules).");
 
 // 2. Parse + execute every ESP32 sketch cleanly (zero-eval AST interpreter)
 for (const l of esp32Lessons) {

@@ -349,11 +349,11 @@ export default function Esp32Course({
             Espressif Docs <ExternalLink aria-hidden="true" />
           </a>
           <a
-            href="https://docs.wokwi.com/parts/wokwi-esp32-devkit-c-v4"
+            href="https://docs.espressif.com/projects/arduino-esp32/en/latest/api/gpio.html"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Wokwi ESP32 <ExternalLink aria-hidden="true" />
+            Espressif · ESP32 GPIO <ExternalLink aria-hidden="true" />
           </a>
         </div>
       </aside>

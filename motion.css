@@ -1052,7 +1052,7 @@ main.featuredHub {
 .hero,
 .ardHero,
 .editor,
-.wokwi {
+.bench {
   transition:
     transform 0.36s var(--ease-mac),
     box-shadow 0.36s var(--ease-mac),

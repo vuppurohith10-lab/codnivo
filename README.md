@@ -10,6 +10,14 @@ Visit http://127.0.0.1:3000. Rebuild after frontend changes. The server reads .e
 
 Visitors can study without an account. Guest progress, bookmarks and source edits use this browser's storage. New accounts inherit guest progress. Signed-in progress and bookmarks sync to SQLite. Editor drafts are browser-local and shared across users of the same browser profile. Avoid personal data in examples. The unified course has 139 core lessons, 10 setup guides and 29 alternate examples. Optional local setup uses five shared VS Code guides, then three Windows guides or one macOS or Linux guide. The platform selector is stored on the device. Setup completion is tracked separately and does not affect the core percentage. Edit catalog.js to adjust the order and choose which example leads a topic. Edit notes.js for the simple explanations and keyword definitions, keyed by video timestamp in seconds. Keep the source IDs stable when editing course.js and advanced.js.
 
+## 3D electronics workbench
+
+Open [Arduino Uno R3](/?page=compiler&track=arduino), [ESP32 DevKit V1](/?page=compiler&track=esp32) or [Raspberry Pi Pico](/?page=compiler&track=pico). Each sandbox keeps the original saved sketch and part list. The six starter projects each have separate local drafts. Add or edit parts, start a sketch and drag the dial or hold a pushbutton on the scene. Use the controls beneath the scene for precise readings. Drag the grid to orbit, pinch or scroll to zoom, and press Escape to leave the expanded view.
+
+The 3D workbench displays virtual signal paths. Refer to the lab notes and hardware documentation before assembling physical circuits. Sketch execution uses a teaching subset of Arduino C++. There is no firmware emulation, electrical solver or live network connection. Three.js loads near the viewport and draws only when the camera or a visible hardware state changes. Devices without WebGL retain the editor and live hardware controls.
+
+Run `npm run build:pages` followed by `node simulator-test.js` with Playwright Chromium installed to check all starter projects and responsive layouts. The Pages output caches fingerprinted assets under `/assets/` for one year. The HTML and account endpoints are excluded from that rule.
+
 ## Raspberry Pi Pico
 
 Open `/?page=pico&lab=0` for the first of 20 labs or `/syllabus/pico` for the 10-module outline. The course uses Arduino C++ for the original RP2040 Pico and Pico H. The built-in LED uses GP25 on these boards. See the [official pinout](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html) and [Arduino-Pico setup](https://arduino-pico.readthedocs.io/en/latest/install.html).

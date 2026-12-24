@@ -620,7 +620,7 @@ const syllabusArduino = `<!doctype html>
       <span class="badge ard">Embedded Systems · Track 2</span>
       <h1>Arduino Uno R3 Syllabus</h1>
       <p>
-        ${arduinoLessons.length} interactive labs across ${arduinoModules.length} modules and ${arduinoStages.length} stages, each with its own direct link, Wokwi-style Uno R3 simulator, plain-English code explanation, verified notes, and AI tutor.
+        ${arduinoLessons.length} interactive labs across ${arduinoModules.length} modules and ${arduinoStages.length} stages, each with its own direct link, 3D Uno R3 simulator, plain-English code explanation, verified notes, and AI tutor.
       </p>
       ${arduinoSections}
       ${footerHtml}

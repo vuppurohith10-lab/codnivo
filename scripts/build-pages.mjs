@@ -47,6 +47,9 @@ writeFileSync(
   X-Permitted-Cross-Domain-Policies: none
   X-Download-Options: noopen
 
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /clang/*
   Cache-Control: public, max-age=604800
 

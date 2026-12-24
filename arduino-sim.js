@@ -578,7 +578,7 @@ export function createArduinoRuntime({
   const sensors = { distance: 80, temp: 26, humidity: 55 };
   const interrupts = {};
   const serialRx = [];
-  const memoryKey = isPico ? "codnivo_pico_eeprom" : EEPROM_STORAGE_KEY;
+  const memoryKey = isPico ? "codnivo_pico_eeprom" : isEsp32 ? "codnivo_esp32_eeprom" : EEPROM_STORAGE_KEY;
   const eeprom = loadEEPROM(memoryKey);
   let running = false;
   let runId = 0;
@@ -614,7 +614,7 @@ export function createArduinoRuntime({
       running,
       board,
       maxAdc: adcMax,
-      pins: JSON.parse(JSON.stringify(pins)),
+      pins: Object.fromEntries(Object.entries(pins).map(([pin,state])=>[pin,{...state}])),
       analog: { ...analog },
       touch: { ...touch },
       wifi: {

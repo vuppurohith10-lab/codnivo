@@ -1,14 +1,10 @@
+import {guides} from "./component-guides.js";
 // Verified Beginner-to-Advanced ESP32 DevKit V1 Curriculum (Dual-Core, 240 MHz, 3.3V, Wi-Fi & BLE)
 // References: Official Espressif ESP32 Arduino Core Docs (docs.espressif.com)
-// and Wokwi ESP32 DevKit C V4 documentation (docs.wokwi.com).
 
 const ESP = (label, path = "") => [
   "Espressif Docs · " + label,
   "https://docs.espressif.com/projects/arduino-esp32/en/latest/" + path,
-];
-const WOK = (label, path) => [
-  "Wokwi Docs · " + label,
-  "https://docs.wokwi.com/parts/" + path,
 ];
 
 export const esp32Stages = [
@@ -141,7 +137,7 @@ void loop() {
     ],
     expected: "Green (GPIO 25) and Red (GPIO 26) alternate every 700 ms.",
     exercise: "Turn both LEDs ON together for 250 ms between transitions.",
-    reference: WOK("ESP32 DevKit", "wokwi-esp32-devkit-c-v4"),
+    reference: guides["esp32-devkit-c-v4"],
     q: ["Which group of ESP32 pins is strictly input-only?", "GPIO 34, 35, 36, 39", "GPIO 25, 26, 27", "GPIO 21, 22", "Pins 34–39 on the classic ESP32 lack output drivers and internal pull-up resistors."],
   },
   {
@@ -340,7 +336,7 @@ void loop() {
     parts: [{ type: "rgb", id: "rgb1", pins: [25, 26, 27], label: "RGB LED (25,26,27)" }],
     expected: "RGB dome smoothly cycles Cyan → Violet → Amber → Coral.",
     exercise: "Add a pure white step setColor(255, 255, 255).",
-    reference: WOK("RGB LED", "wokwi-rgb-led"),
+    reference: guides["rgb-led"],
     q: ["How many PWM pins are needed to mix colors on an RGB LED?", "3 pins (R, G, and B)", "1 pin", "6 pins", "Each color channel—Red, Green, and Blue—needs its own PWM output to vary brightness independently."],
   },
   {
@@ -381,7 +377,7 @@ void loop() {
     parts: [{ type: "lcd", id: "lcd1", label: "LCD1602 I2C (21/22)" }],
     expected: "Row 1 shows ESP32 I2C Ready and row 2 counts uptime seconds.",
     exercise: "Display your own name on row 0 instead of ESP32 I2C Ready.",
-    reference: WOK("LCD1602 I2C", "wokwi-lcd1602"),
+    reference: guides["lcd1602"],
     q: ["What are the default I2C pins on a classic ESP32 DevKit?", "GPIO 21 (SDA) and GPIO 22 (SCL)", "A4 and A5", "GPIO 0 and GPIO 1", "Classic ESP32 Arduino Core maps Wire I2C by default to GPIO 21 (SDA) and GPIO 22 (SCL)."],
   },
   {
@@ -412,7 +408,7 @@ void loop() {
     parts: [{ type: "buzzer", id: "bz1", pin: 18, label: "Buzzer (GPIO 18)" }],
     expected: "Plays a rising C5 → E5 → G5 chime (enable audio button to hear it).",
     exercise: "Reverse the notes to play a falling alert melody.",
-    reference: WOK("Piezo Buzzer", "wokwi-buzzer"),
+    reference: guides["buzzer"],
     q: ["What unit is the frequency argument in tone(pin, freq, dur)?", "Hertz (Hz)", "Volts", "Bytes", "Frequency is measured in Hertz (cycles per second); e.g. 523 Hz is note C5."],
   },
   {
@@ -452,7 +448,7 @@ void loop() {
     parts: [{ type: "dht22", id: "dht1", pin: 4, label: "DHT22 (GPIO 4)", temp: 25, humidity: 58 }],
     expected: "Serial Monitor prints live JSON packets like {\"temp\":25.00,\"hum\":58.00}.",
     exercise: "Add a comfort status field such as \"ok\" or \"warm\" above 30 C.",
-    reference: WOK("DHT22", "wokwi-dht22"),
+    reference: guides["dht22"],
     q: ["Why do IoT devices often format sensor readings as JSON?", "Servers and apps can parse key-value data easily", "JSON lowers voltage to 3.3V", "It makes DHT22 faster", "JSON is a universal structured text format understood by web APIs, dashboards, and databases."],
   },
   {
@@ -497,7 +493,7 @@ void loop() {
     ],
     expected: "Slide distance under 45 cm to light the red alert LED on GPIO 26.",
     exercise: "Change the alert threshold to 60 cm.",
-    reference: WOK("HC-SR04", "wokwi-hc-sr04"),
+    reference: guides["hc-sr04"],
     q: ["What extra protection does a real 5V HC-SR04 ECHO pin need with a 3.3V ESP32?", "A voltage divider to drop 5V to 3.3V", "A crystal oscillator", "An extra Wi-Fi antenna", "ESP32 GPIOs are not 5V-tolerant, so a resistor divider protects ECHO from over-voltage."],
   },
   {
@@ -536,7 +532,7 @@ void loop() {
     ],
     expected: "Rotate the dial to sweep the servo arm smoothly between 0° and 180°.",
     exercise: "Restrict the gate swing to 30°–150° using map(raw, 0, 4095, 30, 150).",
-    reference: WOK("Servo", "wokwi-servo"),
+    reference: guides["servo"],
     q: ["Which map() input range matches ESP32's default 12-bit analogRead()?", "0 to 4095", "0 to 255", "0 to 1023", "ESP32 defaults to 12-bit ADC resolution, producing readings between 0 and 4095."],
   },
   {
@@ -869,60 +865,60 @@ export const esp32Modules = esp32ModuleDefs.map((m, idx) => ({
   items: m.ids.map((id) => esp32Lessons[id]),
 }));
 
-export function buildEsp32WokwiDiagram(lesson) {
+export function buildEsp32CircuitDiagram(lesson) {
   const parts = [
-    { type: "board-esp32-devkit-c-v4", id: "esp", top: 0, left: 0, attrs: {} },
+    { type: "esp32-devkit-v1", id: "esp", top: 0, left: 0, attrs: {} },
   ];
   const connections = [];
   for (const p of lesson.parts || []) {
     if (p.type === "led") {
-      parts.push({ type: "wokwi-led", id: p.id, attrs: { color: p.color || "blue" } });
+      parts.push({ type: "led", id: p.id, attrs: { color: p.color || "blue" } });
       connections.push([`esp:${p.pin}`, `${p.id}:A`, p.color || "blue"]);
       connections.push([`${p.id}:C`, "esp:GND.1", "black"]);
     } else if (p.type === "button") {
-      parts.push({ type: "wokwi-pushbutton", id: p.id, attrs: { color: p.color || "blue" } });
+      parts.push({ type: "pushbutton", id: p.id, attrs: { color: p.color || "blue" } });
       connections.push([`esp:${p.pin}`, `${p.id}:1.l`, "orange"]);
       connections.push([`${p.id}:2.l`, "esp:GND.1", "black"]);
     } else if (p.type === "pot") {
-      parts.push({ type: "wokwi-potentiometer", id: p.id, attrs: {} });
+      parts.push({ type: "potentiometer", id: p.id, attrs: {} });
       connections.push([`esp:${p.pin}`, `${p.id}:SIG`, "purple"]);
       connections.push(["esp:3V3", `${p.id}:VCC`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "rgb") {
-      parts.push({ type: "wokwi-rgb-led", id: p.id, attrs: {} });
+      parts.push({ type: "rgb-led", id: p.id, attrs: {} });
       connections.push([`esp:${p.pins[0]}`, `${p.id}:R`, "red"]);
       connections.push([`esp:${p.pins[1]}`, `${p.id}:G`, "green"]);
       connections.push([`esp:${p.pins[2]}`, `${p.id}:B`, "blue"]);
       connections.push([`${p.id}:COM`, "esp:GND.1", "black"]);
     } else if (p.type === "buzzer") {
-      parts.push({ type: "wokwi-buzzer", id: p.id, attrs: { mode: "smooth" } });
+      parts.push({ type: "buzzer", id: p.id, attrs: { mode: "smooth" } });
       connections.push([`esp:${p.pin}`, `${p.id}:2`, "magenta"]);
       connections.push([`${p.id}:1`, "esp:GND.1", "black"]);
     } else if (p.type === "servo") {
-      parts.push({ type: "wokwi-servo", id: p.id, attrs: {} });
+      parts.push({ type: "servo", id: p.id, attrs: {} });
       connections.push([`esp:${p.pin}`, `${p.id}:PWM`, "orange"]);
       connections.push(["esp:5V", `${p.id}:V+`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "lcd") {
-      parts.push({ type: "wokwi-lcd1602", id: p.id, attrs: { pins: "i2c" } });
+      parts.push({ type: "lcd1602", id: p.id, attrs: { pins: "i2c" } });
       connections.push(["esp:21", `${p.id}:SDA`, "blue"]);
       connections.push(["esp:22", `${p.id}:SCL`, "yellow"]);
       connections.push(["esp:5V", `${p.id}:VCC`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "ultrasonic") {
-      parts.push({ type: "wokwi-hc-sr04", id: p.id, attrs: {} });
+      parts.push({ type: "hc-sr04", id: p.id, attrs: {} });
       connections.push([`esp:${p.trigPin}`, `${p.id}:TRIG`, "orange"]);
       connections.push([`esp:${p.echoPin}`, `${p.id}:ECHO`, "yellow"]);
       connections.push(["esp:5V", `${p.id}:VCC`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "dht22") {
-      parts.push({ type: "wokwi-dht22", id: p.id, attrs: {} });
+      parts.push({ type: "dht22", id: p.id, attrs: {} });
       connections.push([`esp:${p.pin}`, `${p.id}:SDA`, "cyan"]);
       connections.push(["esp:3V3", `${p.id}:VCC`, "red"]);
       connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "touch") {
       parts.push({
-        type: "wokwi-pushbutton",
+        type: "pushbutton",
         id: p.id,
         attrs: { color: "yellow", label: `T(${p.pin})` },
       });

@@ -3,7 +3,7 @@ import {
   picoStages,
   picoModules,
   picoLessons,
-  buildPicoWokwiDiagram,
+  buildPicoCircuitDiagram,
 } from "./pico-course.js";
 import { transpileArduino, createArduinoRuntime } from "./arduino-sim.js";
 import { promptFor, studyNotes } from "./tutor.js";
@@ -44,9 +44,9 @@ for (const [idx, l] of picoLessons.entries()) {
     "https:",
     "Non-HTTPS ref: " + l.title,
   );
-  const diagram = buildPicoWokwiDiagram(l);
+  const diagram = buildPicoCircuitDiagram(l);
   assert.equal(diagram.version, 1);
-  assert.equal(diagram.parts[0].type, "wokwi-pi-pico");
+  assert.equal(diagram.parts[0].type, "pi-pico");
   const gp = diagram.connections
     .flat()
     .filter((pin) => typeof pin === "string" && pin.startsWith("pico:GP"));
@@ -74,7 +74,7 @@ for (const [idx, l] of picoLessons.entries()) {
   );
 }
 console.log(
-  "Pi Pico curriculum, notes, explainers & Wokwi diagrams verified (20 lessons, 10 modules).",
+  "Pi Pico curriculum, notes, explainers & circuit diagrams verified (20 lessons, 10 modules).",
 );
 
 // 2. Parse + execute every Pi Pico sketch cleanly (zero-eval AST interpreter)

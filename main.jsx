@@ -1763,7 +1763,7 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Arduino Uno R3 Simulator</h3>
                       <p>Add LEDs, buttons, servo, sensors &amp; LCD live.</p>
-                      <small>Uno R3 · Open Simulator</small>
+                      <small>Uno R3 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1785,7 +1785,7 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>ESP32 DevKit V1 Simulator</h3>
                       <p>Wi-Fi, 12-bit ADC, touch pins &amp; addable parts.</p>
-                      <small>ESP32 · Open Simulator</small>
+                      <small>ESP32 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1794,7 +1794,7 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Raspberry Pi Pico Simulator</h3>
                       <p>Wire parts, edit a sketch and watch the pins change.</p>
-                      <small>RP2040 · Open Simulator</small>
+                      <small>RP2040 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -2406,13 +2406,13 @@ function App() {
           </article>
         </main>
       ) : (
-        <article className="standalone" key={page}>
+        <article className={page === "Compiler" && activeTrack !== "c" ? "standalone labPage" : "standalone"} key={page}>
           <h1>
             {page === "Compiler"
-              ? activeTrack==="pico" ? "Raspberry Pi Pico Simulator" : activeTrack === "esp32"
-                ? "ESP32 DevKit V1 Simulator"
+              ? activeTrack==="pico" ? "Raspberry Pi Pico 3D Simulator" : activeTrack === "esp32"
+                ? "ESP32 DevKit V1 3D Simulator"
                 : activeTrack === "arduino"
-                  ? "Arduino Uno R3 Simulator"
+                  ? "Arduino Uno R3 3D Simulator"
                   : "C Compiler"
               : "Bookmarks"}
           </h1>

@@ -1,7 +1,8 @@
+import {guides} from "./component-guides.js";
 // Plain-English technical notes for every C17 (21 modules) and Arduino Uno R3 (12 modules) module.
 // Cross-checked against official documentation and respected technical references:
 //   C17: cppreference.com, GNU C Manual (gnu.org), Beej's Guide to C Programming (beej.us)
-//   Arduino Uno R3: docs.arduino.cc, docs.wokwi.com, Microchip ATmega328P datasheet
+//   Arduino Uno R3: docs.arduino.cc, learn.adafruit.com, Microchip ATmega328P datasheet
 
 const CPP = (label, path) => [
   "cppreference · " + label,
@@ -19,10 +20,6 @@ const GNU = (label, hash = "") => [
 const ARD = (label, path) => [
   "Arduino Docs · " + label,
   "https://docs.arduino.cc/" + path,
-];
-const WOK = (label, path) => [
-  "Wokwi Docs · " + label,
-  "https://docs.wokwi.com/parts/" + path,
 ];
 const AVR = (label) => [
   "Microchip · ATmega328P Datasheet (" + label + ")",
@@ -596,7 +593,7 @@ if (digitalRead(2) == LOW) {
     sources: [
       ARD("pinMode()", "programming/language-reference/functions/digital-io/pinmode/"),
       ARD("Serial", "programming/language-reference/functions/communication/serial/"),
-      WOK("Pushbutton", "wokwi-pushbutton"),
+      guides["pushbutton"],
     ],
   },
   // 2: PWM & analog signals
@@ -619,7 +616,7 @@ analogWrite(9, bright);`,
     sources: [
       ARD("analogWrite()", "programming/language-reference/functions/analog-io/analogwrite/"),
       ARD("analogRead()", "programming/language-reference/functions/analog-io/analogread/"),
-      WOK("Potentiometer", "wokwi-potentiometer"),
+      guides["potentiometer"],
     ],
   },
   // 3: Logic & interactive input
@@ -667,8 +664,8 @@ analogWrite(11, 0);  // Blue`,
     ],
     sources: [
       ARD("tone()", "programming/language-reference/functions/advanced-io/tone/"),
-      WOK("Piezo Buzzer", "wokwi-buzzer"),
-      WOK("RGB LED", "wokwi-rgb-led"),
+      guides["buzzer"],
+      guides["rgb-led"],
     ],
   },
   // 5: Motion & display
@@ -690,8 +687,8 @@ lcd.print("Angle: 90 deg");`,
     ],
     sources: [
       ARD("Servo Library", "libraries/servo/"),
-      WOK("LCD1602 I2C", "wokwi-lcd1602"),
-      WOK("Servo Motor", "wokwi-servo"),
+      guides["lcd1602"],
+      guides["servo"],
     ],
   },
   // 6: Real-world sensors
@@ -712,8 +709,8 @@ float cm = us * 0.0343f / 2.0f;`,
     ],
     sources: [
       ARD("pulseIn()", "programming/language-reference/functions/advanced-io/pulsein/"),
-      WOK("HC-SR04", "wokwi-hc-sr04"),
-      WOK("DHT22", "wokwi-dht22"),
+      guides["hc-sr04"],
+      guides["dht22"],
     ],
   },
   // 7: Functions & arrays
@@ -809,8 +806,8 @@ else setAlert("CLEAR", false);`,
     ],
     sources: [
       ARD("Built-in Examples", "built-in-examples/"),
-      WOK("HC-SR04", "wokwi-hc-sr04"),
-      WOK("LCD1602 I2C", "wokwi-lcd1602"),
+      guides["hc-sr04"],
+      guides["lcd1602"],
     ],
   },
   // 11: Capstone dashboard
@@ -832,7 +829,7 @@ myServo.write(angle);
     ],
     sources: [
       ARD("Language Reference", "programming/language-reference/"),
-      WOK("Arduino Uno R3", "wokwi-arduino-uno"),
+      guides["arduino-uno"],
       AVR("ATmega328P Architecture"),
     ],
   },
@@ -863,7 +860,7 @@ Serial.println(ESP.getFreeHeap());`,
     ],
     sources: [
       ESP_DOC("ESP32 API", "api/esp.html"),
-      WOK("ESP32 DevKit", "wokwi-esp32-devkit-c-v4"),
+      guides["esp32-devkit-c-v4"],
     ],
   },
   // 1: GPIO & safe pins
@@ -885,7 +882,7 @@ digitalWrite(26, digitalRead(15) == LOW ? HIGH : LOW);`,
     ],
     sources: [
       ESP_DOC("GPIO API", "api/gpio.html"),
-      WOK("Pushbutton", "wokwi-pushbutton"),
+      guides["pushbutton"],
     ],
   },
   // 2: 12-bit ADC & LEDC PWM
@@ -930,7 +927,7 @@ ledcWrite(25, map(raw, 0, 4095, 0, 255));`,
     ],
     sources: [
       ESP_DOC("Touch Sensor API", "api/touch.html"),
-      WOK("RGB LED", "wokwi-rgb-led"),
+      guides["rgb-led"],
     ],
   },
   // 4: I2C LCD & sound
@@ -952,8 +949,8 @@ lcd.print("ESP32 Online    ");`,
       "If using a 5V LCD module on real hardware, add a bidirectional logic-level shifter for SDA/SCL.",
     ],
     sources: [
-      WOK("LCD1602 I2C", "wokwi-lcd1602"),
-      WOK("Piezo Buzzer", "wokwi-buzzer"),
+      guides["lcd1602"],
+      guides["buzzer"],
     ],
   },
   // 5: Sensors & servo
@@ -974,9 +971,9 @@ int angle = map(analogRead(34), 0, 4095, 0, 180);`,
       "Give servos their own stable 5V supply sharing GND with the ESP32 on physical builds.",
     ],
     sources: [
-      WOK("DHT22", "wokwi-dht22"),
-      WOK("HC-SR04", "wokwi-hc-sr04"),
-      WOK("Servo", "wokwi-servo"),
+      guides["dht22"],
+      guides["hc-sr04"],
+      guides["servo"],
     ],
   },
   // 6: Timing & interrupts
@@ -1045,7 +1042,7 @@ WiFi.softAP("Codnivo-ESP32", "12345678");`,
     ],
     sources: [
       ESP_DOC("Wi-Fi API", "api/wifi.html"),
-      WOK("ESP32 Wi-Fi Guide", "wokwi-esp32-devkit-c-v4"),
+      guides["wifi"],
     ],
   },
   // 9: Capstone IoT dashboard
@@ -1066,7 +1063,7 @@ if (temp >= limit) setRgb(255, 40, 40);`,
     ],
     sources: [
       ESP_DOC("ESP32 Arduino Core", ""),
-      WOK("ESP32 DevKit", "wokwi-esp32-devkit-c-v4"),
+      guides["esp32-devkit-c-v4"],
     ],
   },
 ];
@@ -1098,7 +1095,7 @@ Serial.println(rp2040.getFreeHeap());`,
       "Keep 5 V off GPIO pins. Use a suitable voltage divider or level shifter.",
       "If you miss a startup message, open Serial Monitor and restart the sketch.",
     ],
-    sources: [RPI_DOC("Pico Series"), WOK("Pi Pico", "wokwi-pi-pico")],
+    sources: [RPI_DOC("Pico Series"), guides["pi-pico"]],
   },
   // 1: GPIO & buttons
   {
@@ -1119,7 +1116,7 @@ if (digitalRead(16) == LOW) digitalWrite(15, HIGH);`,
     ],
     sources: [
       PICO_DOC("Digital I/O", "digital.html"),
-      WOK("Pushbutton", "wokwi-pushbutton"),
+      guides["pushbutton"],
     ],
   },
   // 2: 12-bit ADC & temp
@@ -1162,7 +1159,7 @@ analogWrite(15, 180); // ~70% brightness`,
     ],
     sources: [
       PICO_DOC("Analog PWM", "analog.html"),
-      WOK("RGB LED", "wokwi-rgb-led"),
+      guides["rgb-led"],
     ],
   },
   // 4: I2C LCD & sound
@@ -1184,7 +1181,7 @@ tone(18, 1000, 250);`,
     ],
     sources: [
       PICO_DOC("Wire I2C", "wire.html"),
-      WOK("LCD1602 I2C", "wokwi-lcd1602"),
+      guides["lcd1602"],
     ],
   },
   // 5: Sensors & servo
@@ -1205,9 +1202,9 @@ int angle = map(analogRead(26), 0, 4095, 0, 180);`,
       "Keep pulseIn() timeouts set so a missing echo never hangs loop().",
     ],
     sources: [
-      WOK("DHT22", "wokwi-dht22"),
-      WOK("HC-SR04", "wokwi-hc-sr04"),
-      WOK("Servo", "wokwi-servo"),
+      guides["dht22"],
+      guides["hc-sr04"],
+      guides["servo"],
     ],
   },
   // 6: Timing & interrupts
@@ -1288,6 +1285,6 @@ int limit = map(analogRead(26), 0, 4095, 18, 40);`,
       "Always verify shared GND across LCD, DHT22, button, and RGB LED.",
       "Overwrite padded LCD rows to avoid screen flicker.",
     ],
-    sources: [PICO_DOC("Overview", ""), WOK("Pi Pico", "wokwi-pi-pico")],
+    sources: [PICO_DOC("Overview", ""), guides["pi-pico"]],
   },
 ];

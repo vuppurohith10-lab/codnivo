@@ -339,11 +339,11 @@ export default function ArduinoCourse({
             Arduino Docs <ExternalLink aria-hidden="true" />
           </a>
           <a
-            href="https://docs.wokwi.com/parts/wokwi-arduino-uno"
+            href="https://docs.arduino.cc/hardware/uno-rev3/"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Wokwi Docs <ExternalLink aria-hidden="true" />
+            Arduino · Uno R3 <ExternalLink aria-hidden="true" />
           </a>
         </div>
       </aside>

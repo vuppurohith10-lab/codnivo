@@ -532,11 +532,11 @@ export default function PicoCourse({
             arduino-pico Docs <ExternalLink aria-hidden="true" />
           </a>
           <a
-            href="https://docs.wokwi.com/parts/wokwi-pi-pico"
+            href="https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Wokwi Pi Pico <ExternalLink aria-hidden="true" />
+            Raspberry Pi · Pico datasheet <ExternalLink aria-hidden="true" />
           </a>
         </div>
       </aside>

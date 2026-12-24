@@ -280,13 +280,13 @@ export function mount(canvas) {
     camera.right = (half * w) / h;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(1.65, devicePixelRatio, 1024 / w));
+    renderer.setPixelRatio(Math.min(w < 600 ? 1.25 : 1.65, devicePixelRatio, 1024 / w));
     renderer.setSize(w, h, false);
     draw(performance.now(), true);
   }
   function draw(ms, force = false) {
     const t = reduced.matches ? 0 : (ms - start) * 0.001;
-    if (!force && ms - last < 1000 / 60 - 1) return;
+    if (!force && ms - last < 1000 / (canvas.clientWidth < 600 ? 30 : 60) - 1) return;
     last = ms;
     group.rotation.y +=
       (-0.34 + tx * 0.35 + Math.sin(t * 0.7) * 0.052 - group.rotation.y) *

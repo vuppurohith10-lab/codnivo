@@ -1,7 +1,7 @@
+import {guides} from "./component-guides.js";
 // Verified Beginner-to-Advanced Raspberry Pi Pico (RP2040) Curriculum
 // Dual-Core ARM Cortex-M0+ • 133 MHz • 3.3V Logic • 264 KB SRAM • 2 MB Flash
 // References: Official Raspberry Pi Docs (raspberrypi.com), arduino-pico (Earle Philhower),
-// and Wokwi Pi Pico documentation (docs.wokwi.com/parts/wokwi-pi-pico).
 
 const PICO = (label, path = "") => [
   "arduino-pico Docs · " + label,
@@ -10,10 +10,6 @@ const PICO = (label, path = "") => [
 const RPI = (label, path = "microcontrollers/") => [
   "Raspberry Pi Docs · " + label,
   "https://www.raspberrypi.com/documentation/" + path,
-];
-const WOK = (label, path) => [
-  "Wokwi Docs · " + label,
-  "https://docs.wokwi.com/parts/" + path,
 ];
 
 export const picoStages = [
@@ -242,7 +238,7 @@ void loop() {
     expected: "Green (GP14) and Red (GP15) take turns lighting every 650 ms.",
     exercise:
       "Make green stay on for two seconds and red for one second. Change the two delay values and run the sketch again.",
-    reference: WOK("Pi Pico", "wokwi-pi-pico"),
+    reference: guides["pi-pico"],
     q: [
       "What voltage does digitalWrite(14, HIGH) output on a Raspberry Pi Pico?",
       "3.3V",
@@ -502,7 +498,7 @@ void loop() {
     ],
     expected: "RGB LED smoothly steps through Emerald → Sky → Amber → Magenta.",
     exercise: "Add a cool white color (220, 235, 255).",
-    reference: WOK("RGB LED", "wokwi-rgb-led"),
+    reference: guides["rgb-led"],
     q: [
       "What color appears when R=0, G=255, B=255 on a common-cathode RGB LED?",
       "Cyan",
@@ -588,7 +584,7 @@ void loop() {
     expected: "The indicator shows a 250 ms pulse every two seconds.",
     exercise:
       "Change the pulse duration to 500 ms. Keep the two-second interval.",
-    reference: WOK("Piezo Buzzer", "wokwi-buzzer"),
+    reference: guides["buzzer"],
     q: [
       "How long does tone(18, 1000, 250) keep the signal active?",
       "250 milliseconds",
@@ -641,7 +637,7 @@ void loop() {
     ],
     expected: "Move the Temp and Hum sliders to see live Serial telemetry.",
     exercise: 'Print "HUMID" whenever h is above 70%.',
-    reference: WOK("DHT22", "wokwi-dht22"),
+    reference: guides["dht22"],
     q: [
       "Why should you check isnan(t) on a DHT22 reading?",
       "To ignore occasional failed/invalid sensor reads",
@@ -710,7 +706,7 @@ void loop() {
     ],
     expected: "Slide distance under 45 cm to turn GP15 red LED HIGH.",
     exercise: "Trigger warning at 60 cm instead of 45 cm.",
-    reference: WOK("HC-SR04", "wokwi-hc-sr04"),
+    reference: guides["hc-sr04"],
     q: [
       "Why do we divide the sound travel distance by 2?",
       "The sound wave travels out AND back",
@@ -763,7 +759,7 @@ void loop() {
     ],
     expected: "Rotate the dial to move the servo horn cleanly from 0° to 180°.",
     exercise: "Reverse the motion using map(raw, 0, 4095, 180, 0).",
-    reference: WOK("Servo", "wokwi-servo"),
+    reference: guides["servo"],
     q: [
       "What angle does map(raw, 0, 4095, 0, 180) give when raw is 4095?",
       "180",
@@ -1229,13 +1225,13 @@ export const picoModules = picoModuleDefs.map((m, idx) => ({
   items: m.ids.map((id) => picoLessons[id]),
 }));
 
-export function buildPicoWokwiDiagram(lesson) {
+export function buildPicoCircuitDiagram(lesson) {
   const parts = [
-    { type: "wokwi-pi-pico", id: "pico", top: 0, left: 0, attrs: {} },
+    { type: "pi-pico", id: "pico", top: 0, left: 0, attrs: {} },
   ];
   const connections = [];
   function resistor(id, pin, terminal, color) {
-    parts.push({ type: "wokwi-resistor", id, attrs: { value: "330" } });
+    parts.push({ type: "resistor", id, attrs: { value: "330" } });
     connections.push(
       ["pico:GP" + pin, id + ":1", color],
       [id + ":2", terminal, color],
@@ -1245,7 +1241,7 @@ export function buildPicoWokwiDiagram(lesson) {
     if (p.type === "led" && p.pin === 25) continue;
     if (p.type === "led") {
       parts.push({
-        type: "wokwi-led",
+        type: "led",
         id: p.id,
         attrs: { color: p.color || "green" },
       });
@@ -1253,20 +1249,20 @@ export function buildPicoWokwiDiagram(lesson) {
       connections.push([`${p.id}:C`, "pico:GND.1", "black"]);
     } else if (p.type === "button") {
       parts.push({
-        type: "wokwi-pushbutton",
+        type: "pushbutton",
         id: p.id,
         attrs: { color: p.color || "blue" },
       });
       connections.push([`pico:GP${p.pin}`, `${p.id}:1.l`, "orange"]);
       connections.push([`${p.id}:2.l`, "pico:GND.1", "black"]);
     } else if (p.type === "pot") {
-      parts.push({ type: "wokwi-potentiometer", id: p.id, attrs: {} });
+      parts.push({ type: "potentiometer", id: p.id, attrs: {} });
       connections.push([`pico:GP${p.pin}`, `${p.id}:SIG`, "purple"]);
       connections.push(["pico:3V3", `${p.id}:VCC`, "red"]);
       connections.push(["pico:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "rgb") {
       parts.push({
-        type: "wokwi-rgb-led",
+        type: "rgb-led",
         id: p.id,
         attrs: { common: "cathode" },
       });
@@ -1280,28 +1276,28 @@ export function buildPicoWokwiDiagram(lesson) {
       );
       connections.push([`${p.id}:COM`, "pico:GND.1", "black"]);
     } else if (p.type === "buzzer") {
-      parts.push({ type: "wokwi-buzzer", id: p.id, attrs: { mode: "smooth" } });
+      parts.push({ type: "buzzer", id: p.id, attrs: { mode: "smooth" } });
       connections.push([`pico:GP${p.pin}`, `${p.id}:2`, "magenta"]);
       connections.push([`${p.id}:1`, "pico:GND.1", "black"]);
     } else if (p.type === "servo") {
-      parts.push({ type: "wokwi-servo", id: p.id, attrs: {} });
+      parts.push({ type: "servo", id: p.id, attrs: {} });
       connections.push([`pico:GP${p.pin}`, `${p.id}:PWM`, "orange"]);
       connections.push(["pico:VBUS", `${p.id}:V+`, "red"]);
       connections.push(["pico:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "lcd") {
-      parts.push({ type: "wokwi-lcd1602", id: p.id, attrs: { pins: "i2c" } });
+      parts.push({ type: "lcd1602", id: p.id, attrs: { pins: "i2c" } });
       connections.push(["pico:GP4", `${p.id}:SDA`, "blue"]);
       connections.push(["pico:GP5", `${p.id}:SCL`, "yellow"]);
       connections.push(["pico:VBUS", `${p.id}:VCC`, "red"]);
       connections.push(["pico:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "ultrasonic") {
-      parts.push({ type: "wokwi-hc-sr04", id: p.id, attrs: {} });
+      parts.push({ type: "hc-sr04", id: p.id, attrs: {} });
       connections.push([`pico:GP${p.trigPin}`, `${p.id}:TRIG`, "orange"]);
       const r1 = p.id + "Echo1",
         r2 = p.id + "Echo2";
       parts.push(
-        { type: "wokwi-resistor", id: r1, attrs: { value: "10000" } },
-        { type: "wokwi-resistor", id: r2, attrs: { value: "10000" } },
+        { type: "resistor", id: r1, attrs: { value: "10000" } },
+        { type: "resistor", id: r2, attrs: { value: "10000" } },
       );
       connections.push(
         [p.id + ":ECHO", r1 + ":1", "yellow"],
@@ -1312,10 +1308,10 @@ export function buildPicoWokwiDiagram(lesson) {
       connections.push(["pico:VBUS", `${p.id}:VCC`, "red"]);
       connections.push(["pico:GND.1", `${p.id}:GND`, "black"]);
     } else if (p.type === "dht22") {
-      parts.push({ type: "wokwi-dht22", id: p.id, attrs: {} });
+      parts.push({ type: "dht22", id: p.id, attrs: {} });
       const pullup = p.id + "Pullup";
       parts.push({
-        type: "wokwi-resistor",
+        type: "resistor",
         id: pullup,
         attrs: { value: "10000" },
       });
@@ -1331,7 +1327,7 @@ export function buildPicoWokwiDiagram(lesson) {
   let y = 0,
     ry = 0;
   for (const part of parts.slice(1)) {
-    const r = part.type === "wokwi-resistor";
+    const r = part.type === "resistor";
     part.left = r ? 230 : 465;
     part.top = r ? ry : y;
     if (r) ry += 80;
@@ -1339,7 +1335,7 @@ export function buildPicoWokwiDiagram(lesson) {
   }
   return {
     version: 1,
-    editor: "wokwi",
+    editor: "codnivo-pico-sim",
     parts,
     connections: connections.map((c) => [...c, []]),
   };

@@ -3,7 +3,7 @@ import {
   arduinoStages,
   arduinoModules,
   arduinoLessons,
-  buildWokwiDiagram,
+  buildCircuitDiagram,
 } from "./arduino-course.js";
 import { transpileArduino, createArduinoRuntime } from "./arduino-sim.js";
 import { promptFor, studyNotes } from "./tutor.js";
@@ -30,11 +30,11 @@ for (const [idx, l] of arduinoLessons.entries()) {
   assert.ok(l.q[0].endsWith("?"), "Quiz question must end with ?: " + l.title);
   assert.equal(new Set([l.q[1], l.q[2], l.q[3]]).size, 3, "Duplicate quiz options: " + l.title);
   assert.equal(new URL(l.reference[1]).protocol, "https:", "Non-HTTPS ref: " + l.title);
-  const diagram = buildWokwiDiagram(l);
+  const diagram = buildCircuitDiagram(l);
   assert.equal(diagram.version, 1);
-  assert.equal(diagram.parts[0].type, "wokwi-arduino-uno");
+  assert.equal(diagram.parts[0].type, "arduino-uno");
 }
-console.log("Arduino curriculum & Wokwi diagrams verified (31 lessons, 12 modules).");
+console.log("Arduino curriculum & circuit diagrams verified (31 lessons, 12 modules).");
 
 // 2. Parse + execute every sketch cleanly (zero-eval AST interpreter)
 for (const l of arduinoLessons) {
