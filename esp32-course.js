@@ -1,3 +1,4 @@
+import { circuit } from "./circuit.js";
 import {guides} from "./component-guides.js";
 // Verified Beginner-to-Advanced ESP32 DevKit V1 Curriculum (Dual-Core, 240 MHz, 3.3V, Wi-Fi & BLE)
 // References: Official Espressif ESP32 Arduino Core Docs (docs.espressif.com)
@@ -866,65 +867,5 @@ export const esp32Modules = esp32ModuleDefs.map((m, idx) => ({
 }));
 
 export function buildEsp32CircuitDiagram(lesson) {
-  const parts = [
-    { type: "esp32-devkit-v1", id: "esp", top: 0, left: 0, attrs: {} },
-  ];
-  const connections = [];
-  for (const p of lesson.parts || []) {
-    if (p.type === "led") {
-      parts.push({ type: "led", id: p.id, attrs: { color: p.color || "blue" } });
-      connections.push([`esp:${p.pin}`, `${p.id}:A`, p.color || "blue"]);
-      connections.push([`${p.id}:C`, "esp:GND.1", "black"]);
-    } else if (p.type === "button") {
-      parts.push({ type: "pushbutton", id: p.id, attrs: { color: p.color || "blue" } });
-      connections.push([`esp:${p.pin}`, `${p.id}:1.l`, "orange"]);
-      connections.push([`${p.id}:2.l`, "esp:GND.1", "black"]);
-    } else if (p.type === "pot") {
-      parts.push({ type: "potentiometer", id: p.id, attrs: {} });
-      connections.push([`esp:${p.pin}`, `${p.id}:SIG`, "purple"]);
-      connections.push(["esp:3V3", `${p.id}:VCC`, "red"]);
-      connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "rgb") {
-      parts.push({ type: "rgb-led", id: p.id, attrs: {} });
-      connections.push([`esp:${p.pins[0]}`, `${p.id}:R`, "red"]);
-      connections.push([`esp:${p.pins[1]}`, `${p.id}:G`, "green"]);
-      connections.push([`esp:${p.pins[2]}`, `${p.id}:B`, "blue"]);
-      connections.push([`${p.id}:COM`, "esp:GND.1", "black"]);
-    } else if (p.type === "buzzer") {
-      parts.push({ type: "buzzer", id: p.id, attrs: { mode: "smooth" } });
-      connections.push([`esp:${p.pin}`, `${p.id}:2`, "magenta"]);
-      connections.push([`${p.id}:1`, "esp:GND.1", "black"]);
-    } else if (p.type === "servo") {
-      parts.push({ type: "servo", id: p.id, attrs: {} });
-      connections.push([`esp:${p.pin}`, `${p.id}:PWM`, "orange"]);
-      connections.push(["esp:5V", `${p.id}:V+`, "red"]);
-      connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "lcd") {
-      parts.push({ type: "lcd1602", id: p.id, attrs: { pins: "i2c" } });
-      connections.push(["esp:21", `${p.id}:SDA`, "blue"]);
-      connections.push(["esp:22", `${p.id}:SCL`, "yellow"]);
-      connections.push(["esp:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "ultrasonic") {
-      parts.push({ type: "hc-sr04", id: p.id, attrs: {} });
-      connections.push([`esp:${p.trigPin}`, `${p.id}:TRIG`, "orange"]);
-      connections.push([`esp:${p.echoPin}`, `${p.id}:ECHO`, "yellow"]);
-      connections.push(["esp:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "dht22") {
-      parts.push({ type: "dht22", id: p.id, attrs: {} });
-      connections.push([`esp:${p.pin}`, `${p.id}:SDA`, "cyan"]);
-      connections.push(["esp:3V3", `${p.id}:VCC`, "red"]);
-      connections.push(["esp:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "touch") {
-      parts.push({
-        type: "pushbutton",
-        id: p.id,
-        attrs: { color: "yellow", label: `T(${p.pin})` },
-      });
-      connections.push([`esp:${p.pin}`, `${p.id}:1.l`, "violet"]);
-      connections.push([`${p.id}:2.l`, "esp:GND.1", "black"]);
-    }
-  }
-  return { version: 1, editor: "codnivo-esp32-sim", parts, connections };
+  return circuit("esp32", lesson);
 }

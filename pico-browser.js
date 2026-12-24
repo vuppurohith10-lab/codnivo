@@ -55,9 +55,9 @@ try {
   assert.equal(await button("Add to board").isDisabled(), true);
   await pins.selectOption("14");
   await button("Add to board").click();
-  await page.getByText("Red LED (GP14)", { exact: true }).waitFor();
+  await page.locator(".ardParts").getByText("Red LED (GP14)", { exact: true }).waitFor();
   await page.reload();
-  await page.getByText("Red LED (GP14)", { exact: true }).waitFor();
+  await page.locator(".ardParts").getByText("Red LED (GP14)", { exact: true }).waitFor();
   await page.getByRole("button", { name: /Remove Red LED/ }).click();
   await button("Courses").click();
   await page.locator(".featuredCard.pico").click();

@@ -27,6 +27,7 @@ import {
 import Tutor from "./Tutor.jsx";
 import { useNivoEditor } from "./NivoEditor.jsx";
 import { boards, projects, makeProject, signals } from "./boards.js";
+import { onboard, protection, wiring } from "./circuit.js";
 import { buildCircuitDiagram } from "./arduino-course.js";
 import PicoBoard from "./PicoBoard.jsx";
 import { picoLessons, buildPicoCircuitDiagram } from "./pico-course.js";
@@ -81,8 +82,10 @@ function BenchView({ board, parts, snap, adjust }) {
   latest.current = { snap, adjust };
   const [failed, fail] = useState(false),
     [expanded, expand] = useState(false),
+    [trace, chooseTrace] = useState("all"),
     [wires, show] = useState(true);
   latest.current.wires = wires;
+  latest.current.trace = trace;
   useEffect(() => {
     let live = true;
     const el = canvas.current;
@@ -105,7 +108,7 @@ function BenchView({ board, parts, snap, adjust }) {
               error,
             );
             api.current.update(latest.current.snap);
-            api.current.wires(latest.current.wires);
+            api.current.wires(latest.current.wires, latest.current.trace);
           })
           .catch(error);
       },
@@ -157,6 +160,35 @@ function BenchView({ board, parts, snap, adjust }) {
         <Box />
         {board.chip} · {board.volts} V
       </div>
+      {!!parts.length && (
+        <div className="wireFilter" role="group" aria-label="Trace wiring">
+          {Object.entries({
+            all: "All",
+            signal: "Signal",
+            ground: "GND",
+            power: "Power",
+          }).map(
+            ([mode, name]) =>
+              (mode === "all" ||
+                parts.some((p) =>
+                  wiring(board, p).some((w) => w.kind === mode),
+                )) && (
+                <button
+                  key={mode}
+                  data-net={mode}
+                  aria-pressed={wires && mode === trace}
+                  onClick={() => {
+                    api.current?.wires(true, mode);
+                    chooseTrace(mode);
+                    show(true);
+                  }}
+                >
+                  {name}
+                </button>
+              ),
+          )}
+        </div>
+      )}
       <div className="benchTools">
         {tool(Plus, "Zoom in", () => api.current?.zoom(1.2))}
         {tool(Minus, "Zoom out", () => api.current?.zoom(1 / 1.2))}
@@ -165,9 +197,9 @@ function BenchView({ board, parts, snap, adjust }) {
         {!!parts.length &&
           tool(
             Cable,
-            "Signal wires",
+            "Show wiring",
             () => {
-              api.current?.wires(!wires);
+              api.current?.wires(!wires, trace);
               show(!wires);
             },
             wires,
@@ -182,6 +214,52 @@ function BenchView({ board, parts, snap, adjust }) {
     </div>
   );
 }
+
+const ConnectionList = React.memo(function ConnectionList({ board, parts }) {
+  return (
+    <details className="circuitMap">
+      <summary>Wiring guide · {board.name}</summary>
+      <p>
+        Black wires share GND. Red wires carry power. EXT 5V is a separate
+        supply with its negative terminal tied to board GND.
+      </p>
+      {parts.map((part) => (
+        <div className="netRow" key={part.id}>
+          <strong>{part.label || part.type}</strong>
+          <div>
+            {wiring(board, part).map(({ terminal, name, color }) => (
+              <span key={terminal}>
+                <i
+                  style={{
+                    backgroundColor: "#" + color.toString(16).padStart(6, "0"),
+                  }}
+                />
+                {{
+                  "1.l": "Contact 1",
+                  "2.l": "Contact 2",
+                  A: "Anode",
+                  C: "Cathode",
+                  COM: "Common",
+                  2: "+",
+                  1: "−",
+                }[terminal] || terminal}{" "}
+                → {name}
+              </span>
+            ))}
+          </div>
+          <small>{protection(board, part)}</small>
+        </div>
+      ))}
+      <a href={board.docs} target="_blank" rel="noopener noreferrer">
+        Board documentation ↗
+      </a>
+      {" · "}
+      <a href="/wiring" target="_blank" rel="noopener noreferrer">
+        Wiring notes and sources ↗
+      </a>
+    </details>
+  );
+});
 
 const PICO_GPIO = [...Array.from({ length: 23 }, (_, n) => n), 26, 27, 28];
 const UNO_DIGITAL_PINS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -231,8 +309,7 @@ function getPinOptions(type, isEsp32, isPico) {
   if (isPico) return type === "pot" ? [26, 27, 28] : PICO_GPIO;
   if (type === "pot") return isEsp32 ? ESP_ANALOG_PINS : UNO_ANALOG_PINS;
   if (type === "touch") return ESP_TOUCH_PINS;
-  if (type === "button" || type === "dht22")
-    return isEsp32 ? ESP_INPUT_PINS : UNO_DIGITAL_PINS;
+  // Pull-up buttons and the DHT handshake require output-capable ESP32 pins.
   return isEsp32 ? ESP_OUTPUT_PINS : UNO_DIGITAL_PINS;
 }
 
@@ -1175,7 +1252,8 @@ function Session({
             );
           },
         );
-        return part.type + " · " + pins.join(", ");
+        const rails = wiring(boards[board],part).filter(t=>t.kind!=="signal").map(t=>t.terminal+" → "+t.name);
+        return part.type + " · " + [...pins,...rails,protection(boards[board],part)].join(", ");
       })
       .join("\n"),
   }));
@@ -1189,16 +1267,8 @@ function Session({
     [code],
   );
   const sceneParts = useMemo(
-    () =>
-      parts.filter(
-        (p) =>
-          !(
-            p.type === "led" &&
-            p.pin === boards[board].led &&
-            (isPico || /onboard/i.test(p.label))
-          ),
-      ),
-    [parts, board, isPico],
+    () => parts.filter((p) => !onboard(boards[board], p)),
+    [parts, board],
   );
   const sceneKey = useMemo(() => JSON.stringify(sceneParts), [sceneParts]);
   function makeRuntime(initialParts = parts) {
@@ -1754,6 +1824,7 @@ function Session({
             snap={snap}
             adjust={adjust}
           />
+          {!!parts.length && <ConnectionList board={boards[board]} parts={parts} />}
           {isPico && <PicoBoard snap={snap} parts={parts} onReset={startSim} />}
           {isEsp32 && (snap.wifi.connected || snap.wifi.ap) && (
             <small className="benchWifi">
@@ -1793,8 +1864,7 @@ function Session({
         </div>
       </div>
       <div className="benchNote">
-        Arduino-style sketch simulation · The 3D view shows signal paths only.
-        Consult the board guide before wiring physical hardware.
+        Virtual circuit · Sketches drive the simulation. Current, faults and supply limits are not calculated. Check the wiring guide before using hardware.
       </div>
     </section>
     </>

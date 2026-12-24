@@ -67,9 +67,28 @@ try {
     await click("Stop");
     await click("Zoom in");
     await click("Reset view");
-    await click("Signal wires");
+    for (const [label, mode] of [
+      ["GND", "ground"],
+      ["Power", "power"],
+      ["Signal", "signal"],
+      ["All", "all"],
+    ]) {
+      await page
+        .getByRole("group", { name: "Trace wiring" })
+        .getByRole("button", { name: label, exact: true })
+        .click();
+      assert.equal(
+        await page.locator(".benchWorld canvas").getAttribute("data-trace"),
+        mode,
+      );
+    }
+    assert.match(
+      await page.locator(".circuitMap").textContent(),
+      /GND.*EXT 5V/s,
+    );
+    await click("Show wiring");
     assert.equal(
-      await page.getByTitle("Signal wires").getAttribute("aria-pressed"),
+      await page.getByTitle("Show wiring").getAttribute("aria-pressed"),
       "false",
     );
     await click("Expand view");

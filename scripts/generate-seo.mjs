@@ -146,22 +146,23 @@ const pageStyle = `
 `;
 
 const headerHtml = (ctaHref = "/?lesson=0", ctaText = "Start learning") => `
-<header>
+<header><div data-nosnippet style="display:contents">
   <a class="brand" href="/">
-    <img src="/mark.svg" alt="Codnivo" />
+    <img src="/mark.svg" alt="" />
     Codnivo
   </a>
-  <a class="cta" href="${ctaHref}">${esc(ctaText)} →</a>
-</header>`;
+  <a class="cta" href="${esc(ctaHref)}">${esc(ctaText)} →</a>
+</div></header>`;
 
-const footerHtml = `<footer>
+const footerHtml = `<footer><div data-nosnippet style="display:contents">
   <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
   <span>
     <a href="/syllabus">Syllabus</a> ·
     <a href="/contact">Contact me</a> ·
-    <a href="/security">Security</a>
+    <a href="/security">Security</a> ·
+    <a href="/wiring">Wiring guide</a>
   </span>
-</footer>`;
+</div></footer>`;
 
 function renderLessonPage({
   title,
@@ -197,17 +198,36 @@ function renderLessonPage({
         <span>${next ? `<a href="${next.urlPath}">${esc(next.item.title)} →</a>` : ""}</span>
       </nav>`
       : "";
-  const desc = summary.slice(0, 155);
+  const track = isArduino ? badge.split(" · ")[0] : "C programming";
+  const pageTitle = new RegExp("\\b" + track.split(" ")[0] + "\\b", "i").test(title)
+    ? title + " | Codnivo"
+    : title + " | " + track + " | Codnivo";
+  const intro = summary.replace(/\s+/g," ").trim();
+  const sentence = intro.match(/^.{30,156}?[.!?](?=\s|$)/)?.[0];
+  const desc = intro.length <= 160 ? intro : sentence ||
+    (intro.slice(0,154).replace(/\s+\S*$/, "").replace(/[,;:.]+$/, "") + "…");
+  const crumbs = {
+    "@context": "https://schema.org", "@type":"BreadcrumbList",
+    itemListElement: [["Codnivo", "/"], ["Lessons", "/learn/"],
+      [track, "/syllabus/" + (isArduino ? canonicalPath.split("/")[2] : "c")],
+      [title, canonicalPath]].map(([name,url],i)=>({
+        "@type":"ListItem",position:i+1,name,item:site+url
+      })),
+  };
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${esc(title)} — Codnivo Embedded Systems</title>
+    <title>${esc(pageTitle)}</title>
+    <script type="application/ld+json">${JSON.stringify(crumbs).replaceAll("<","\\u003c")}</script>
+    <meta property="og:site_name" content="Codnivo" />
+    <meta property="og:type" content="article" />
+    <meta property="og:image" content="${site}/codnivo-logo.jpg" />
     <meta name="description" content="${esc(desc)}" />
     <link rel="canonical" href="${site}${canonicalPath}" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <meta property="og:title" content="${esc(title)} — Codnivo" />
+    <meta property="og:title" content="${esc(pageTitle)}" />
     <meta property="og:description" content="${esc(desc)}" />
     <meta property="og:url" content="${site}${canonicalPath}" />
     <style>${pageStyle}</style>
@@ -219,7 +239,7 @@ function renderLessonPage({
       <h1>${esc(title)}</h1>
       <article class="card">
         <p>${esc(summary)}</p>
-        <p><a class="cta" href="${runUrl}">${esc(runLabel)} →</a></p>
+        <p><a class="cta" href="${esc(runUrl)}">${esc(runLabel)} →</a></p>
       </article>
       ${kwHtml}
       ${code ? `<article class="card"><h2>Example code</h2><pre><code>${esc(code)}</code></pre></article>` : ""}
@@ -327,7 +347,7 @@ const learnIndex = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>All Embedded Systems Lessons — Codnivo</title>
-    <meta name="description" content="Browse all ${cPages.length} C17 & Beyond C lessons and ${aPages.length} Arduino Uno R3 labs to learn embedded systems from scratch." />
+    <meta name="description" content="Browse ${cPages.length} C lessons and ${aPages.length+ePages.length+picoPages.length} Arduino Uno, ESP32 and Raspberry Pi Pico labs with interactive 3D simulations." />
     <link rel="canonical" href="${site}/learn/" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
@@ -715,6 +735,7 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/pico`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
+  { loc: `${site}/wiring`, priority: "0.7" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),

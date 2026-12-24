@@ -1129,3 +1129,112 @@ body:has(.benchWorld.expanded) {
     grid-template-columns: 1fr;
   }
 }
+
+.wireFilter {
+  display: flex;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 3px;
+  gap: 1px;
+  background: #fffffff2;
+  border: 1px solid #cbdaec;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px #34527315;
+}
+.bench .wireFilter button {
+  background: transparent;
+  color: #304462;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 8px 9px;
+  gap: 5px;
+  border-radius: 9px;
+  border: none;
+}
+.bench .wireFilter button[aria-pressed="true"] {
+  background: #203651;
+  color: white;
+}
+.wireFilter button:not([data-net="all"])::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #008cc1;
+  box-shadow: 0 0 0 1px #a6bcd0;
+}
+.wireFilter [data-net="ground"]::before {
+  background: #131a26 !important;
+}
+.wireFilter [data-net="power"]::before {
+  background: #ed4747 !important;
+}
+.circuitMap {
+  color: #223750;
+  font-size: 13px;
+  padding: 0 15px;
+  background: #f5f8fd;
+  border-top: 1px solid #cbd8e7;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  max-height: 310px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.circuitMap summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 11px 0;
+}
+.circuitMap[open] {
+  padding-bottom: 14px;
+}
+.circuitMap p,
+.circuitMap small {
+  color: #455a74;
+  margin: 0 0 7px;
+  font-size: 12px;
+}
+.circuitMap a {
+  color: #1354b4;
+  text-decoration: underline;
+}
+.netRow {
+  padding: 9px 0;
+  border-top: 1px solid #d8e2ef;
+}
+.netRow span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 3px 12px 3px 0;
+  font:
+    12px "JetBrains Mono",
+    monospace;
+}
+.netRow i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+@container (max-width: 590px) {
+  .benchWorld:not(.expanded) .benchHint {
+    display: none;
+  }
+  .benchWorld:not(.expanded) .wireFilter {
+    top: 38px;
+    left: 10px;
+    right: auto;
+  }
+}
+@media (max-width: 590px) {
+  .benchWorld .benchHint {
+    display: none;
+  }
+  .benchWorld .wireFilter {
+    top: 38px;
+    left: 10px;
+    right: auto;
+  }
+}

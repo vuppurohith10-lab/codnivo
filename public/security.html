@@ -40,12 +40,13 @@
           <li><strong>HTTPS &amp; HSTS:</strong> All production traffic is enforced over HTTPS with <code>Strict-Transport-Security</code>.</li>
           <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, styles, fonts, frames, images, workers, and network connections to trusted origins only.</li>
           <li><strong>Clickjacking Protection:</strong> Sets <code>frame-ancestors 'none'</code> and <code>X-Frame-Options: DENY</code>.</li>
-          <li><strong>Permissions Policy:</strong> Disables camera, microphone, geolocation, payment, USB, and motion sensor access.</li>
+          <li><strong>Permissions Policy:</strong> Disables camera, microphone, geolocation, payment, USB, MIDI, serial, HID, screen capture, clipboard reading and motion sensor access.</li>
           <li><strong>Cross-Origin Policies:</strong> Enforces <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, and <code>Cross-Origin-Resource-Policy: same-origin</code>.</li>
         </ul>
 
         <h2>Accounts, Sessions &amp; API Safety</h2>
         <ul>
+          <li>Account and tutor API responses use no-store caching, a restrictive content policy and a same-origin resource policy.</li>
           <li><strong>Password Hashing:</strong> Salted <code>scrypt</code> (Node server) and PBKDF2-SHA256 with 100,000 iterations (Cloudflare D1).</li>
           <li><strong>Session Cookies:</strong> Opaque 256-bit tokens stored hashed server-side inside <code>HttpOnly; Secure; SameSite=Lax</code> cookies.</li>
           <li><strong>CSRF &amp; Abuse Protection:</strong> Requires JSON content-type, <code>X-Codnivo: 1</code>, <code>Sec-Fetch-Site</code> and same-origin checks, 12 KB payload limits, and per-IP rate limiting.</li>
@@ -55,10 +56,12 @@
         <ul>
           <li>C code compiles and runs inside a sandboxed browser Web Worker with a 12-second timeout.</li>
           <li>Arduino sketches run inside a browser simulator—no learner code executes on our servers.</li>
+          <li>Questions, course context and up to four recent messages may be sent to Cloudflare Workers AI. Use the attachment preview to review or remove code, diagnostics and virtual wiring before sending. Attached exchanges are excluded from future requests.</li>
           <li>Please never paste passwords, API keys, or personal data into Nivo AI chat.</li>
         </ul>
 
-        <h2>Contact me</h2>
+        <h2>Report a security issue privately</h2>
+        <p>Email <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a> with the affected page, impact and steps to reproduce using your own account. Remove personal information and credentials. See <a href="/.well-known/security.txt">security.txt</a> for our reporting contact.</p>
         <p>
           Visit <a href="/contact">Contact details</a> to reach Codnivo via email or LinkedIn.
         </p>

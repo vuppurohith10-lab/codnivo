@@ -1,7 +1,7 @@
 {
-  "name": "Codnivo — Learn Embedded Systems from Scratch",
+  "name": "Codnivo | Learn C, Arduino, ESP32 and Raspberry Pi Pico",
   "short_name": "Codnivo",
-  "description": "Learn Embedded Systems from scratch with 145 C programming lessons, 31 Arduino Uno R3 labs, 20 ESP32 Wi-Fi IoT labs, an in-browser Clang compiler, circuit simulators, simple notes, and AI tutor.",
+  "description": "Learn embedded systems with 145 C lessons and 71 hands-on labs. Write code, wire up 3D Arduino, ESP32 and Pico boards, and run projects free in your browser.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f7fa",

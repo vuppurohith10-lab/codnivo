@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D simulator wiring guide | Codnivo</title>
+    <meta
+      name="description"
+      content="Trace signals, power and common ground in Codnivo’s Arduino, ESP32 and Raspberry Pi Pico simulators. Check example circuits against hardware documentation."
+    />
+    <link rel="canonical" href="https://codnivo.in/wiring" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>
+      body {
+        max-width: 740px;
+        margin: auto;
+        padding: 32px 22px 72px;
+        font: 17px/1.65 system-ui;
+        color: #1c2b40;
+        background: #f7faff;
+      }
+      a {
+        color: #174ac7;
+      }
+      h1,
+      h2 {
+        line-height: 1.16;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        margin-top: 1.6em;
+      }
+      nav,
+      aside {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      aside {
+        background: white;
+        border-radius: 14px;
+        padding: 18px;
+        border: 1px solid #d5deef;
+      }
+      aside b:before {
+        content: "";
+        display: inline-block;
+        width: 0.8em;
+        height: 0.8em;
+        background: #121c2e;
+        border-radius: 100%;
+        margin-right: 0.44em;
+      }
+      aside b:nth-child(2):before {
+        background: #e13335;
+      }
+      aside b:nth-child(3):before {
+        background: #0984cc;
+      }
+      li {
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav><a href="/">Codnivo</a> / <a href="/learn/">Lessons</a> / Wiring</nav>
+    <main>
+      <h1>Follow a connection in 3D</h1>
+      <p>
+        Select GND, Power or Signal above the board to isolate those wires. Open
+        the wiring guide below the scene for exact terminals and protection
+        parts. Choose All to bring every wire back.
+      </p>
+      <aside><b>GND</b><b>Power</b><b>Signal varies by pin</b></aside>
+      <h2>Read the power strip</h2>
+      <p>
+        The black rail connects the board ground and component returns. Red
+        rails carry the board’s logic supply or a separate external 5 V supply
+        marked EXT. The external supply shares ground with the board. Its
+        positive rail stays separate. Never connect 5 V directly to a 3.3 V
+        GPIO.
+      </p>
+      <p>
+        The simulator models sketch behavior. Jumper routes and module layouts
+        are illustrative. It does not calculate current, short circuits, power
+        limits or electrical damage. Disconnect power before rewiring and
+        confirm your specific board and module specifications.
+      </p>
+      <h2>What each module includes</h2>
+      <ul>
+        <li>
+          <a href="https://docs.arduino.cc/built-in-examples/basics/Blink/"
+            >LED</a
+          >
+          and
+          <a
+            href="https://learn.adafruit.com/adafruit-arduino-lesson-3-rgb-leds/overview"
+            >common-cathode RGB</a
+          >
+          modules include one 330 Ω series resistor per channel. Onboard
+          indicators use an internal connection.
+        </li>
+        <li>
+          A
+          <a
+            href="https://docs.arduino.cc/built-in-examples/digital/InputPullupSerial/"
+            >pushbutton</a
+          >
+          connects its input to ground when pressed. A passive ESP32 touch
+          electrode uses one signal wire. A
+          <a
+            href="https://docs.arduino.cc/built-in-examples/basics/AnalogReadSerial/"
+            >potentiometer</a
+          >
+          has a wiper between power and ground. A passive piezo uses a signal
+          and return.
+        </li>
+        <li>
+          The
+          <a
+            href="https://learn.adafruit.com/using-servos-with-circuitpython/hardware"
+            >servo</a
+          >
+          uses external 5 V power with common ground. Select a real supply rated
+          for your servo’s stall current.
+        </li>
+        <li>
+          The
+          <a
+            href="https://learn.adafruit.com/distance-measurement-ultrasound-hcsr04/connect-the-sensor"
+            >HC-SR04</a
+          >
+          uses external 5 V. On 3.3 V boards the carrier divides ECHO through
+          two 10 kΩ resistors. The input taps the midpoint.
+        </li>
+        <li>
+          The
+          <a href="https://learn.adafruit.com/dht/connecting-to-a-dhtxx-sensor"
+            >DHT22</a
+          >
+          has a 10 kΩ data pull-up. The LCD model assumes a module and I²C
+          pull-ups compatible with the board voltage. Check your backpack
+          voltage and use suitable level translation for a 5 V bus on a 3.3 V
+          board.
+        </li>
+      </ul>
+      <h2>Check your board</h2>
+      <nav>
+        <a href="https://docs.arduino.cc/hardware/uno-rev3/">Arduino Uno R3</a
+        ><a
+          href="https://docs.espressif.com/projects/arduino-esp32/en/latest/api/gpio.html"
+          >ESP32 GPIO</a
+        ><a href="https://datasheets.raspberrypi.com/pico/Pico-R3-A4-Pinout.pdf"
+          >Pico pinout</a
+        >
+      </nav>
+      <p>
+        <a href="/?page=compiler&amp;track=arduino">Open the 3D simulator →</a>
+      </p>
+    </main>
+  </body>
+</html>

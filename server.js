@@ -118,7 +118,7 @@ app.use(
         "connect-src": ["'self'", "https://accounts.google.com"],
         "frame-ancestors": ["'none'"],
         "object-src": ["'none'"],
-        "base-uri": ["'self'"],
+        "base-uri": ["'none'"],
         "form-action": ["'self'"],
         "upgrade-insecure-requests": prod ? [] : null,
       },
@@ -128,7 +128,7 @@ app.use(
 app.use((req, res, next) => {
   res.set(
     "Permissions-Policy",
-    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
+    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), midi=(), serial=(), hid=(), clipboard-read=()",
   );
   res.set("X-DNS-Prefetch-Control", "off");
   res.set("X-Permitted-Cross-Domain-Policies", "none");
@@ -142,8 +142,14 @@ app.use(
   }),
 );
 app.use(express.static("dist", { extensions: ["html"] }));
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control","private, no-store, no-transform");
+  res.set("X-Robots-Tag","noindex, nofollow");
+  res.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.set("Referrer-Policy","no-referrer");
+  next();
+});
 app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
-  res.set("Cache-Control", "no-store");
   if (
     req.method === "POST" &&
     (!req.is("application/json") || req.headers["x-codnivo"] !== "1")

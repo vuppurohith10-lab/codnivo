@@ -1,7 +1,8 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { signals } from "./boards.js";
+import { wiring, groundColor, supplyColor } from "./circuit.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const ink = 0x18202e,
   rubber = 0x303948,
@@ -14,9 +15,6 @@ const palette = {
   yellow: 0xffba1c,
   green: 0x12cd80,
 };
-const wireColors = [
-  0xff8934, 0x7a5cff, 0x00aa92, 0xf0416d, 0x2e87ff, 0xe356c3, 0xdba519,
-];
 const vec = (...xyz) => new T.Vector3(...xyz);
 
 function surface(width, height, paint) {
@@ -41,7 +39,9 @@ export function mountBench(canvas, board, parts, interact, failed) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 120);
   const controls = new OrbitControls(camera, canvas);
-  controls.enablePan = false;
+  controls.enablePan = true;
+  controls.zoomToCursor = true;
+  controls.panSpeed = 0.7;
   controls.minZoom = 0.65;
   controls.maxZoom = 3.5;
   controls.maxPolarAngle = 1.36;
@@ -125,21 +125,20 @@ export function mountBench(canvas, board, parts, interact, failed) {
       z,
       w,
       d,
-      surface(512, Math.max(48, Math.round((512 * d) / w)), (c) => {
+      surface(256, Math.max(32, Math.round((256 * d) / w)), (c) => {
         const scale = c.canvas.height / 96;
         c.scale(scale, scale);
         c.fillStyle = color;
         c.textAlign = "center";
         c.font = "bold 70px monospace";
-        c.fillText(text, 256 / scale, 74, 496 / scale);
+        c.fillText(text, 128 / scale, 74, 248 / scale);
       }),
     );
   }
   const uno = board.id === "uno",
     esp = board.id === "esp32";
-  const busy = parts.length > 4,
-    alone = !parts.length;
-  const bx = alone ? 0 : busy ? -2.8 : -2.45;
+  const alone = !parts.length;
+  const bx = alone ? 0 : -3.42;
   const bw = uno ? 6.85 : 6.5,
     bd = uno ? 5.28 : esp ? 3.36 : 2.84;
   const pcb = uno ? 0x007fa1 : esp ? 0x1d2536 : 0x087c56;
@@ -194,12 +193,33 @@ export function mountBench(canvas, board, parts, interact, failed) {
           c.save();
           c.translate(X, Z);
           c.rotate(-Math.PI / 2);
-          c.font = "bold .136px monospace";
+          c.font = "bold .155px monospace";
           c.textAlign = "center";
-          c.fillStyle = "#e8fffc";
+          c.fillStyle =
+            pin === "GND"
+              ? "#fff281"
+              : pin === "5V" || pin === "3V3"
+                ? "#ffb7a0"
+                : "#e8fffc";
           c.fillText(pin, 0, 0.048, 0.38);
           c.restore();
         }
+      // Fine plated vias and parallel escape traces around the processor.
+      c.lineWidth = 0.012;
+      for (let i = 0; i < 13; i++) {
+        const x = -0.85 + i * 0.148,
+          z = uno ? 0.22 : 0.62;
+        c.beginPath();
+        c.moveTo(x, z);
+        c.lineTo(x - 0.18, z - 0.18);
+        c.lineTo(x - 0.18, z - 0.43);
+        c.strokeStyle = "#cbfff442";
+        c.stroke();
+        c.beginPath();
+        c.arc(x, z, 0.023, 0, Math.PI * 2);
+        c.fillStyle = "#ede2a8";
+        c.fill();
+      }
       if (uno) {
         c.fillStyle = "#e8ffff";
         c.textAlign = "center";
@@ -336,9 +356,39 @@ export function mountBench(canvas, board, parts, interact, failed) {
           gold,
         );
     }
+    for (let k = 0; k < 12; k++)
+      for (const sign of [-1, 1])
+        box(
+          bx + 0.344 + k * 0.172,
+          0.5,
+          sign * 0.942,
+          0.092,
+          0.095,
+          0.137,
+          gold,
+        );
+    label(
+      bx + 1.34,
+      0.881,
+      0.373,
+      1.28,
+      0.158,
+      "2.4 GHz   WiFi + BT",
+      "#4a5262",
+    );
+    for (let k = 0; k < 5; k++)
+      box(bx - 1.93 + k * 0.117, 0.491, -0.572, 0.065, 0.061, 0.114, steel);
     chip(bx - 1.67, 0, 0.72, 0.69, 5);
     for (const side of [-1, 1]) switchCap(bx - 2.88, side * 0.84, ink);
   } else {
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        cylinder(bx + sx * 2.812, 0.465, sz * 0.725, 0.127, 0.036, gold);
+        cylinder(bx + sx * 2.812, 0.488, sz * 0.725, 0.086, 0.019, ink);
+      }
+    for (let i = -1; i <= 1; i++)
+      cylinder(bx + 3.06, 0.475, i * 0.284, 0.087, 0.026, steel);
+    label(bx - 1.746, 0.469, 0.416, 1.046, 0.123, "BOOTSEL");
     chip(bx, 0, 1.07, 1.07, 10);
     label(bx, 0.804, 0, 0.86, 0.19, "RP2040");
     chip(bx + 1.86, 0, 0.58, 0.53, 4);
@@ -396,81 +446,279 @@ export function mountBench(canvas, board, parts, interact, failed) {
   const count = ordered.length;
   const regular = ordered.filter((p) => p.type !== "lcd").length;
   const rows = Math.ceil(regular / 2) + (count - regular);
-  const rowGap = rows >= 3 ? 2.17 : 3.04;
+  const rowGap = rows >= 3 ? 2.43 : 3.04;
+  // The strip fans one board return out to separate sockets. The auxiliary
+  // input has its own positive rail and shares only the common ground.
+  const logic = uno ? "5V" : "3V3";
+  const feeds = ["GND", logic, "EXT 5V"].filter((pin) =>
+    ordered.some((p) => wiring(board, p).some((t) => t.pin === pin)),
+  );
+  const railX = (pin) =>
+    0.65 + (feeds.indexOf(pin) - (feeds.length - 1) / 2) * 0.277;
+  const halfStrip = Math.max(1.52, (rows * rowGap) / 2 - 0.09);
+  const loom = new Map();
+  function jumper(a, b, color, kind, via, rise = 0.43) {
+    const up = (p, h) => vec(p.x, p.y + h, p.z);
+    for (const v of [a, b]) {
+      box(v.x, v.y + 0.092, v.z, 0.15, 0.21, 0.15, ink);
+      cylinder(v.x, v.y + 0.219, v.z, 0.064, 0.055, color);
+    }
+    const path = new T.CatmullRomCurve3([
+      up(a, 0.2),
+      up(a, rise),
+      ...via,
+      up(b, 0.45),
+      up(b, 0.2),
+    ]);
+    const geo = new T.TubeGeometry(
+      path,
+      via.length > 2 ? 44 : 28,
+      0.039,
+      8,
+      false,
+    );
+    const rgb = new T.Color(color);
+    const colors = new Float32Array(geo.attributes.position.count * 3);
+    for (let k = 0; k < colors.length; k += 3) rgb.toArray(colors, k);
+    geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+    if (!loom.has(kind)) loom.set(kind, []);
+    loom.get(kind).push(geo);
+  }
+  if (feeds.length) {
+    const rw = feeds.length * 0.277 + 0.09;
+    shadow(0.65, 0, rw, halfStrip * 2);
+    caseBox(0.65, 0.21, 0, rw, 0.38, halfStrip * 2, 0xf5f3ea, 0.045);
+    for (const pin of feeds) {
+      const x = railX(pin),
+        g = pin === "GND",
+        aux = pin === "EXT 5V";
+      const color = g ? groundColor : supplyColor;
+      box(
+        x,
+        0.414,
+        0,
+        0.19,
+        0.02,
+        halfStrip * 2 - 0.14,
+        g ? 0x23364b : aux ? 0xbd3b27 : 0xe43545,
+      );
+      const mark = label(
+        x,
+        0.43,
+        -halfStrip + 0.26,
+        0.43,
+        0.164,
+        aux ? "EXT" : pin,
+      );
+      mark.rotation.order = "YXZ";
+      mark.rotation.y = Math.PI / 2;
+      for (let p = -halfStrip + 0.66; p < halfStrip - 0.46; p += 0.244) {
+        box(x, 0.429, p, 0.099, 0.017, 0.105, 0x121823);
+      }
+      const end = vec(x, 0.48, halfStrip - 0.3);
+      if (aux) {
+        box(x, 0.55, end.z, 0.206, 0.21, 0.46, 0x16805e);
+        for (const dz of [-0.1, 0.1]) {
+          cylinder(x, 0.666, end.z + dz, 0.073, 0.046, steel);
+          box(x, 0.691, end.z + dz, 0.12, 0.008, 0.017, ink);
+          if (dz < 0) box(x, 0.691, end.z + dz, 0.017, 0.008, 0.12, ink);
+        }
+        // The second screw on the external supply returns to the common strip.
+        const negative = vec(x, 0.58, end.z + 0.1);
+        const shared = vec(railX("GND"), 0.46, halfStrip - 0.52);
+        jumper(negative, shared, groundColor, "ground", [
+          vec((x + shared.x) / 2, 1.185, halfStrip - 0.16),
+        ]);
+      } else {
+        const from = sockets.get(pin);
+        const sign = Math.sign(from.z);
+        end.z = sign > 0 ? halfStrip - 0.26 : -halfStrip + 0.66;
+        const lane = sign * (bd / 2 + (g ? 0.28 : 0.55));
+        const h = uno ? 1.64 : 1.23;
+        jumper(from, end, color, g ? "ground" : "power", [
+          vec(from.x + 0.38, h + 0.11, lane),
+          vec(bx + bw / 2 - 0.19, h, lane),
+          vec(x - 0.15, 1.22, (lane + end.z) * 0.5),
+        ]);
+      }
+    }
+  }
+  function moduleFace(x, z, w, d, part, pins, tag) {
+    shadow(x, z, w, d);
+    const base = caseBox(
+      x,
+      0.187,
+      z,
+      w,
+      0.19,
+      d,
+      part.type === "lcd" ? 0x0c624d : 0x0b5264,
+      0.055,
+    );
+    base.userData.part = part;
+    pickable.push(base);
+    const tex = surface(part.type === "lcd" ? 768 : 384, 320, (c) => {
+      c.scale(c.canvas.width / w, 320 / d);
+      c.translate(w / 2, d / 2);
+      c.lineWidth = 0.017;
+      c.strokeStyle = "#78c4c8";
+      c.strokeRect(-w / 2 + 0.07, -d / 2 + 0.07, w - 0.14, d - 0.14);
+      c.font = "bold .156px monospace";
+      c.textAlign = "center";
+      c.fillStyle = "#efffff";
+      c.fillText(tag, 0, d / 2 - 0.16, w - 0.52);
+      for (const [j, link] of pins.entries()) {
+        const px = -w / 2 + 0.206,
+          pz = (j - (pins.length - 1) / 2) * 0.286;
+        c.strokeStyle = link.kind === "ground" ? "#08353e" : "#2f8790";
+        c.lineWidth = 0.05;
+        c.beginPath();
+        c.moveTo(px, pz);
+        c.lineTo(px + 0.52, pz);
+        c.lineTo(px + 0.72, pz * 0.53);
+        c.lineTo(0.13, pz * 0.53);
+        c.stroke();
+        c.fillStyle = "#fff";
+        c.font = "bold .122px monospace";
+        c.fillText(
+          link.kind === "ground"
+            ? "−"
+            : link.kind === "power"
+              ? "+"
+              : link.terminal,
+          px + 0.29,
+          pz - 0.03,
+          0.26,
+        );
+      }
+    });
+    decal(x, 0.287, z, w, d, tex);
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) {
+        const sx = x + side * (w / 2 - 0.146),
+          sz = z + end * (d / 2 - 0.146);
+        cylinder(sx, 0.146, sz, 0.081, 0.292, gold);
+        cylinder(sx, 0.297, sz, 0.087, 0.02, steel);
+        cylinder(sx, 0.31, sz, 0.047, 0.01, ink);
+      }
+  }
+  function resistor(x, z, kilo = false) {
+    box(x, 0.335, z, 0.176, 0.08, 0.39, steel);
+    box(x, 0.374, z, 0.18, 0.082, 0.269, 0x252733);
+    const mark = label(x, 0.418, z, 0.208, 0.132, kilo ? "103" : "331");
+    mark.rotation.order = "YXZ";
+    mark.rotation.y = Math.PI / 2;
+  }
   ordered.forEach((part, i) => {
     const wide = part.type === "lcd" || (i === regular - 1 && regular % 2);
-    const x = wide ? 3.88 : i % 2 ? 5.19 : 2.57;
+    const cx = wide ? 4.18 : i % 2 ? 5.63 : 2.78;
     const row =
       part.type === "lcd"
         ? Math.ceil(regular / 2) + i - regular
         : Math.floor(i / 2);
     const z = (row - (rows - 1) / 2) * rowGap;
-    const w = part.type === "lcd" ? 4.55 : 2.2,
-      d = rows >= 3 ? 1.93 : 2.32;
-    shadow(x, z, w, d);
-    const base = caseBox(x, 0.15, z, w, 0.27, d, ivory, 0.13);
-    base.userData.part = part;
-    pickable.push(base);
-    const pins = Object.entries(signals(board, part));
-    pins.forEach(([terminal, pin], j) => {
-      const from = sockets.get(pin);
-      if (!from) return;
-      const color =
-        part.type === "rgb"
-          ? [0xff4455, 0x18cf82, 0x3089ff][j]
-          : wireColors[(i + j) % wireColors.length];
+    const w = part.type === "lcd" ? 5.16 : 2.54,
+      d = rows >= 3 ? 2.04 : 2.31;
+    const x = cx + 0.205,
+      cz = z - 0.084;
+    const links = wiring(board, part);
+    const tag = links
+      .filter((t) => t.kind === "signal")
+      .map((t) => t.name)
+      .join(" / ");
+    moduleFace(cx, z, w, d, part, links, tag);
+    links.forEach(({ pin, kind, color }, j) => {
+      const side = i % 2 && !wide;
       const end = vec(
-        x - w / 2 + 0.15,
-        0.42,
-        z + (j - (pins.length - 1) / 2) * 0.28,
+        cx - w / 2 + 0.206,
+        0.476,
+        z + (j - (links.length - 1) / 2) * 0.286,
       );
-      const level = 1.48 + i * 0.095 + j * 0.12;
-      const edge = Math.sign(from.z) * (bd / 2 + 0.1);
-      const route = [
-        from,
-        vec(from.x, level, edge),
-        vec(Math.max(from.x + 0.42, 1.05), level, edge),
-        vec(end.x - 0.32, 0.82, end.z),
-        end,
-      ];
-      if (i % 2 && !wide) {
-        const lane = z + (row === 0 ? -1 : 1) * (d / 2 + 0.08);
-        route.splice(
-          3,
-          0,
-          vec(1.4, level, lane),
-          vec(end.x - 0.45, 1.03, lane),
+      box(end.x, 0.376, end.z, 0.214, 0.18, 0.278, ink);
+      box(end.x, 0.471, end.z, 0.154, 0.012, 0.15, gold);
+      const lane = z + (z <= 0 ? -1 : 1) * (d * 0.5 + 0.01 + (j - 1) * 0.098);
+      const via = [];
+      let from;
+      if (kind === "signal") {
+        from = sockets.get(pin);
+        if (!from) return;
+        const edge =
+          Math.sign(from.z) * (bd / 2 + 0.31 + j * 0.16 + (i % 3) * 0.11);
+        const level = (uno ? 1.84 : 1.52) + i * 0.065 + j * 0.103;
+        via.push(vec(from.x + 0.3, level, edge), vec(0.07, level - 0.12, edge));
+        if (!side)
+          via.push(vec(1.09, 1.45 + j * 0.105, (edge + end.z * 2) / 3));
+      } else {
+        const tap = z + (side ? 0.37 : -0.1);
+        from = vec(railX(pin), 0.46, tap);
+        cylinder(from.x, 0.434, tap, 0.104, 0.045, gold);
+        if (!side)
+          via.push(
+            vec((from.x + end.x) / 2, 1.07 + j * 0.107, (from.z + end.z) / 2),
+          );
+      }
+      if (side)
+        via.push(
+          vec(1.41, 1.56 + j * 0.08, lane),
+          vec(3.74, 1.39 + j * 0.08, lane),
         );
-      }
-      mesh(
-        new T.TubeGeometry(new T.CatmullRomCurve3(route), 42, 0.043, 7, false),
-        paint(color),
-        0,
-        0,
-        0,
-        cables,
-      );
-      for (const pos of [from, end]) {
-        cylinder(pos.x, pos.y + 0.054, pos.z, 0.078, 0.19, ink);
-        cylinder(pos.x, pos.y + 0.167, pos.z, 0.058, 0.05, color);
-      }
+      jumper(from, end, color, kind, via);
     });
-    const tag = pins
-      .map(([, p]) => (typeof p === "number" ? board.prefix + p : p))
-      .join("/");
-    const tagZ = z + d / 2 - 0.2;
-    label(
-      x,
-      0.296,
-      tagZ,
-      Math.min(w - 0.2, 0.155 * tag.length + 0.12),
-      0.285,
-      tag,
-      "#304663",
-    );
-    const cz = z - 0.12;
+    if (["led", "rgb", "dht22", "ultrasonic"].includes(part.type)) {
+      const n =
+        part.type === "rgb"
+          ? 3
+          : part.type === "ultrasonic"
+            ? uno
+              ? 0
+              : 2
+            : 1;
+      for (let k = 0; k < n; k++)
+        resistor(
+          x - (part.type === "ultrasonic" ? 0.94 : 0.691),
+          cz + (k - (n - 1) / 2) * 0.424,
+          part.type === "ultrasonic" || part.type === "dht22",
+        );
+    }
     const col = palette[part.color] || palette.red;
+    const footprint = {
+      lcd: [4, 1.4],
+      servo: [1.63, 1.1],
+      led: [0.95, 0.95],
+      rgb: [0.95, 0.95],
+      ultrasonic: [1.94, 1.24],
+    }[part.type] || [1.4, 1.38];
+    shadow(x, cz, ...footprint, 0.294);
+    // Plated pads and solder fillets on the carrier.
+    for (let k = 0; k < 3; k++) {
+      const px = cx + w / 2 - 0.162,
+        pz = cz + 0.19 * (k - 1);
+      cylinder(px, 0.295, pz, 0.052, 0.015, gold);
+      cylinder(px, 0.308, pz, 0.026, 0.013, ink);
+    }
     if (part.type === "button") {
+      for (const side of [-1, 1])
+        for (const row of [-1, 1]) {
+          box(
+            x + side * 0.65,
+            0.32,
+            cz + row * 0.38,
+            0.273,
+            0.063,
+            0.122,
+            steel,
+          );
+          box(
+            x + side * 0.61,
+            0.391,
+            cz + row * 0.38,
+            0.08,
+            0.169,
+            0.122,
+            steel,
+          );
+        }
+      cylinder(x, 0.774, cz, 0.514, 0.065, 0x89919a);
       caseBox(x, 0.48, cz, 1.21, 0.36, 1.19, ink);
       box(x, 0.7, cz, 1.11, 0.11, 1.11, steel);
       for (let k = 0; k < 4; k++)
@@ -496,9 +744,26 @@ export function mountBench(canvas, board, parts, interact, failed) {
         (s) => (cap.position.y = s.pins[part.pin]?.pressed ? 0.87 : 1),
       );
     } else if (part.type === "led" || part.type === "rgb") {
-      for (const side of [-1, 1])
-        cylinder(x + side * 0.14, 0.56, cz, 0.037, 0.52, steel);
+      for (const offset of part.type === "rgb"
+        ? [-0.278, -0.092, 0.092, 0.278]
+        : [-0.14, 0.14]) {
+        cylinder(x + offset, 0.326, cz, 0.078, 0.067, steel);
+        cylinder(x + offset, 0.676, cz, 0.032, 0.746, steel);
+        box(
+          x + offset,
+          1.009,
+          cz,
+          0.143,
+          0.23,
+          0.171,
+          offset > 0 ? steel : gold,
+        );
+      }
       const mat = paint(col);
+      mat.transparent = true;
+      mat.opacity = 0.82;
+      mat.shininess = 96;
+      mat.specular.setHex(0xf5f8ff);
       const dome = mesh(
         new T.SphereGeometry(0.415, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
         mat,
@@ -528,14 +793,42 @@ export function mountBench(canvas, board, parts, interact, failed) {
         const level = (p) => (s.pins[p]?.pwm || 0) / 255;
         const rgb = part.pins ? part.pins.map(level) : null;
         const power = rgb ? Math.max(...rgb) : level(part.pin);
-        if (rgb) mat.color.setRGB(...rgb);
+        if (rgb && power) mat.color.setRGB(...rgb);
+        else if (rgb) mat.color.setHex(0xe0edf2);
         else mat.color.setHex(col);
         glow.material.color.copy(mat.color);
         glow.material.opacity = power * 0.85;
         mat.emissive.copy(mat.color).multiplyScalar(power * 1.5);
-        mat.color.multiplyScalar(0.22 + 0.52 * power);
+        mat.color.multiplyScalar(
+          (rgb?.length && !power ? 0.71 : 0.4) + 0.36 * power,
+        );
       });
     } else if (part.type === "pot") {
+      for (let n = -1; n <= 1; n++) {
+        box(x + 0.68, 0.37, cz + n * 0.29, 0.297, 0.14, 0.12, steel);
+      }
+      for (let n = 0; n < 32; n++) {
+        const t = (n * Math.PI) / 16;
+        cylinder(
+          x + 0.552 * Math.cos(t),
+          0.981,
+          cz + 0.552 * Math.sin(t),
+          0.034,
+          0.462,
+          0x475467,
+        );
+      }
+      for (let n = -5; n <= 5; n++) {
+        const t = n * 0.471;
+        cylinder(
+          x + 0.766 * Math.sin(t),
+          0.305,
+          cz - 0.766 * Math.cos(t),
+          n % 5 ? 0.022 : 0.045,
+          0.018,
+          ivory,
+        );
+      }
       cylinder(x, 0.44, cz, 0.7, 0.28, 0x215baf);
       cylinder(x, 0.65, cz, 0.64, 0.16, steel);
       cylinder(x, 0.94, cz, 0.56, 0.57, ink);
@@ -563,6 +856,31 @@ export function mountBench(canvas, board, parts, interact, failed) {
     } else if (part.type === "servo") {
       caseBox(x, 0.81, cz, 1.53, 1.05, 1, 0x1262d7);
       box(x, 1.13, cz, 1.92, 0.12, 1, 0x207fff);
+      for (const side of [-1, 1]) {
+        cylinder(x + 0.862 * side, 1.198, cz, 0.082, 0.021, 0x082153);
+        for (const end of [-1, 1])
+          cylinder(
+            x + 0.632 * side,
+            1.346,
+            cz + end * 0.381,
+            0.048,
+            0.03,
+            steel,
+          );
+      }
+      box(x, 0.54, cz, 1.554, 0.048, 1.022, 0x013886);
+      box(x, 1.256, cz, 1.545, 0.03, 1.025, 0x1d4093);
+      label(x - 0.598, 1.351, cz, 0.69, 0.151, "SG90").rotateZ(Math.PI / 2);
+      for (let j = 0; j < 3; j++)
+        box(
+          x - 0.865,
+          0.429,
+          cz + (j - 1) * 0.093,
+          0.28,
+          0.087,
+          0.086,
+          [0xffab15, 0xde3435, 0x563124][j],
+        );
       cylinder(x, 1.395, cz, 0.51, 0.19, 0x124cad);
       const horn = mesh(
         new T.CylinderGeometry(0.23, 0.23, 0.22, 24),
@@ -597,6 +915,20 @@ export function mountBench(canvas, board, parts, interact, failed) {
     } else if (part.type === "lcd") {
       caseBox(x, 0.43, cz, 4, 0.27, 1.41, 0x148263);
       caseBox(x, 0.64, cz, 3.78, 0.22, 1.21, ink);
+      for (let k = 0; k < 16; k++) {
+        cylinder(x - 1.66 + k * 0.194, 0.572, cz - 0.654, 0.047, 0.035, steel);
+        cylinder(x - 1.66 + k * 0.194, 0.593, cz - 0.654, 0.022, 0.016, ink);
+      }
+      for (const side of [-1, 1])
+        for (const end of [-1, 1])
+          cylinder(
+            x + 1.932 * side,
+            0.58,
+            cz + end * 0.601,
+            0.053,
+            0.038,
+            gold,
+          );
       const display = decal(
         x,
         0.758,
@@ -615,6 +947,10 @@ export function mountBench(canvas, board, parts, interact, failed) {
           c = map.image.getContext("2d");
         c.fillStyle = s.lcd?.backlight === false ? "#2a3748" : "#164cc7";
         c.fillRect(0, 0, 512, 140);
+        c.fillStyle = "#06183f33";
+        for (let i = 0; i < 16; i++)
+          for (let j = 0; j < 2; j++)
+            c.fillRect(12 + i * 30.4, 10 + j * 62, 28, 55);
         c.font = "bold 50px monospace";
         c.fillStyle = "#ccfffc";
         rows
@@ -623,6 +959,9 @@ export function mountBench(canvas, board, parts, interact, failed) {
         map.needsUpdate = true;
       });
     } else if (part.type === "buzzer") {
+      cylinder(x, 0.388, cz, 0.708, 0.148, 0x101521);
+      cylinder(x, 1.154, cz, 0.644, 0.073, 0x151d27);
+      label(x + 0.38, 1.207, cz, 0.162, 0.17, "+");
       cylinder(x, 0.74, cz, 0.66, 0.85, ink);
       cylinder(x, 1.18, cz, 0.48, 0.03, rubber);
       const light = mesh(
@@ -638,9 +977,40 @@ export function mountBench(canvas, board, parts, interact, failed) {
         ),
       );
     } else if (part.type === "ultrasonic") {
-      caseBox(x, 0.45, cz, 1.89, 0.25, 1.13, 0x125bcc);
+      label(x, 0.534, cz + 0.525, 0.791, 0.17, "HC-SR04");
+      caseBox(x + 0.046, 0.45, cz, 1.73, 0.15, 1.31, 0x125bcc);
       for (const side of [-1, 1]) {
-        cylinder(x + side * 0.45, 0.89, cz, 0.395, 0.68, steel);
+        cylinder(x + side * 0.45, 0.872, cz, 0.395, 0.72, steel);
+        cylinder(x + side * 0.45, 1.207, cz, 0.413, 0.056, 0xeff3fa);
+        label(
+          x + side * 0.59,
+          0.534,
+          cz + 0.525,
+          0.128,
+          0.154,
+          side === 1 ? "R" : "T",
+        );
+        for (let j = -3; j <= 3; j++) {
+          const len = 2 * Math.sqrt(0.29 ** 2 - (j * 0.078) ** 2);
+          box(
+            x + side * 0.45 + j * 0.078,
+            1.285,
+            cz,
+            0.016,
+            0.012,
+            len,
+            0x93a0ae,
+          );
+          box(
+            x + side * 0.45,
+            1.285,
+            cz + j * 0.078,
+            len,
+            0.012,
+            0.016,
+            0x93a0ae,
+          );
+        }
         cylinder(x + side * 0.45, 1.24, cz, 0.321, 0.035, ink);
         cylinder(x + side * 0.45, 1.265, cz, 0.23, 0.022, 0x576473);
       }
@@ -657,11 +1027,44 @@ export function mountBench(canvas, board, parts, interact, failed) {
       pickable.push(pad);
       cylinder(x, 0.76, cz, 0.39, 0.03, 0xbd7824);
       cylinder(x, 0.8, cz, 0.34, 0.05, gold);
+      for (let k = 0; k < 20; k++) {
+        const a = (k * Math.PI) / 10;
+        cylinder(
+          x + 0.589 * Math.cos(a),
+          0.647,
+          cz + 0.589 * Math.sin(a),
+          0.026,
+          0.025,
+          gold,
+        );
+      }
+      label(x, 0.829, cz, 0.444, 0.14, "TOUCH", "#462c13");
       updates.push((s) =>
         pad.material.color.setHex(s.touch[part.pin] < 35 ? 0x16ff98 : gold),
       );
     } else if (part.type === "dht22") {
-      caseBox(x, 0.72, cz, 1.15, 0.79, 1.34, 0xe4f2fc);
+      for (let k = 0; k < 4; k++)
+        box(
+          x + (k - 1.5) * 0.246,
+          0.343,
+          cz + 0.67,
+          0.074,
+          0.089,
+          0.291,
+          steel,
+        );
+      caseBox(x, 0.72, cz, 1.106, 0.79, 1.34, 0xe4f2fc);
+      for (let side of [-1, 1])
+        for (let j = 0; j < 5; j++)
+          box(
+            x + side * 0.554,
+            0.71,
+            cz - 0.394 + j * 0.194,
+            0.01,
+            0.45,
+            0.078,
+            0x233349,
+          );
       for (let k = 0; k < 6; k++)
         for (const side of [-1, 1])
           box(
@@ -675,6 +1078,16 @@ export function mountBench(canvas, board, parts, interact, failed) {
           );
     }
   });
+  // Merge the jacket geometry by circuit family, so tracing any rail costs one draw.
+  for (const [kind, pieces] of loom) {
+    const material = paint(0xffffff);
+    material.vertexColors = true;
+    material.shininess = 26;
+    const cable = mesh(mergeGeometries(pieces), material, 0, 0, 0, cables);
+    cable.name = kind;
+    pieces.forEach((g) => g.dispose());
+  }
+  loom.clear();
   for (const [geometry, items] of batch) {
     const m = new T.InstancedMesh(geometry, paint(0xffffff), items.length);
     items.forEach(([matrix, color], i) => {
@@ -711,11 +1124,11 @@ export function mountBench(canvas, board, parts, interact, failed) {
       h = canvas.clientHeight;
     if (!w || !h) return;
     const half = Math.max(
-      ((alone ? 4.7 : 7.78) * h) / w,
-      rows >= 4 ? rows * 1.14 + 0.98 : alone ? 3.54 : 4.4,
+      ((alone ? 4.7 : rows >= 4 && w < 530 ? 9.18 : 8.05) * h) / w,
+      rows >= 4 ? rows * 1.38 + 1.26 : alone ? 3.54 : rows === 3 ? 5.47 : 4.74,
     );
-    camera.top = half;
-    camera.bottom = -half;
+    camera.top = half + (w < 530 ? 0.85 : 0.24);
+    camera.bottom = -half + (w < 530 ? 0.85 : 0.24);
     camera.right = (half * w) / h;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
@@ -796,8 +1209,11 @@ export function mountBench(canvas, board, parts, interact, failed) {
       camera.updateProjectionMatrix();
       invalidate();
     },
-    wires(show) {
+    wires(show, mode = "all") {
       cables.visible = show;
+      for (const cable of cables.children)
+        cable.visible = mode === "all" || mode === cable.name;
+      canvas.dataset.trace = show ? mode : "off";
       invalidate();
     },
     update(s) {

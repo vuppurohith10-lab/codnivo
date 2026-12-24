@@ -1,3 +1,4 @@
+import { circuit } from "./circuit.js";
 import {guides} from "./component-guides.js";
 // Verified Beginner-to-Advanced Arduino Uno R3 Curriculum (ATmega328P, 5V, 16 MHz)
 // References: Official Arduino Language Reference & Built-in Examples (docs.arduino.cc)
@@ -1404,57 +1405,5 @@ export const arduinoModules = arduinoModuleDefs.map((m, idx) => ({
 }));
 
 export function buildCircuitDiagram(lesson) {
-  const parts = [
-    { type: "arduino-uno", id: "uno", top: 0, left: 0, attrs: {} },
-  ];
-  const connections = [];
-  for (const p of lesson.parts || []) {
-    if (p.type === "led") {
-      parts.push({ type: "led", id: p.id, attrs: { color: p.color || "red" } });
-      connections.push([`uno:${p.pin}`, `${p.id}:A`, p.color || "green"]);
-      connections.push([`${p.id}:C`, "uno:GND.1", "black"]);
-    } else if (p.type === "button") {
-      parts.push({ type: "pushbutton", id: p.id, attrs: { color: p.color || "green" } });
-      connections.push([`uno:${p.pin}`, `${p.id}:1.l`, "orange"]);
-      connections.push([`${p.id}:2.l`, "uno:GND.1", "black"]);
-    } else if (p.type === "pot") {
-      parts.push({ type: "potentiometer", id: p.id, attrs: {} });
-      connections.push([`uno:${p.pin}`, `${p.id}:SIG`, "purple"]);
-      connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "rgb") {
-      parts.push({ type: "rgb-led", id: p.id, attrs: {} });
-      connections.push([`uno:${p.pins[0]}`, `${p.id}:R`, "red"]);
-      connections.push([`uno:${p.pins[1]}`, `${p.id}:G`, "green"]);
-      connections.push([`uno:${p.pins[2]}`, `${p.id}:B`, "blue"]);
-      connections.push([`${p.id}:COM`, "uno:GND.1", "black"]);
-    } else if (p.type === "buzzer") {
-      parts.push({ type: "buzzer", id: p.id, attrs: { mode: "smooth" } });
-      connections.push([`uno:${p.pin}`, `${p.id}:2`, "magenta"]);
-      connections.push([`${p.id}:1`, "uno:GND.1", "black"]);
-    } else if (p.type === "servo") {
-      parts.push({ type: "servo", id: p.id, attrs: {} });
-      connections.push([`uno:${p.pin}`, `${p.id}:PWM`, "orange"]);
-      connections.push(["uno:5V", `${p.id}:V+`, "red"]);
-      connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "lcd") {
-      parts.push({ type: "lcd1602", id: p.id, attrs: { pins: "i2c" } });
-      connections.push(["uno:A4", `${p.id}:SDA`, "blue"]);
-      connections.push(["uno:A5", `${p.id}:SCL`, "yellow"]);
-      connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "ultrasonic") {
-      parts.push({ type: "hc-sr04", id: p.id, attrs: {} });
-      connections.push([`uno:${p.trigPin}`, `${p.id}:TRIG`, "orange"]);
-      connections.push([`uno:${p.echoPin}`, `${p.id}:ECHO`, "yellow"]);
-      connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
-    } else if (p.type === "dht22") {
-      parts.push({ type: "dht22", id: p.id, attrs: {} });
-      connections.push([`uno:${p.pin}`, `${p.id}:SDA`, "cyan"]);
-      connections.push(["uno:5V", `${p.id}:VCC`, "red"]);
-      connections.push(["uno:GND.1", `${p.id}:GND`, "black"]);
-    }
-  }
-  return { version: 1, editor: "codnivo-uno-sim", parts, connections };
+  return circuit("uno", lesson);
 }

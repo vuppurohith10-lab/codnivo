@@ -404,7 +404,7 @@ function Auth({ config, login, guest, dark, toggle }) {
           from <em>scratch.</em>
         </h1>
         <p className="vistaLead">
-          Learn C17, then build projects on Arduino Uno, ESP32 and Raspberry Pi Pico. Run the examples in your browser and ask Nivo for help.
+          Learn embedded systems with 145 C lessons and 71 hands-on labs. Write code, wire up 3D Arduino, ESP32 and Pico boards, and run projects free in your browser.
         </p>
         <div className="vistaPills" aria-label="Course highlights">
           <span>C17 Foundations</span>
@@ -439,6 +439,10 @@ function Auth({ config, login, guest, dark, toggle }) {
           <span>·</span>
           <a href="/syllabus/pico">Pico Syllabus</a>
           <span>·</span>
+          <a href="/learn/">All lessons</a>
+          <span>·</span>
+          <a href="/security">Security</a>
+          <span>·</span>
           <a href="/contact">Contact me</a>
         </div>
       </section>
@@ -451,7 +455,7 @@ function Auth({ config, login, guest, dark, toggle }) {
         >
           {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
         </button>
-        <div className="credentials">
+        <div className="credentials" data-nosnippet="">
           <h2>{titles[mode]}</h2>
           <p>{descriptions[mode]}</p>
           {!config.ready ? (
