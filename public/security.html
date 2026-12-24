@@ -1,72 +1,180 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Security Policy — Codnivo</title>
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Security status and policy · Codnivo</title>
     <meta
       name="description"
-      content="Codnivo's web security policies covering HTTPS/HSTS, Content Security Policy, authentication, browser sandboxing, AI privacy, and contact details."
+      content="Check Codnivo’s browser and account protections, learn how course progress is stored and report security issues privately."
     />
     <link rel="canonical" href="https://codnivo.in/security" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <style>
-      :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
-      body { margin: 0; background: #f6f7fa; color: #181a29; }
-      @media (prefers-color-scheme: dark) {
-        body { background: #11121a; color: #e5e7eb; }
-        article { background: #1a1b26; border-color: #303243; }
-        a { color: #60a5fa; }
-      }
-      main { max-width: 760px; margin: 0 auto; padding: 40px 20px 72px; }
-      article { background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 28px 30px; }
-      h1 { margin: 0 0 8px; letter-spacing: -0.03em; }
-      h2 { margin-top: 24px; font-size: 18px; }
-      a { color: #0047ff; font-weight: 600; text-decoration: none; }
-      a:hover { text-decoration: underline; }
-      code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.9em; }
-      ul { padding-left: 20px; }
-    </style>
+    <link rel="stylesheet" href="/security-status.css" />
+    <script defer src="/security-status.js"></script>
   </head>
   <body>
+    <header>
+      <nav aria-label="Site">
+        <a href="/" class="brand"
+          ><img src="/mark.svg" width="34" height="34" alt="" />Codnivo</a
+        >
+        <a href="#report">Report an issue <span aria-hidden="true">↘</span></a>
+      </nav>
+    </header>
     <main>
-      <p><a href="/">← Back to Codnivo</a></p>
-      <article>
-        <h1>Security Policy</h1>
-        <p>Codnivo is built to help you learn embedded systems from scratch using modern browser security standards and isolated client-side code execution.</p>
-
-        <h2>Transport &amp; Browser Hardening</h2>
-        <ul>
-          <li><strong>HTTPS &amp; HSTS:</strong> All production traffic is enforced over HTTPS with <code>Strict-Transport-Security</code>.</li>
-          <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, styles, fonts, frames, images, workers, and network connections to trusted origins only.</li>
-          <li><strong>Clickjacking Protection:</strong> Sets <code>frame-ancestors 'none'</code> and <code>X-Frame-Options: DENY</code>.</li>
-          <li><strong>Permissions Policy:</strong> Disables camera, microphone, geolocation, payment, USB, MIDI, serial, HID, screen capture, clipboard reading and motion sensor access.</li>
-          <li><strong>Cross-Origin Policies:</strong> Enforces <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, and <code>Cross-Origin-Resource-Policy: same-origin</code>.</li>
-        </ul>
-
-        <h2>Accounts, Sessions &amp; API Safety</h2>
-        <ul>
-          <li>Account and tutor API responses use no-store caching, a restrictive content policy and a same-origin resource policy.</li>
-          <li>Signed-in C course progress is encrypted on the server using AES-256-GCM. Older records are upgraded when read or saved. Guest progress, hardware course progress and editor drafts remain in browser storage on this device.</li>
-          <li><strong>Password Hashing:</strong> Salted <code>scrypt</code> (Node server) and PBKDF2-SHA256 with 100,000 iterations (Cloudflare D1).</li>
-          <li><strong>Session Cookies:</strong> Opaque 256-bit tokens stored hashed server-side inside <code>HttpOnly; Secure; SameSite=Lax</code> cookies.</li>
-          <li><strong>CSRF &amp; Abuse Protection:</strong> Requires JSON content-type, <code>X-Codnivo: 1</code>, <code>Sec-Fetch-Site</code> and same-origin checks, 12 KB payload limits, and per-IP rate limiting.</li>
-        </ul>
-
-        <h2>Code Execution &amp; AI Privacy</h2>
-        <ul>
-          <li>C code compiles and runs inside a sandboxed browser Web Worker with a 12-second timeout.</li>
-          <li>Arduino sketches run inside a browser simulator—no learner code executes on our servers.</li>
-          <li>Questions, course context and up to four recent messages may be sent to Cloudflare Workers AI. Use the attachment preview to review or remove code, diagnostics and virtual wiring before sending. Attached exchanges are excluded from future requests.</li>
-          <li>Please never paste passwords, API keys, or personal data into Nivo AI chat.</li>
-        </ul>
-
-        <h2>Report a security issue privately</h2>
-        <p>Email <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a> with the affected page, impact and steps to reproduce using your own account. Remove personal information and credentials. See <a href="/.well-known/security.txt">security.txt</a> for our reporting contact.</p>
+      <section class="hero" aria-labelledby="heading">
+        <svg
+          class="shield"
+          viewBox="0 0 220 220"
+          aria-hidden="true"
+          fill="none"
+        >
+          <defs>
+            <linearGradient id="metal" x2=".9" y2="1">
+              <stop stop-color="#d0f9ff" />
+              <stop offset=".44" stop-color="#61abff" />
+              <stop offset="1" stop-color="#2953ed" />
+            </linearGradient>
+          </defs>
+          <g stroke="#68bcff" opacity=".45" stroke-dasharray="3 6">
+            <circle cx="110" cy="110" r="104" />
+            <circle cx="110" cy="110" r="88" />
+          </g>
+          <path
+            d="M110 28 178 54V101Q178 158 110 195Q42 158 42 101V54Z"
+            fill="#183fdc"
+            stroke="#4f76ff"
+            stroke-width="4"
+          />
+          <path
+            d="M110 23 178 49V96Q178 153 110 190Q42 153 42 96V49Z"
+            fill="url(#metal)"
+            stroke="#bce4ff"
+            stroke-width="2"
+          />
+          <path
+            d="M110 35 166 57V96Q166 146 110 176Q54 146 54 96V57Z"
+            fill="#1944d3"
+          />
+          <path d="M110 35V176Q54 146 54 96V57Z" fill="#326dff" />
+          <rect x="85" y="94" width="50" height="39" rx="8" fill="white" />
+          <path
+            d="M94 94V83a16 16 0 0 1 32 0V94"
+            stroke="white"
+            stroke-width="8"
+          />
+          <path
+            d="M110 110V118"
+            stroke="#1741cb"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+        </svg>
+        <h1 id="heading">Security status</h1>
+        <div id="result" role="status">
+          <strong id="score">Browser checks pending</strong>
+          <p id="time">
+            Checks run on this device without your account cookies.
+          </p>
+        </div>
+        <button id="refresh" type="button" disabled>
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 2v6h-6" />
+          </svg>
+          Check again
+        </button>
+        <noscript
+          >Enable JavaScript for live checks. The security policy is available
+          below.</noscript
+        >
+      </section>
+      <section aria-labelledby="checks">
+        <h2 id="checks">Live checks</h2>
         <p>
-          Visit <a href="/contact">Contact details</a> to reach Codnivo via email or LinkedIn.
+          These checks inspect the homepage, public account settings and
+          reporting contact. They cannot verify every stored record or certify
+          the site’s security.
         </p>
-      </article>
+        <ul id="list" class="grid"></ul>
+        <div class="options">
+          <span>Google sign-in <b id="google">Unknown</b></span>
+          <span>Email password resets <b id="reset">Unknown</b></span>
+        </div>
+      </section>
+      <section aria-labelledby="policy">
+        <h2 id="policy">Security policy</h2>
+        <details open>
+          <summary>Accounts and sessions</summary>
+          <p>
+            Codnivo salts and hashes passwords with PBKDF2-SHA256 on Cloudflare.
+            It verifies Google sign-in tokens on the server. Production session
+            cookies use Secure, HttpOnly and SameSite=Lax. The server keeps a
+            hash of the token and sessions expire after seven days.
+          </p>
+          <p>
+            To revoke all active Codnivo sessions, open your account menu and
+            choose <strong>Sign out everywhere</strong>. This blocks further
+            signed-in requests. It leaves local drafts and content already open
+            on other devices in place.
+          </p>
+        </details>
+        <details>
+          <summary>Course progress and browser storage</summary>
+          <p>
+            Signed-in C progress uses AES-256-GCM encryption on the server.
+            Older records are upgraded when read or saved. This protection
+            excludes account names and emails. Guest progress, board lessons and
+            drafts stay in browser storage. Use a separate browser profile on
+            shared devices.
+          </p>
+        </details>
+        <details>
+          <summary>API requests and abuse prevention</summary>
+          <p>
+            Account and tutor submissions require JSON and a Codnivo request
+            header. The service checks browser origin and fetch metadata when
+            supplied, limits requests to 12 KiB and rate-limits authentication
+            attempts and AI use by IP address.
+          </p>
+        </details>
+        <details>
+          <summary>Code execution and Nivo AI</summary>
+          <p>
+            C code runs in a browser worker with a time limit. Board simulations
+            run on your device. Nivo AI can send your question, course context
+            and up to four recent messages to Cloudflare Workers AI. Review
+            code, diagnostics and wiring before sending. Attached exchanges are
+            excluded from future requests. Keep passwords, keys and personal
+            data out of chat.
+          </p>
+        </details>
+      </section>
+      <section id="report">
+        <h2>Report a security issue</h2>
+        <p>
+          Privately email
+          <a href="mailto:vuppurohith10@gmail.com">vuppurohith10@gmail.com</a>
+          with the affected URL, impact and steps to reproduce using your own
+          account. Remove passwords, tokens and personal data first.
+        </p>
+        <a href="/.well-known/security.txt">View security.txt</a> ·
+        <a href="/contact">Contact details</a>
+      </section>
+      <footer><a href="/">← Back to Codnivo</a></footer>
     </main>
   </body>
 </html>

@@ -358,6 +358,12 @@ try {
   await page.goto("http://127.0.0.1:3193/?lesson=11");
   await page.getByText("Test", { exact: true }).first().waitFor();
   assert.equal(await heading(), "Your first C program");
+  await click("Test");
+  await click("Sign out everywhere");
+  await click("Cancel");
+  await click("Sign out everywhere");
+  await click("Confirm sign out");
+  await page.getByText("Welcome back", { exact: true }).waitFor();
   console.log("Passed");
 } finally {
   await browser.close();

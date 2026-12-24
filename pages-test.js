@@ -56,6 +56,34 @@ try {
   assert.equal((await (await call("me")).json()).user.name, "Student");
   assert.equal((await call("logout", {})).status, 200);
   assert.equal((await (await call("me")).json()).user, undefined);
+  assert.equal((await call("logout-all", {})).status, 401);
+  const credentials = {
+    email: "student@example.com",
+    password: "example-test-only",
+  };
+  const first = (await call("login", credentials)).headers
+    .get("set-cookie")
+    .split(";")[0];
+  cookie = (await call("login", credentials)).headers
+    .get("set-cookie")
+    .split(";")[0];
+  assert.equal((await call("logout-all", {})).status, 200);
+  assert.equal((await (await call("me")).json()).user, undefined);
+  cookie = first;
+  assert.equal((await (await call("me")).json()).user, undefined);
+  const blocked = await nativeFetch(
+    "http://127.0.0.1:" + port + "/api/logout",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-codnivo": "1",
+        origin: "https://other.example",
+      },
+      body: "{}",
+    },
+  );
+  assert.equal(blocked.status, 403);
   for (let i = 0; i < 5; i++)
     assert.equal((await call("forgot", {})).status, 400);
   assert.equal((await call("forgot", {})).status, 429);

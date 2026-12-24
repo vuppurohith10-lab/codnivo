@@ -1,3 +1,4 @@
+import { allowedPost } from "./request-policy.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   progressKeys,
@@ -185,6 +186,9 @@ app.use(
     maxAge: "7d",
   }),
 );
+app.get("/.well-known/security.txt", (req, res) =>
+  res.sendFile(".well-known/security.txt", { root: "dist", dotfiles: "allow" }),
+);
 app.use(express.static("dist", { extensions: ["html"] }));
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "private, no-store, no-transform");
@@ -196,20 +200,26 @@ app.use("/api", (req, res, next) => {
   res.set("Referrer-Policy", "no-referrer");
   next();
 });
-app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
+app.use("/api", (req, res, next) => {
   if (
     req.method === "POST" &&
     (!req.is("application/json") || req.headers["x-codnivo"] !== "1")
   )
     return res.sendStatus(403);
-  const fetchSite = req.get("sec-fetch-site");
   if (
     req.method === "POST" &&
-    fetchSite &&
-    fetchSite !== "same-origin" &&
-    fetchSite !== "none"
+    !allowedPost(
+      req.get("sec-fetch-site"),
+      req.get("origin"),
+      req.protocol + "://" + req.get("host"),
+    )
   )
     return res.sendStatus(403);
+  next();
+});
+app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
+  if (req.method === "POST" && (!req.body || Array.isArray(req.body)))
+    return res.status(400).json({ error: "Expected a JSON object." });
   const rawSid = req.headers.cookie?.match(
     /(?:^|;\s*)sid=([a-f0-9]{64})(?:;|$)/,
   )?.[1];
@@ -240,6 +250,11 @@ app.post("/api/progress", async (req, res) => {
   ).run(sealed, req.user.id, req.sid, Date.now());
   if (!result.changes) return res.sendStatus(401);
   res.json({});
+});
+app.post("/api/logout-all", (req, res) => {
+  if (!req.user) return res.status(401).json({ error: "Sign in again." });
+  sql("DELETE FROM sessions WHERE user=?").run(req.user.id);
+  res.clearCookie("sid", cookie).json({});
 });
 app.post("/api/logout", (req, res) => {
   if (req.sid) sql("DELETE FROM sessions WHERE token=?").run(req.sid);

@@ -443,7 +443,7 @@ function Auth({ config, login, guest, dark, toggle }) {
           <span>·</span>
           <a href="/learn/">All lessons</a>
           <span>·</span>
-          <a href="/security">Security</a>
+          <a href="/security">Security status</a>
           <span>·</span>
           <a href="/contact">Contact me</a>
         </div>
@@ -906,6 +906,7 @@ function App() {
     }),
     [page, V] = state(initialRoute.page),
     [modal, M] = state(""),
+    [signingOut, setSigningOut] = state(false),
     [cfg, F] = state({}),
     [guest, enter] = state(false),
     [drawer, S] = state(false),
@@ -1147,6 +1148,20 @@ function App() {
     M("");
     if (u && !u.progress) {
       enqueue(data, true);
+    }
+  }
+  async function signOut(everywhere) {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await queue.current;
+      await api(everywhere ? "logout-all" : "logout", {});
+      login(null);
+    } catch {
+      M("");
+      T("Could not confirm sign-out. Refresh and try again.");
+    } finally {
+      setSigningOut(false);
     }
   }
   function startGuest(lessonId = null) {
@@ -2609,10 +2624,10 @@ function App() {
             <Mail aria-hidden="true" />
             Contact me
           </button>
-          <button type="button" onClick={() => M("security")}>
+          <a href="/security" target="_blank" rel="noopener noreferrer">
             <ShieldCheck aria-hidden="true" />
-            Security policy
-          </button>
+            Security status
+          </a>
         </div>
       </footer>
       <dialog
@@ -2674,81 +2689,27 @@ function App() {
                 </a>
               </div>
             </>
-          ) : modal === "security" ? (
+          ) : modal === "revoke" ? (
             <>
-              <h2>Codnivo Security Policy</h2>
-              <p>
-                Traffic is protected by HTTPS with HSTS (preload), a strict
-                Content Security Policy, clickjacking protection (
-                <code>X-Frame-Options: DENY</code>,{" "}
-                <code>frame-ancestors 'none'</code>),{" "}
-                <code>X-DNS-Prefetch-Control: off</code>, and disabled camera,
-                mic, USB, and location permissions.
-              </p>
-              <p>
-                API POST requests enforce <code>Sec-Fetch-Site</code>,
-                same-origin validation, JSON content-type,{" "}
-                <code>X-Codnivo: 1</code>, 12 KB limits, and per-IP rate
-                limiting. Passwords are salted and hashed (<code>scrypt</code> /
-                PBKDF2-SHA256) and sessions use opaque{" "}
-                <code>HttpOnly; Secure; SameSite=Lax</code> cookies.
-              </p>
-              <p>
-                <a href="/security" target="_blank" rel="noopener noreferrer">
-                  Full Security Policy <ExternalLink aria-hidden="true" />
-                </a>
-                {" · "}
-                <a href="/contact">Contact me</a>
-              </p>
-              {espSaved.length > 0 && (
-                <section aria-labelledby="bm-esp">
-                  <h2 id="bm-esp">ESP32 &amp; IoT</h2>
-                  {espSaved.map((n) => (
-                    <div className="saved" key={"esp-" + n}>
-                      <button
-                        onClick={() => {
-                          setActiveTrack("esp32");
-                          setEspLessonId(n);
-                          V("ESP32");
-                          syncUrl("ESP32", n, "lesson");
-                          window.scrollTo(0, 0);
-                        }}
-                      >
-                        ESP32 {pad(n)} ·{" "}
-                        {espMeta?.[n]?.title ?? "Lab " + (n + 1)}
-                      </button>
-                      <button
-                        aria-label="Remove ESP32 bookmark"
-                        title="Remove bookmark"
-                        onClick={() => setEspSaved(removeEspSaved(n))}
-                      >
-                        <X />
-                      </button>
-                    </div>
-                  ))}
-                </section>
-              )}
+              <h2>Sign out everywhere?</h2>
+              <p>This ends all Codnivo sessions, including this one. Save any work on other devices first. Local drafts stay on each device.</p>
+              <button className="orange" disabled={signingOut} onClick={() => signOut(true)}>
+                {signingOut ? "Signing out…" : "Confirm sign out"}
+              </button>
+              <button className="link" disabled={signingOut} onClick={() => M("account")}>Cancel</button>
             </>
           ) : (
             user && (
               <>
                 <h2>{user.name}</h2>
                 <p>{user.email}</p>
-                <button
-                  className="orange"
-                  onClick={async () => {
-                    await queue.current;
-                    try {
-                      await api("logout", {});
-                      login(null);
-                    } catch {
-                      M("");
-                      T("Sign out failed. Check your connection and try again.");
-                    }
-                  }}
-                >
+                <button className="orange" disabled={signingOut} onClick={() => signOut(false)}>
                   Sign out
                 </button>
+                <button className="link" disabled={signingOut} onClick={() => M("revoke")}>
+                  Sign out everywhere
+                </button>
+                <p><a href="/security" target="_blank" rel="noopener noreferrer">Security status</a></p>
               </>
             )
           )}

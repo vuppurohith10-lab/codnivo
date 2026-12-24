@@ -1,3 +1,4 @@
+import { readPost } from "../../request-policy.js";
 import { prepareTutor } from "../../tutor.js";
 const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -8,30 +9,13 @@ const hex = (b) =>
   );
 const initialized = new WeakSet();
 export async function onRequest({ request, env }) {
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none")
-    return json({ error: "Cross-site requests are blocked." }, 403);
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).origin !== new URL(request.url).origin)
-        return json({ error: "Cross-origin requests are blocked." }, 403);
-    } catch {
-      return json({ error: "Invalid request origin." }, 403);
-    }
-  }
-  if (
-    request.method !== "POST" ||
-    request.headers.get("x-codnivo") !== "1" ||
-    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
-      "application/json"
-  )
-    return json({ error: "Invalid request." }, 403);
+  const input = await readPost(request);
+  if (input.error) return input.error;
   if (!env.AI || !env.CODNIVO_DB)
     return json({ error: "AI tutor is temporarily unavailable." }, 503);
-  if (Number(request.headers.get("content-length")) > 12288)
-    return json({}, 413);
   try {
+    const prepared = prepareTutor(input.body);
+    if (!prepared) return json({}, 400);
     if (!initialized.has(env.CODNIVO_DB)) {
       await env.CODNIVO_DB.batch([
         env.CODNIVO_DB.prepare(
@@ -43,16 +27,6 @@ export async function onRequest({ request, env }) {
       ]);
       initialized.add(env.CODNIVO_DB);
     }
-    const body = await request.text();
-    if (encoder.encode(body).length > 12288) return json({}, 413);
-    let payload;
-    try {
-      payload = JSON.parse(body);
-    } catch {
-      return json({}, 400);
-    }
-    const prepared = prepareTutor(payload || {});
-    if (!prepared) return json({}, 400);
     const now = Date.now(),
       dayMs = 86400000,
       ip = request.headers.get("cf-connecting-ip") || "local";

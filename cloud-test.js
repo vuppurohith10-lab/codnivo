@@ -169,6 +169,28 @@ try {
   assert.equal((await (await chat(0)).json()).text, "Test answer");
   for (let n = 2; n < 12; n++) await chat(0);
   assert.equal((await chat(0)).status, 429);
+  const first = cookie;
+  cookie = "";
+  await call("logout-all", {}, 401);
+  await call("signup", { ...account, email: "other@example.com" });
+  const other = cookie;
+  cookie = "";
+  await call("login", changed);
+  const second = cookie;
+  await call("logout-all", {});
+  assert.equal(cookie, "__Host-codnivo=");
+  cookie = other;
+  assert.equal((await call("me")).user.email, "other@example.com");
+  cookie = "";
+  await call("login", changed);
+  const fresh = cookie;
+  for (cookie of [first, second]) {
+    assert.equal((await call("me")).user, null);
+    await call("logout-all", {}, 401);
+    await call("progress", { current: 0, done: [], saved: [] }, 401);
+  }
+  cookie = fresh;
+  assert.equal((await call("me")).user.email, account.email);
   console.log("Cloud account and AI handler checks passed");
 } finally {
   globalThis.fetch = live;

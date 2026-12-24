@@ -1,0 +1,282 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --base: #f6f8fc;
+  --ink: #122042;
+  --muted: #52617a;
+  --line: #dce3ef;
+  --link: #0648dc;
+  --green: #087353;
+  --amber: #984a00;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--base);
+}
+main,
+nav {
+  width: min(960px, 92%);
+  margin: auto;
+}
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+nav,
+nav a,
+button,
+.options,
+.grid li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav,
+.grid li {
+  justify-content: space-between;
+}
+nav {
+  height: 72px;
+  font-size: 0.92rem;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+nav a {
+  text-decoration: none;
+  font-weight: 600;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+.brand {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 1.33rem;
+  gap: 7px;
+}
+section {
+  margin: 36px 0;
+}
+.hero {
+  padding: 36px 40px;
+  color: white;
+  background:
+    radial-gradient(circle at 82% 45%, #234ec9, transparent 40%),
+    linear-gradient(110deg, #081535, #102763);
+  border-radius: 24px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#abd4ff44 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: linear-gradient(90deg, transparent 30%, black);
+  z-index: -1;
+}
+.shield {
+  position: absolute;
+  right: 6%;
+  top: 50%;
+  width: 23%;
+  transform: translateY(-50%);
+  z-index: -1;
+}
+h1,
+h2 {
+  margin: 0;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin-bottom: 18px;
+}
+h2 {
+  font-size: 1.6rem;
+  margin-bottom: 12px;
+}
+p {
+  margin: 8px 0 16px;
+  color: var(--muted);
+  max-width: 78ch;
+}
+#result {
+  max-width: 71%;
+}
+#time {
+  margin: 4px 0 20px;
+  color: #c8d9fa;
+  font-size: 0.9rem;
+}
+#score {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+#score:before,
+.badge:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: currentColor;
+  margin-right: 8px;
+}
+#score[data-status="pass"]:before {
+  background: #56efbf;
+}
+#score[data-status="review"]:before {
+  background: #ffbc69;
+}
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 16px;
+  color: #102655;
+  background: #fff;
+  font: 600 0.9rem system-ui;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+button:hover {
+  background: #ebf1ff;
+}
+.grid {
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.grid li,
+details,
+#report {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.grid li {
+  padding: 17px 19px;
+}
+small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.badge {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge[data-status="pass"] {
+  color: var(--green);
+}
+.badge[data-status="review"] {
+  color: var(--amber);
+}
+.options {
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.options b {
+  color: var(--ink);
+  margin-left: 5px;
+}
+details {
+  margin: 9px 0;
+  padding: 0 20px;
+}
+summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+summary::marker {
+  color: var(--link);
+}
+details p {
+  margin-top: 0;
+}
+#report {
+  padding: 24px;
+}
+footer {
+  margin: 30px 0 54px;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 26px;
+  }
+  .shield {
+    right: 3%;
+  }
+}
+@media (max-width: 540px) {
+  .shield {
+    width: 55px;
+    right: 12px;
+    top: 43px;
+  }
+  #result {
+    max-width: 100%;
+  }
+  .hero {
+    padding: 24px 18px;
+  }
+  h1 {
+    font-size: clamp(1.4rem, 7vw, 2rem);
+  }
+  .grid li {
+    padding: 13px;
+  }
+  .badge {
+    font-size: 0.76rem;
+  }
+  section {
+    margin: 24px 0;
+  }
+  nav {
+    font-size: 0.82rem;
+  }
+  .brand {
+    font-size: 1.1rem;
+  }
+  #report {
+    padding: 18px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14203a;
+    --base: #0b1326;
+    --ink: #eff5ff;
+    --muted: #b1c1da;
+    --line: #283a59;
+    --link: #92bbff;
+    --green: #69e4bc;
+    --amber: #ffbc69;
+  }
+}

@@ -67,7 +67,7 @@ function reply(data, status = 200, cookie) {
   return Response.json(data, { status, headers });
 }
 const fail = (error, status = 400) => reply({ error }, status);
-export async function accounts({ request, env, params, waitUntil }) {
+export async function accounts({ request, env, params, waitUntil }, body) {
   const db = env.CODNIVO_DB,
     action = params.action,
     now = Date.now();
@@ -135,23 +135,18 @@ export async function accounts({ request, env, params, waitUntil }) {
       ...config,
       progressEncryption: true,
     });
-  if (
-    request.headers.get("x-codnivo") !== "1" ||
-    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
-      "application/json"
-  )
-    return fail("Invalid request.", 403);
-  if (Number(request.headers.get("content-length")) > 12288)
-    return fail("Request too large.", 413);
-  const raw = await request.text();
-  if (bytes(raw).length > 12288) return fail("Request too large.", 413);
-  let body;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return fail("Invalid JSON.");
+  if (action === "logout-all") {
+    // Advance the session version in one statement, conditional on a current session.
+    const revoked =
+      token &&
+      (await get(
+        "UPDATE students SET version=version+1 WHERE (id,version)=(SELECT student,version FROM sessions WHERE token=? AND expires>?) RETURNING id",
+        token,
+        Date.now(),
+      ));
+    if (!revoked) return fail("Sign in again.", 401);
+    return reply({}, 200, "");
   }
-  if (!body || typeof body !== "object") return fail("Invalid request.");
   if (action === "logout") {
     if (token) await sql("DELETE FROM sessions WHERE token=?", token).run();
     return reply({}, 200, "");

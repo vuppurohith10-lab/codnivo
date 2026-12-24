@@ -1,3 +1,4 @@
+import { readPost } from "../../request-policy.js";
 import { accounts } from "../../cloud-accounts.js";
 // Only the account endpoints are handled here. Course assets stay on Pages.
 const routes = new Set([
@@ -7,6 +8,7 @@ const routes = new Set([
   "forgot",
   "reset",
   "logout",
+  "logout-all",
   "progress",
 ]);
 export async function onRequest(context) {
@@ -23,33 +25,12 @@ export async function onRequest(context) {
   ) {
     return new Response(null, { status: 404 });
   }
-  if (request.method === "POST") {
-    const fetchSite = request.headers.get("sec-fetch-site");
-    if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none")
-      return Response.json(
-        { error: "Cross-site requests are blocked." },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      );
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin)
-          return Response.json(
-            { error: "Cross-origin requests are blocked." },
-            { status: 403, headers: { "Cache-Control": "no-store" } },
-          );
-      } catch {
-        return Response.json(
-          { error: "Invalid request origin." },
-          { status: 403, headers: { "Cache-Control": "no-store" } },
-        );
-      }
-    }
-  }
+  const input = request.method === "POST" ? await readPost(request) : {};
+  if (input.error) return input.error;
   if (!env.ACCOUNT_ORIGIN) {
     if (!env.CODNIVO_DB) return unavailable();
     try {
-      return await accounts(context);
+      return await accounts(context, input.body);
     } catch (e) {
       console.error("Account service failure", e.name);
       return unavailable();
@@ -83,7 +64,7 @@ export async function onRequest(context) {
     const response = await fetch(target.origin + "/api/" + action, {
       headers,
       method: request.method,
-      ...(hasBody ? { body: request.body, duplex: "half" } : {}),
+      ...(hasBody ? { body: input.raw } : {}),
       signal: AbortSignal.timeout(10000),
       redirect: "manual",
     });
