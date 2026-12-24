@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node test.js",
     "test:assessments": "node assessment-test.js",
-    "test:cloud": "node security-test.js && node cloud-test.js && node capacity-test.js",
+    "test:cloud": "node security-test.js && node admin-test.js && node cloud-test.js && node capacity-test.js",
     "test:capacity": "node capacity-test.js",
     "test:panels": "node panels-test.js",
     "test:pages": "node pages-test.js",
@@ -21,7 +21,7 @@
     "build": "node scripts/generate-seo.mjs && vite build --configLoader native",
     "build:pages": "node scripts/build-pages.mjs",
     "start": "node --env-file-if-exists=.env server.js",
-    "smoke": "node smoke.js && node security-browser.js",
+    "smoke": "node smoke.js && node security-browser.js && node admin-browser.js",
     "render:studio": "node render-studio.js",
     "lint": "biome lint --only=correctness/noUndeclaredVariables --only=correctness/noUnreachable --only=suspicious/noDuplicateObjectKeys --only=correctness/noInvalidUseBeforeDeclaration *.jsx *.js functions scripts",
     "format": "prettier --write \"*.jsx\" \"*.js\" \"*.css\" scripts functions"

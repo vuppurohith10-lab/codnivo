@@ -1,3 +1,4 @@
+import { adminSchema, ownerStudent, endAdminSession } from "./admin-access.js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
   progressKeys,
@@ -28,6 +29,7 @@ function safeEqual(a, b) {
 }
 const lifetime = 604800;
 const schema = [
+  adminSchema,
   "CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,google TEXT UNIQUE,salt TEXT,password TEXT,progress TEXT,version INTEGER NOT NULL DEFAULT 0,otp TEXT,expires INTEGER,tries INTEGER)",
   "CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, student INTEGER, version INTEGER,expires INTEGER)",
   "CREATE INDEX IF NOT EXISTS expiry ON sessions(expires)",
@@ -67,6 +69,20 @@ function reply(data, status = 200, cookie) {
   return Response.json(data, { status, headers });
 }
 const fail = (error, status = 400) => reply({ error }, status);
+export async function initializeAccounts(db) {
+  if (!initialized.has(db)) {
+    initialized.set(
+      db,
+      Promise.resolve(db.batch(schema.map((s) => db.prepare(s)))).catch(
+        (error) => {
+          initialized.delete(db);
+          throw error;
+        },
+      ),
+    );
+  }
+  await initialized.get(db);
+}
 export async function accounts({ request, env, params, waitUntil }, body) {
   const db = env.CODNIVO_DB,
     action = params.action,
@@ -93,31 +109,20 @@ export async function accounts({ request, env, params, waitUntil }, body) {
         () => false,
       ),
     });
-  if (!initialized.has(db)) {
-    initialized.set(
-      db,
-      Promise.resolve(db.batch(schema.map((s) => db.prepare(s)))).catch(
-        (error) => {
-          initialized.delete(db);
-          throw error;
-        },
-      ),
-    );
-  }
-  await initialized.get(db);
+  await initializeAccounts(db);
   const sql = (s, ...args) => db.prepare(s).bind(...args);
   const get = (s, ...args) => sql(s, ...args).first();
   const token = sid && (await digest(sid));
   const current = () =>
     token
       ? get(
-          "SELECT s.id,s.name,s.email,s.progress,s.version FROM students s JOIN sessions t ON t.student=s.id AND t.version=s.version WHERE t.token=? AND t.expires>?",
+          "SELECT s.id,s.name,s.email,s.google,s.progress,s.version FROM students s JOIN sessions t ON t.student=s.id AND t.version=s.version WHERE t.token=? AND t.expires>?",
           token,
           now,
         )
       : null;
   async function profile(user) {
-    return studentProfile(
+    const result = await studentProfile(
       user,
       await progressKeys(env),
       (sealed, id, original) =>
@@ -128,6 +133,8 @@ export async function accounts({ request, env, params, waitUntil }, body) {
           original,
         ).run(),
     );
+    if (ownerStudent(env, user)) result.owner = true;
+    return result;
   }
   if (action === "me")
     return reply({
@@ -140,14 +147,16 @@ export async function accounts({ request, env, params, waitUntil }, body) {
     const revoked =
       token &&
       (await get(
-        "UPDATE students SET version=version+1 WHERE (id,version)=(SELECT student,version FROM sessions WHERE token=? AND expires>?) RETURNING id",
+        "UPDATE students SET version=version+1 WHERE (id,version)=(SELECT student,version FROM sessions WHERE token=? AND expires>?) RETURNING id,email,google",
         token,
         Date.now(),
       ));
     if (!revoked) return fail("Sign in again.", 401);
+    await endAdminSession(db, request, ownerStudent(env, revoked));
     return reply({}, 200, "");
   }
   if (action === "logout") {
+    await endAdminSession(db, request);
     if (token) await sql("DELETE FROM sessions WHERE token=?", token).run();
     return reply({}, 200, "");
   }

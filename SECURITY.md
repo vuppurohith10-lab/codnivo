@@ -44,3 +44,13 @@ Include steps to reproduce, the affected URL/file, and expected impact.
 Run `npm run test:cloud` and `npm run test:pages` to check validation and session revocation locally. After a build, `node security-browser.js` tests the dashboard, including missing headers and interrupted requests. The local HTTP server intentionally fails the HTTPS check. For an anonymous production check, run `node security-browser.js --live`.
 
 Review the reporting address and renew `public/.well-known/security.txt` before 15 December 2027. Follow [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html#section-2.5.5) when updating the expiry.
+
+## Owner dashboard
+
+[Admin](https://codnivo.in/admin) is a read-only Cloudflare Pages dashboard for the native D1 deployment. The sign-in screen is public. Every dashboard request requires a separate owner session. An ordinary site login can show the owner a shortcut but cannot authorize a dashboard request. The standalone Node server and preview hosts do not grant access.
+
+Configure a single Gmail address as the production Pages secret `ADMIN_GOOGLE_EMAIL`. Access also requires the existing Google web client and the canonical HTTPS origin. Changing or removing the setting and deploying invalidates access under that deployment. Google sign-in checks the signature, issuer, audience, token age, verified address and a browser-bound nonce. The independent Secure, HttpOnly, SameSite=Strict cookie expires in 15 minutes. The database retains a token digest and consumed nonce. Sign out of admin when finished, particularly on a shared device.
+
+The overview returns totals and configuration flags only. Session counts exclude expired and revoked learner sessions. Nivo AI counts come from daily UTC rate-limit counters and include attempts over quota. They do not measure successful responses or billing. Admin sign-in does not create a learner account.
+
+Use `node admin-test.js` for isolated account and authorization checks. After building, `node admin-browser.js` exercises the interface with test figures. `node admin-browser.js --live` only checks the public sign-in screen and denial of anonymous access.

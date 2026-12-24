@@ -1,0 +1,393 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #142443;
+  background: #f5f7fc;
+  font:
+    15px/1.55 "Inter Variable",
+    system-ui,
+    sans-serif;
+  --blue: #134ee7;
+  --muted: #576782;
+  --line: #e1e7f2;
+}
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+a,
+button,
+h2,
+.tag,
+nav,
+.bar,
+.actions,
+.foot,
+.brand,
+.gateBody small,
+dl div,
+.meter div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+a,
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--blue);
+  text-decoration: none;
+  font-size: 14px;
+  width: fit-content;
+}
+button {
+  background: white;
+  border: 1px solid #cdd8ee;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button:hover {
+  background: #edf3ff;
+}
+a:hover {
+  text-decoration: underline;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+nav,
+.dash {
+  max-width: 1140px;
+  margin: auto;
+  width: 92%;
+}
+nav,
+.bar,
+.foot,
+dl div,
+.meter div {
+  justify-content: space-between;
+}
+nav {
+  height: 72px;
+}
+.brand {
+  font-size: 22px;
+  color: #112044;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 1.45px;
+}
+h1 {
+  letter-spacing: -1.6px;
+  font-size: clamp(30px, 4vw, 40px);
+  line-height: 1.2;
+  margin-top: 10px;
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+h2 svg {
+  color: var(--blue);
+  width: 21px;
+  height: 21px;
+}
+p,
+.actions span,
+small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.gate {
+  min-height: calc(100svh - 73px);
+  display: grid;
+  place-items: center;
+  padding: 34px 0 8vh;
+}
+.gatePanel {
+  width: min(830px, 92vw);
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 20px 70px #1729610e;
+}
+.gateBody {
+  padding: 56px 44px;
+}
+.gateBody p {
+  margin: 18px 0 28px;
+  max-width: 380px;
+  font-size: 16px;
+}
+.gateBody small {
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  padding-top: 21px;
+  font-size: 13px;
+}
+.googleButton {
+  max-width: 300px;
+}
+.message:empty {
+  display: none;
+}
+.gateBody .message {
+  font-size: 14px;
+}
+.art,
+.primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 95% 0%, #5387ff, transparent 65%),
+    linear-gradient(145deg, #104aff, #0c206c);
+  color: white;
+}
+.art {
+  display: grid;
+  place-items: center;
+}
+.art:before,
+.primary:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#ffffff49 1px, transparent 1px) 0 0/19px 19px;
+  mask-image: linear-gradient(120deg, transparent, black);
+}
+.halo {
+  width: 132px;
+  height: 132px;
+  border-radius: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff88;
+  background: linear-gradient(145deg, #9cc6ff7a, #3364ff36);
+  box-shadow:
+    0 12px 40px #00084840,
+    inset 0 0 10px #ffffff34;
+}
+.halo svg {
+  width: 48%;
+  height: 48%;
+}
+.halo:before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 34px,
+    #ffffff2d 35px,
+    transparent 36px
+  );
+  z-index: -1;
+}
+.dash {
+  padding: 45px 0;
+}
+.bar,
+.foot,
+.actions {
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.stats,
+.panels {
+  display: grid;
+  gap: 20px;
+  margin: 24px 0;
+}
+.stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+.panels {
+  grid-template-columns: 1fr 1fr;
+}
+article {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 26px 28px;
+  border-radius: 19px;
+  box-shadow: 0 4px 14px #192d5003;
+}
+.stats strong {
+  display: block;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.primary p,
+.primary svg {
+  color: #e1f0ff;
+}
+.meter {
+  margin: 20px 0 12px;
+}
+.meter div {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.meter progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--blue);
+  appearance: none;
+  border: 0;
+  background: #ecf0f8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #ecf0f8;
+}
+progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 8px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 24px 0;
+}
+dl {
+  margin: 14px 0 24px;
+}
+dl div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+dd {
+  font-size: 12px;
+  font-weight: 650;
+  background: #eef2f9;
+  color: #506080;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.on {
+  color: #08624e;
+  background: #e3f7f0;
+}
+@media (max-width: 850px) {
+  article {
+    padding: 20px;
+  }
+  .stats,
+  .panels {
+    gap: 12px;
+  }
+  .gatePanel {
+    grid-template-columns: 33% 1fr;
+  }
+  .gateBody {
+    padding: 36px;
+  }
+  .stats h2 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 700px) {
+  .gate {
+    padding: 24px 0;
+    align-items: start;
+  }
+  .gatePanel,
+  .panels,
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .art {
+    height: 132px;
+  }
+  .halo {
+    width: 76px;
+    height: 76px;
+    border-radius: 22px;
+  }
+  .gateBody {
+    padding: 26px 20px;
+  }
+  .gateBody p {
+    font-size: 15px;
+  }
+  .dash {
+    padding: 26px 0;
+  }
+  .stats strong {
+    font-size: 34px;
+    margin-top: 2px;
+  }
+  .stats,
+  .panels {
+    margin: 15px 0;
+  }
+  .stats article {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 15px;
+  }
+  .stats h2 {
+    grid-column: 1/-1;
+  }
+  .stats p {
+    text-align: right;
+  }
+  .foot {
+    margin-top: 24px;
+  }
+  nav {
+    height: 64px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  dl div {
+    font-size: 14px;
+  }
+  .gateBody small {
+    margin-top: 24px;
+  }
+  .actions {
+    gap: 12px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .actions span {
+    font-size: 12px;
+  }
+  .actions button {
+    padding: 9px 12px;
+  }
+}

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 const names = [
+  "ADMIN_GOOGLE_EMAIL",
   "PROGRESS_KEY",
   "PROGRESS_PREVIOUS_KEY",
   "OTP_SECRET",
@@ -9,6 +10,7 @@ const names = [
   "SMTP_PASS",
 ];
 const secrets = names
+  .filter((name) => name !== "ADMIN_GOOGLE_EMAIL") // The support address is also public.
   .map((name) => process.env[name])
   .filter((value) => value?.length >= 12);
 for (const name of names) {

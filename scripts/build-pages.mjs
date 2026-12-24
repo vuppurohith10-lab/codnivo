@@ -48,6 +48,10 @@ writeFileSync(
   X-Permitted-Cross-Domain-Policies: none
   X-Download-Options: noopen
 
+/admin
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

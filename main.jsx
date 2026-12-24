@@ -2703,6 +2703,7 @@ function App() {
               <>
                 <h2>{user.name}</h2>
                 <p>{user.email}</p>
+                {user.owner && <p><a href="/admin">Admin dashboard</a></p>}
                 <button className="orange" disabled={signingOut} onClick={() => signOut(false)}>
                   Sign out
                 </button>
