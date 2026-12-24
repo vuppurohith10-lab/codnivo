@@ -1,3 +1,4 @@
+import { checkClient } from "./check-client.mjs";
 import { spawnSync } from "node:child_process";
 import { cpSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -100,4 +101,5 @@ function checkSize(dir) {
   }
 }
 checkSize(dist);
+checkClient(dist);
 console.log("Cloudflare Pages build ready in dist/ (all files <= 25 MiB).");

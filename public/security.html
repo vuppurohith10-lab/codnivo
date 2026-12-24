@@ -47,6 +47,7 @@
         <h2>Accounts, Sessions &amp; API Safety</h2>
         <ul>
           <li>Account and tutor API responses use no-store caching, a restrictive content policy and a same-origin resource policy.</li>
+          <li>Signed-in C course progress is encrypted on the server using AES-256-GCM. Older records are upgraded when read or saved. Guest progress, hardware course progress and editor drafts remain in browser storage on this device.</li>
           <li><strong>Password Hashing:</strong> Salted <code>scrypt</code> (Node server) and PBKDF2-SHA256 with 100,000 iterations (Cloudflare D1).</li>
           <li><strong>Session Cookies:</strong> Opaque 256-bit tokens stored hashed server-side inside <code>HttpOnly; Secure; SameSite=Lax</code> cookies.</li>
           <li><strong>CSRF &amp; Abuse Protection:</strong> Requires JSON content-type, <code>X-Codnivo: 1</code>, <code>Sec-Fetch-Site</code> and same-origin checks, 12 KB payload limits, and per-IP rate limiting.</li>

@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { onRequest } from "./functions/api/[action].js";
 const db = new DatabaseSync(":memory:");
 const env = {
+  PROGRESS_KEY: btoa(
+    String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))),
+  ),
   CODNIVO_DB: {
     prepare(query) {
       const statement = () => db.prepare(query);
@@ -76,6 +79,18 @@ try {
     env[key] = value;
   }
   assert.equal((await call("me")).reset, true);
+  env.GOOGLE_CLIENT_ID = "misplaced-secret";
+  assert.equal((await call("me")).google, undefined);
+  env.GOOGLE_CLIENT_ID = "1234-example.apps.googleusercontent.com";
+  const config = await call("me");
+  assert.equal(config.google, env.GOOGLE_CLIENT_ID);
+  assert.equal(config.progressEncryption, true);
+  assert.deepEqual(Object.keys(config).sort(), [
+    "google",
+    "progressEncryption",
+    "reset",
+    "user",
+  ]);
   const chat = (lesson) =>
     tutor({
       request: new Request("https://example.org/api/tutor", {

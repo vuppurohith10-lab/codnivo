@@ -17,6 +17,10 @@ Codnivo is designed to teach C17, Arduino Uno R3, ESP32 and Raspberry Pi Pico sa
 
 Pages applies the static policy in `scripts/build-pages.mjs`. The separate `functions/api/_middleware.js` applies a restrictive policy and private no-store caching to account and tutor responses, including streamed replies.
 
+## Saved progress
+
+Signed-in C course progress is encrypted on the server with AES-256-GCM and a fresh random nonce per write. The account ID is authenticated with the record. Legacy rows migrate on access. Passwords remain one-way hashes. Email addresses and display names are needed for account lookup and display. Guest progress, board-course progress and editor drafts use browser storage and are outside this encryption boundary.
+
 ## AI Tutor Privacy
 - Code, diagnostics and virtual wiring are only shared through an editable attachment preview or text the learner submits. Attached exchanges are excluded from subsequent message history.
 - Do not submit passwords, keys, or personal data to Nivo AI.

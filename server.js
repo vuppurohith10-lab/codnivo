@@ -1,4 +1,11 @@
-import { validGrades } from "./assessments.js";
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  progressKeys,
+  validateProgress,
+  studentProfile,
+  sealProgress,
+  openProgress,
+} from "./progress-store.js";
 import express from "express";
 import helmet from "helmet";
 import { isIP } from "node:net";
@@ -15,14 +22,19 @@ import {
 import { promisify } from "node:util";
 import { OAuth2Client } from "google-auth-library";
 import nodemailer from "nodemailer";
-import { lessons } from "./catalog.js";
+
 const env = process.env,
   port = Number(env.PORT || 3000),
   prod = env.NODE_ENV === "production";
 const app = express(),
   db = new DatabaseSync(env.DB_PATH || "codnivo.sqlite");
 if (prod) app.set("trust proxy", "loopback");
-const google = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+const clientId = /^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(
+  env.GOOGLE_CLIENT_ID,
+)
+  ? env.GOOGLE_CLIENT_ID
+  : undefined;
+const google = new OAuth2Client(clientId);
 const smtp =
   env.SMTP_HOST &&
   nodemailer.createTransport({
@@ -38,7 +50,10 @@ const smtp =
 const devOTP = !prod && !smtp && env.DEV_OTP === "true";
 db.exec(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT,password TEXT,google TEXT UNIQUE,progress TEXT);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER,expires INTEGER);
-CREATE TABLE IF NOT EXISTS resets(user INTEGER PRIMARY KEY,digest TEXT,expires INTEGER,tries INTEGER);`);
+CREATE TABLE IF NOT EXISTS resets(user INTEGER PRIMARY KEY,digest TEXT,expires INTEGER,tries INTEGER);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions(user);
+CREATE INDEX IF NOT EXISTS resets_expiry ON resets(expires);`);
 const sql = (q) => db.prepare(q),
   token = () => randomBytes(32).toString("hex"),
   secret = token();
@@ -87,12 +102,32 @@ async function passwordHash(p, salt = token()) {
 }
 const cookie = { httpOnly: true, sameSite: "lax", secure: prod, path: "/" },
   lifetime = 604800000;
+// Local development keeps its own key beside the local SQLite file. Never
+// generate a replacement for a missing production secret.
+function storageConfig() {
+  if (prod || env.PROGRESS_KEY) return env;
+  if (env.DB_PATH === ":memory:")
+    return { PROGRESS_KEY: randomBytes(32).toString("base64") };
+  const path = (env.DB_PATH || "codnivo.sqlite") + ".progress-key";
+  try {
+    writeFileSync(path, randomBytes(32).toString("base64"), {
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch (e) {
+    if (e.code !== "EEXIST") throw e;
+  }
+  return { PROGRESS_KEY: readFileSync(path, "utf8").trim() };
+}
+const ring = await progressKeys(storageConfig());
 const profile = (u) =>
-  u && {
-    name: u.name,
-    email: u.email,
-    progress: JSON.parse(u.progress || "null"),
-  };
+  studentProfile(u, ring, (sealed, id, original) =>
+    sql("UPDATE users SET progress=? WHERE id=? AND progress=?").run(
+      sealed,
+      id,
+      original,
+    ),
+  );
 app.use(
   helmet({
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
@@ -110,8 +145,17 @@ app.use(
           "'wasm-unsafe-eval'",
           "https://accounts.google.com",
         ],
-        "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
-        "img-src": ["'self'", "data:", "blob:", "https://*.googleusercontent.com"],
+        "style-src": [
+          "'self'",
+          "'unsafe-inline'",
+          "https://accounts.google.com",
+        ],
+        "img-src": [
+          "'self'",
+          "data:",
+          "blob:",
+          "https://*.googleusercontent.com",
+        ],
         "font-src": ["'self'", "data:"],
         "worker-src": ["'self'", "blob:"],
         "frame-src": ["https://accounts.google.com"],
@@ -143,10 +187,13 @@ app.use(
 );
 app.use(express.static("dist", { extensions: ["html"] }));
 app.use("/api", (req, res, next) => {
-  res.set("Cache-Control","private, no-store, no-transform");
-  res.set("X-Robots-Tag","noindex, nofollow");
-  res.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-  res.set("Referrer-Policy","no-referrer");
+  res.set("Cache-Control", "private, no-store, no-transform");
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  res.set(
+    "Content-Security-Policy",
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  );
+  res.set("Referrer-Policy", "no-referrer");
   next();
 });
 app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
@@ -174,30 +221,24 @@ app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {
     : undefined;
   next();
 });
-app.get("/api/me", (req, res) =>
+app.get("/api/me", async (req, res) =>
   res.json({
-    user: profile(req.user),
-    google: env.GOOGLE_CLIENT_ID,
+    user: req.user ? await profile(req.user) : undefined,
+    progressEncryption: true,
+    google: clientId,
     reset: !!smtp || devOTP,
   }),
 );
-app.post("/api/progress", (req, res) => {
+app.post("/api/progress", async (req, res) => {
   if (!req.user) return res.sendStatus(401);
-  const { done, saved, current, grades = {}, tab = "lesson" } = req.body || {};
-  const valid = (n) => Number.isInteger(n) && !!lessons[n];
-  if (
-    !valid(current) ||
-    !validGrades(grades) ||
-    !["lesson", "notes", "quiz", "coding"].includes(tab) ||
-    ![done, saved].every(
-      (a) => Array.isArray(a) && a.every(valid) && new Set(a).size === a.length,
-    )
-  )
-    return res.sendStatus(400);
-  sql("UPDATE users SET progress=? WHERE id=?").run(
-    JSON.stringify({ done, saved, current, grades, tab }),
-    req.user.id,
-  );
+  const value = validateProgress(req.body);
+  if (!value) return res.sendStatus(400);
+  await openProgress(ring, req.user.id, req.user.progress);
+  const sealed = await sealProgress(ring, req.user.id, value);
+  const result = sql(
+    "UPDATE users SET progress=? WHERE id=? AND EXISTS (SELECT 1 FROM sessions WHERE token=? AND user=users.id AND expires>?)",
+  ).run(sealed, req.user.id, req.sid, Date.now());
+  if (!result.changes) return res.sendStatus(401);
   res.json({});
 });
 app.post("/api/logout", (req, res) => {
@@ -268,7 +309,8 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
   const action = req.params.action;
   const fail = (error) => res.status(400).json({ error });
   let { email, password, name, otp, credential } = req.body || {};
-  function login(u) {
+  async function login(u) {
+    const user = await profile(u);
     const raw = token();
     sql("DELETE FROM sessions WHERE expires<=? OR token=?").run(
       Date.now(),
@@ -280,16 +322,14 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
       u.id,
       Date.now() + lifetime,
     );
-    res
-      .cookie("sid", raw, { ...cookie, maxAge: lifetime })
-      .json({ user: profile(u) });
+    res.cookie("sid", raw, { ...cookie, maxAge: lifetime }).json({ user });
   }
   if (action === "google") {
-    if (!env.GOOGLE_CLIENT_ID) return fail("Google sign-in is not configured.");
+    if (!clientId) return fail("Google sign-in is not configured.");
     if (typeof credential !== "string" || !credential)
       return fail("Google verification failed.");
     const ticket = await google
-      .verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID })
+      .verifyIdToken({ idToken: credential, audience: clientId })
       .catch(() => null);
     const g = ticket?.getPayload();
     if (!g?.email_verified || !g.email || !g.sub)
@@ -400,6 +440,14 @@ app.post("/api/:action", limit(25, 10), async (req, res) => {
   res.sendStatus(404);
 });
 app.use((err, req, res, next) =>
-  res.status(500).json({ error: "Unable to complete request." }),
+  res
+    .status(
+      err.type === "entity.too.large"
+        ? 413
+        : err.type === "entity.parse.failed"
+          ? 400
+          : 500,
+    )
+    .json({ error: "Unable to complete request." }),
 );
 app.listen(port, "127.0.0.1", () => console.log("http://127.0.0.1:" + port));

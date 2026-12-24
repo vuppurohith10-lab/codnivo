@@ -36,7 +36,7 @@ Copy .env.example to .env and restart after editing. Keep secrets out of source 
 
 ## Before public launch
 
-Set NODE_ENV=production. Route your registered domain to your host with DNS and use an HTTPS reverse proxy on the same host to forward to 127.0.0.1:3000. Replace incoming X-Forwarded-For with the actual client IP. Serve all paths through that proxy. Keep .gz compiler files as raw gzip files without an extra Content-Encoding header. Verify HTTPS, sign-in, email delivery and database persistence on the host. Test expected concurrent traffic and tune rate limits and memory for scrypt. Add email confirmation before relying on verified student identities. The site has no payment or certificate features.
+Set NODE_ENV=production and supply PROGRESS_KEY as described below. Route your registered domain to your host with DNS and use an HTTPS reverse proxy on the same host to forward to 127.0.0.1:3000. Replace incoming X-Forwarded-For with the actual client IP. Serve all paths through that proxy. Keep .gz compiler files as raw gzip files without an extra Content-Encoding header. Verify HTTPS, sign-in, email delivery and database persistence on the host. Test expected concurrent traffic and tune rate limits and memory for scrypt. Add email confirmation before relying on verified student identities. The site has no payment or certificate features.
 
 ## Checks
 
@@ -98,3 +98,11 @@ If no message arrives, check the Resend email logs and Pages Functions logs. The
 The independent Workers Builds target uses `wrangler.toml` and `deploy/redirect.js` to route browser visits to https://codnivo.in. Keep the custom domain on Pages. The Pages deployment uses `npm run build:pages` and `dist` with dashboard-managed bindings. The Worker uses `npx wrangler deploy` from the repository root.
 
 See [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) and [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction).
+
+## Encrypted progress and capacity checks
+
+Production requires a server-only `PROGRESS_KEY` containing 32 cryptographically random bytes encoded in standard base64. Use a Cloudflare Pages production secret or inject it into Node from your secret manager. Keep a separate protected recovery copy and include key recovery in restore drills. Never prefix a secret with `VITE_`. The Pages build checks browser assets for known server settings and available secret values. This check supplements careful secret management.
+
+Each signed-in C course progress record uses AES-256-GCM with a new random nonce and an account-bound authentication tag. Earlier records migrate when the account is read or saved. The app needs the key to serve progress. Use the encrypted-record-aware version of the app for rollbacks. To rotate, first retain the old value as `PROGRESS_PREVIOUS_KEY`, provision the new `PROGRESS_KEY` and redeploy. Retain the previous key while rows or backups depend on it. Only one previous key is accepted at a time. Local development without a configured key uses an owner-only file beside the SQLite database or an ephemeral key for memory-only tests. Keep keys out of database backups.
+
+Run `npm run test:capacity` to exercise 1,000 synthetic registered accounts with 25 concurrent flows against the Pages code and a local SQLite adapter. This covers session lookup, encrypted saves, reloads and key rotation. It does not benchmark the production network, D1 quotas, password hashing, external AI, or email services. Run `npm run build:pages` before `npm run test:panels` to check the UI with Playwright Chromium.

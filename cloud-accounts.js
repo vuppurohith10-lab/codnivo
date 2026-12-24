@@ -1,6 +1,11 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { validGrades } from "./assessments.js";
-import { lessons } from "./catalog.js";
+import {
+  progressKeys,
+  validateProgress,
+  studentProfile,
+  sealProgress,
+  openProgress,
+} from "./progress-store.js";
 
 const keys = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
@@ -29,7 +34,7 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,expires INTEGER,hits INTEGER)",
   "CREATE INDEX IF NOT EXISTS deadlines ON attempts(expires)",
 ];
-const initialized = new WeakSet();
+const initialized = new WeakMap();
 async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -62,51 +67,73 @@ function reply(data, status = 200, cookie) {
   return Response.json(data, { status, headers });
 }
 const fail = (error, status = 400) => reply({ error }, status);
-function safeParse(raw) {
-  try {
-    return JSON.parse(raw || "null");
-  } catch {
-    return null;
-  }
-}
-const profile = (u) =>
-  u
-    ? {
-        email: u.email,
-        name: u.name,
-        progress: safeParse(u.progress),
-      }
-    : null;
 export async function accounts({ request, env, params, waitUntil }) {
   const db = env.CODNIVO_DB,
     action = params.action,
     now = Date.now();
-  if (!initialized.has(db)) {
-    await db.batch(schema.map((s) => db.prepare(s)));
-    initialized.add(db);
-  }
-  const sql = (s, ...args) => db.prepare(s).bind(...args);
-  const get = (s, ...args) => sql(s, ...args).first();
+  // Guests need only public client configuration. Avoid hitting D1 on anonymous page loads.
+  const reset = [env.RESEND_API_KEY, env.OTP_FROM, env.OTP_SECRET].every(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
+  const google = /^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(
+    env.GOOGLE_CLIENT_ID,
+  )
+    ? env.GOOGLE_CLIENT_ID
+    : undefined;
+  const config = { google, reset };
   const sid = request.headers
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-codnivo=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (action === "me" && !sid)
+    return reply({
+      user: null,
+      ...config,
+      progressEncryption: await progressKeys(env).then(
+        () => true,
+        () => false,
+      ),
+    });
+  if (!initialized.has(db)) {
+    initialized.set(
+      db,
+      Promise.resolve(db.batch(schema.map((s) => db.prepare(s)))).catch(
+        (error) => {
+          initialized.delete(db);
+          throw error;
+        },
+      ),
+    );
+  }
+  await initialized.get(db);
+  const sql = (s, ...args) => db.prepare(s).bind(...args);
+  const get = (s, ...args) => sql(s, ...args).first();
   const token = sid && (await digest(sid));
   const current = () =>
     token
       ? get(
-          "SELECT s.* FROM students s JOIN sessions t ON t.student=s.id AND t.version=s.version WHERE t.token=? AND t.expires>?",
+          "SELECT s.id,s.name,s.email,s.progress,s.version FROM students s JOIN sessions t ON t.student=s.id AND t.version=s.version WHERE t.token=? AND t.expires>?",
           token,
           now,
         )
       : null;
-  const reset = [env.RESEND_API_KEY, env.OTP_FROM, env.OTP_SECRET].every(
-    (value) => typeof value === "string" && value.trim().length > 0,
-  );
+  async function profile(user) {
+    return studentProfile(
+      user,
+      await progressKeys(env),
+      (sealed, id, original) =>
+        sql(
+          "UPDATE students SET progress=? WHERE id=? AND progress=?",
+          sealed,
+          id,
+          original,
+        ).run(),
+    );
+  }
   if (action === "me")
     return reply({
-      user: profile(await current()),
-      google: env.GOOGLE_CLIENT_ID,
-      reset,
+      user: await profile(await current()),
+      ...config,
+      progressEncryption: true,
     });
   if (
     request.headers.get("x-codnivo") !== "1" ||
@@ -132,24 +159,19 @@ export async function accounts({ request, env, params, waitUntil }) {
   if (action === "progress") {
     const student = await current();
     if (!student) return fail("Sign in again.", 401);
-    const { current: id, done, saved, grades = {}, tab = "lesson" } = body;
-    const valid = (i) => Number.isInteger(i) && !!lessons[i];
-    if (
-      !valid(id) ||
-      !validGrades(grades) ||
-      !["lesson", "notes", "quiz", "coding"].includes(tab) ||
-      ![done, saved].every(
-        (a) =>
-          Array.isArray(a) && a.every(valid) && new Set(a).size === a.length,
-      )
-    )
-      return fail("Invalid progress.");
-    await sql(
-      "UPDATE students SET progress=? WHERE id=? AND version=?",
-      JSON.stringify({ current: id, done, saved, grades, tab }),
+    const value = validateProgress(body);
+    if (!value) return fail("Invalid progress.");
+    const ring = await progressKeys(env);
+    await openProgress(ring, student.id, student.progress);
+    const updated = await get(
+      "UPDATE students SET progress=? WHERE id=? AND version=? AND EXISTS (SELECT 1 FROM sessions WHERE token=? AND student=students.id AND version=students.version AND expires>?) RETURNING id",
+      await sealProgress(ring, student.id, value),
       student.id,
       student.version,
-    ).run();
+      token,
+      Date.now(),
+    );
+    if (!updated) return fail("Sign in again.", 401);
     return reply({});
   }
   const forgot = action === "forgot";
@@ -173,10 +195,10 @@ export async function accounts({ request, env, params, waitUntil }) {
   if (limit.hits > (forgot ? 5 : 25))
     return fail("Too many attempts. Try again in 15 minutes.", 429);
   async function login(u) {
+    const user = await profile(u);
     const session = random();
     const batch = [
-      sql("DELETE FROM sessions WHERE expires<=? OR token=?", now, token || ""),
-      sql("DELETE FROM attempts WHERE expires<=?", now),
+      ...(token ? [sql("DELETE FROM sessions WHERE token=?", token)] : []),
       sql(
         "INSERT INTO sessions VALUES(?,?,?,?)",
         await digest(session),
@@ -186,10 +208,10 @@ export async function accounts({ request, env, params, waitUntil }) {
       ),
     ];
     await db.batch(batch);
-    return reply({ user: profile(u) }, 200, session);
+    return reply({ user }, 200, session);
   }
   if (action === "google") {
-    if (!env.GOOGLE_CLIENT_ID) return fail("Google sign-in is unavailable.");
+    if (!google) return fail("Google sign-in is unavailable.");
     if (typeof body.credential !== "string" || !body.credential)
       return fail("Google verification failed.");
     const result = await jwtVerify(body.credential, keys, {
@@ -199,7 +221,13 @@ export async function accounts({ request, env, params, waitUntil }) {
       requiredClaims: ["exp", "sub", "email"],
     }).catch(() => null);
     const g = result?.payload;
-    if (g?.email_verified !== true || !g.email)
+    if (
+      g?.email_verified !== true ||
+      typeof g.email !== "string" ||
+      !g.email ||
+      typeof g.sub !== "string" ||
+      !g.sub
+    )
       return fail("Google verification failed.");
     await sql(
       "INSERT OR IGNORE INTO students(email,name,google) VALUES(?,?,?)",
@@ -248,6 +276,7 @@ export async function accounts({ request, env, params, waitUntil }) {
         fetch("https://api.resend.com/emails", {
           method: "POST",
           signal: AbortSignal.timeout(8000),
+          redirect: "error",
           headers: {
             Authorization: "Bearer " + env.RESEND_API_KEY,
             "Content-Type": "application/json",

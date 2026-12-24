@@ -8,7 +8,9 @@
   "scripts": {
     "test": "node test.js",
     "test:assessments": "node assessment-test.js",
-    "test:cloud": "node cloud-test.js",
+    "test:cloud": "node cloud-test.js && node capacity-test.js",
+    "test:capacity": "node capacity-test.js",
+    "test:panels": "node panels-test.js",
     "test:pages": "node pages-test.js",
     "test:reviews": "node review-check.js",
     "test:arduino": "node arduino-test.js",

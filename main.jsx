@@ -44,6 +44,7 @@ import { cModuleNotes } from "./technical-notes.js";
 import "./refresh.css";
 import "./arduino.css";
 import "./motion.css";
+import { RecoveryBoundary, changeCategory, MotionRail, CourseCard } from "./Panels.jsx";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./PicoCourse.jsx"));
 import { picoLessons, picoModules } from "./pico-course.js";
@@ -302,7 +303,8 @@ function Auth({ config, login, guest, dark, toggle }) {
     const button = ref.current;
     function init() {
       if (!button?.isConnected) return;
-      const id = window.google.accounts.id;
+      const id = window.google?.accounts?.id;
+      if(!id){ err("Google sign-in is unavailable. Try email instead."); return; }
       id.initialize({
         client_id: config.google,
         callback: async ({ credential }) => {
@@ -345,7 +347,7 @@ function Auth({ config, login, guest, dark, toggle }) {
   }, [normal, config.google, config.ready]);
   async function submit(e) {
     e.preventDefault();
-    if (config.offline) return;
+    if (config.offline || pending) return;
     busy(true);
     err("");
     try {
@@ -888,7 +890,7 @@ function App() {
   const [dark, D] = state(() => storageGet("theme") === "dark"),
     [p, set] = state(() => {
       const saved = read();
-      if (initialRoute.lessonId !== null) {
+      if (initialRoute.page === "Course" && initialRoute.lessonId !== null) {
         return {
           ...saved,
           current: initialRoute.lessonId,
@@ -899,7 +901,7 @@ function App() {
     }),
     [open, A] = state(() => {
       const c =
-        initialRoute.lessonId !== null ? initialRoute.lessonId : read().current;
+        initialRoute.page === "Course" && initialRoute.lessonId !== null ? initialRoute.lessonId : read().current;
       return [c === 0 ? 0 : (lessons[c]?.module ?? 0)];
     }),
     [page, V] = state(initialRoute.page),
@@ -1074,6 +1076,8 @@ function App() {
   }
   const dialog = useRef(),
     queue = useRef(Promise.resolve()),
+    queuedSave = useRef(null),
+    saving = useRef(false),
     articleHeading = useRef(null),
     navigated = useRef(false);
   function syncUrl(nextPage, lessonId, nextTab, replace = false, nextTrack = null) {
@@ -1142,8 +1146,7 @@ function App() {
     A([lessons[data.current].module]);
     M("");
     if (u && !u.progress) {
-      storageRemove("guest");
-      enqueue(data);
+      enqueue(data, true);
     }
   }
   function startGuest(lessonId = null) {
@@ -1163,16 +1166,20 @@ function App() {
     if(!route.hasDeepLink) syncUrl(nextPage, latest.current.current, latest.current.tab, true);
   }
   effect(() => {
+    let active = true;
     api("me")
       .then((c) => {
+        if(!active)return;
         F({ ...c, ready: true });
         if (c.user) login(c.user, true);
         else if (initialRoute.hasDeepLink) startGuest();
       })
       .catch(() => {
+        if(!active)return;
         F({ ready: true, offline: true });
         if (initialRoute.hasDeepLink) startGuest();
       });
+    return () => {active=false;};
   }, []);
   effect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -1223,10 +1230,30 @@ function App() {
       heading.focus({ preventScroll: true });
     }
   }, [id, tab, page]);
-  function enqueue(data) {
-    queue.current = queue.current
-      .then(() => api("progress", data))
-      .catch(() => T("Could not sync. Try signing in again."));
+  // Hold just the latest complete snapshot while a previous write is in flight.
+  function enqueue(data, importingGuest = false) {
+    queuedSave.current = data;
+    if (saving.current) return;
+    saving.current = true;
+    queue.current = (async () => {
+      try {
+        while (queuedSave.current) {
+          const snapshot = queuedSave.current;
+          queuedSave.current = null;
+          try {
+            await api("progress", snapshot);
+            if (importingGuest) {
+              storageRemove("guest");
+              importingGuest = false;
+            }
+          } catch {
+            if (!queuedSave.current) T("Progress could not sync. Check your connection before leaving.");
+          }
+        }
+      } finally {
+        saving.current = false;
+      }
+    })();
   }
   function update(changes) {
     const data = { ...latest.current, ...changes };
@@ -1359,7 +1386,7 @@ function App() {
             </h1>
           </div>
 
-          <div
+          <MotionRail selected={hubCategory}
             className="featuredTabs"
             role="tablist"
             aria-label="Course categories"
@@ -1375,12 +1402,12 @@ function App() {
                 key={key}
                 role="tab"
                 aria-selected={hubCategory === key}
-                onClick={() => setHubCategory(key)}
+                onClick={() => {if(key!==hubCategory)changeCategory(()=>setHubCategory(key));}}
               >
                 {text}
               </button>
             ))}
-          </div>
+          </MotionRail>
 
           {hubCategory === "contact" ? (
             <section
@@ -1437,22 +1464,9 @@ function App() {
           ) : hubCategory === "notes" ? null : (
             <div className="featuredGrid" role="group" aria-label="Choose a course">
             {(hubCategory === "all" || hubCategory === "software") && (
-              <button
+              <CourseCard
                 type="button"
                 className="featuredCard"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
                 onClick={() => {
                   setActiveTrack("c");
                   go(id, "lesson");
@@ -1483,26 +1497,13 @@ function App() {
                     </div>
                   </div>
                 </div>
-              </button>
+              </CourseCard>
             )}
 
             {(hubCategory === "all" || hubCategory === "hardware") && (
-              <button
+              <CourseCard
                 type="button"
                 className="featuredCard arduino"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
                 onClick={() => {
                   setDemo(null);
                   setActiveTrack("arduino");
@@ -1537,26 +1538,13 @@ function App() {
                     </div>
                   </div>
                 </div>
-              </button>
+              </CourseCard>
             )}
 
             {(hubCategory === "all" || hubCategory === "hardware") && (
-              <button
+              <CourseCard
                 type="button"
                 className="featuredCard esp32"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
                 onClick={() => {
                   setDemo(null);
                   setActiveTrack("esp32");
@@ -1591,25 +1579,12 @@ function App() {
                     </div>
                   </div>
                 </div>
-              </button>
+              </CourseCard>
             )}
             {(hubCategory === "all" || hubCategory === "hardware") && (
-              <button
+              <CourseCard
                 type="button"
                 className="featuredCard pico"
-                onPointerMove={(e) => {
-                  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-                    return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / r.width;
-                  const py = (e.clientY - r.top) / r.height;
-                  e.currentTarget.style.setProperty("--mx", px * 100 + "%");
-                  e.currentTarget.style.setProperty("--my", py * 100 + "%");
-                  e.currentTarget.style.transform = `perspective(1000px) rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 9}deg) translateY(-5px)`;
-                }}
-                onPointerLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                }}
                 onClick={() => openPico()}
               >
                 <div className="featuredCardMedia">
@@ -1630,7 +1605,7 @@ function App() {
                     </div>
                   </div>
                 </div>
-              </button>
+              </CourseCard>
             )}
 
             </div>
@@ -2427,7 +2402,7 @@ function App() {
           </h1>
           {page === "Compiler" ? (
             <>
-              <div
+              <MotionRail selected={activeTrack}
                 className="compilerSwitch"
                 role="group"
                 aria-label="Choose compiler or simulator"
@@ -2470,7 +2445,7 @@ function App() {
                 <button type="button" aria-pressed={activeTrack==="pico"} onClick={picoSimulator}>
                   <Cpu aria-hidden="true"/> Raspberry Pi Pico
                 </button>
-              </div>
+              </MotionRail>
               {activeTrack==="pico" ? <Suspense fallback={<p role="status">Loading Pico simulator…</p>}><ArduinoLab key="pico-pg" board="pico"/></Suspense> : activeTrack === "esp32" ? (
                 <Suspense
                   fallback={<p role="status">Loading ESP32 DevKit V1 simulator…</p>}
@@ -2784,6 +2759,6 @@ function App() {
 }
 createRoot(document.querySelector("#root")).render(
   <NivoWorkspace>
-    <App />
+    <RecoveryBoundary><App /></RecoveryBoundary>
   </NivoWorkspace>,
 );

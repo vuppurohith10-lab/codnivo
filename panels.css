@@ -1,0 +1,158 @@
+.panelRecovery {
+  max-width: 36rem;
+  margin: 12vh auto;
+  padding: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.panelRecovery a {
+  display: inline-block;
+  margin: 12px 18px;
+  color: var(--accent);
+}
+.motionRail {
+  position: relative;
+  isolation: isolate;
+}
+.motionRail[data-placed]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform: translate3d(var(--rail-x), var(--rail-y), 0);
+  width: var(--rail-w);
+  height: var(--rail-h);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow:
+    0 2px 6px #1724521a,
+    0 0 1px #17245238;
+}
+.motionRail > button {
+  position: relative;
+  z-index: 1;
+}
+.compilerSwitch.motionRail[data-placed] button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.featuredHub .featuredTabs.motionRail {
+  gap: 4px;
+  padding: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  scroll-padding-inline: 6px;
+  max-width: 100%;
+  width: fit-content;
+}
+.featuredTabs.motionRail button {
+  padding: 10px 16px;
+  font-size: 14px;
+  border-radius: 15px;
+}
+.featuredTabs.motionRail button[aria-selected="true"]::after {
+  display: none;
+}
+.featuredTabs.motionRail[data-placed]::before {
+  border-radius: 15px;
+  background: linear-gradient(120deg, #114bd7, #483ed6);
+  box-shadow: 0 3px 6px #193ca52b;
+}
+.featuredTabs.motionRail[data-placed] button[aria-selected="true"] {
+  color: white;
+  background: transparent;
+}
+.featuredTabs.motionRail button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motionRail[data-placed]::before {
+    transition:
+      transform 0.32s var(--ease-mac),
+      width 0.3s var(--ease-mac),
+      height 0.3s var(--ease-mac);
+  }
+  .featuredCard {
+    view-transition-name: course-c;
+  }
+  .featuredCard.arduino {
+    view-transition-name: course-uno;
+  }
+  .featuredCard.esp32 {
+    view-transition-name: course-esp;
+  }
+  .featuredCard.pico {
+    view-transition-name: course-pico;
+  }
+  .hubSeparateLists {
+    view-transition-name: study-panels;
+  }
+  .featuredTabs.motionRail::before {
+    view-transition-name: category-pill;
+    transition: none;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.14s;
+  }
+  .contactDetailsCard,
+  .bench .circuitMap[open] .netRow,
+  .entry .credentials form {
+    animation: fold-in 0.32s var(--ease-mac);
+  }
+  @keyframes fold-in {
+    from {
+      opacity: 0.3;
+      transform: translateY(7px) scale(0.985);
+      border-radius: 32px;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .tutor.expanded .chat {
+    animation: expand-tutor 0.28s var(--ease-mac);
+    transform-origin: bottom right;
+  }
+  @keyframes expand-tutor {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.85);
+      border-radius: 48px;
+    }
+  }
+}
+@media (max-width: 600px) {
+  .featuredTabs.motionRail button {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 690px) {
+  .featuredHub .featuredTabs.motionRail {
+    width: 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .featuredTabs.motionRail button {
+    flex: 1 0 auto;
+    padding: 11px 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .featuredTabs.motionRail button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
