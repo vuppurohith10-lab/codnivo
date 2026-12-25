@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Python 3 Syllabus (Beginner to Advanced) — Codnivo</title>
+    <meta
+      name="description"
+      content="Complete beginner-to-advanced Python 3 syllabus (15 modules, 77 lessons, 20 projects) including OOP, files, APIs & PyQt5 GUI apps."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://codnivo.in/syllabus/python" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f6f7fa; color: #181a29; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; text-decoration: none; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  a { color: #0047ff; text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+  .cta { background: #0047ff; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .cta:hover { text-decoration: none; background: #0039cc; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
+  .badge.ard { color: #0b6e85; background: #e0f5f9; }
+  .badge.esp { color: #5b21b6; background: #ede9fe; }
+  .badge.py { color: #92400e; background: #fef3c7; }
+  h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
+  .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
+  .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
+  .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
+  .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
+  .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
+  .tabs a.active.py { color: #b45309; border-bottom-color: #f59e0b; }
+  .tabs a:hover { text-decoration: none; color: #0f172a; }
+  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
+  .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
+  .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
+  .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
+  .trackCard.py:hover { border-color: #f59e0b; box-shadow: 0 14px 32px -18px rgba(245, 158, 11, .28); }
+  .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
+  .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
+  .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
+  .trackCard.ard .go { color: #0b6e85; }
+  .trackCard.esp .go { color: #6d28d9; }
+  .trackCard.py .go { color: #b45309; }
+  article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
+  pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  dl { display: grid; gap: 8px; margin: 0; }
+  dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
+  dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
+  dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #11121a; color: #f6f6fe; }
+    .brand, .trackCard h2 { color: #f8fafc; }
+    article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
+    .trackCard p, dd { color: #d5d6e6; }
+    dl div { background: #252638; }
+    .tabs, footer { border-color: #303243; }
+    footer { color: #94a3b8; }
+    a { color: #60a5fa; }
+    .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tabs a.active.esp { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .tabs a.active.py { color: #fbbf24; border-bottom-color: #fbbf24; }
+    .tabs a:hover { color: #fff; }
+    .badge { background: #1e293b; color: #93c5fd; }
+    .badge.ard { background: #12343d; color: #7dd3fc; }
+    .badge.esp { background: #2e1065; color: #c4b5fd; }
+    .badge.py { background: #451a03; color: #fcd34d; }
+  }
+</style>
+    <link rel="stylesheet" href="/system.css" />
+  </head>
+  <body class="reference">
+    <main>
+      
+<header><div data-nosnippet style="display:contents">
+  <a class="brand" href="/">
+    <img src="/mark.svg" alt="" />
+    Codnivo
+  </a>
+  <a class="cta" href="/?page=python&amp;lesson=0">Start Python Course →</a>
+</div></header>
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (21)</a>
+        <a class="active py" href="/syllabus/python">Python (15)</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (12)</a>
+        <a href="/syllabus/esp32">ESP32 (10)</a>
+        <a href="/syllabus/pico">Pico (10)</a>
+        <a href="/contact">Contact me</a>
+      </nav>
+      <span class="badge py">Python 3 · Track 5 · Beginner to Advanced</span>
+      <h1>Python 3 Syllabus</h1>
+      <p>
+        77 interactive lessons across 15 modules and 7 stages, featuring 20 hands-on ⭐ projects — from variables and games to OOP, decorators, file I/O, APIs, and PyQt5 desktop apps.
+      </p>
+      
+      <section>
+        <h2>Python Stage 1: Python fundamentals</h2>
+        <p>Run your first script, store data, cast types, and read input.</p>
+        
+        <section class="mod">
+          <h3>01 · Getting started &amp; variables</h3>
+          <p>Run print(), declare variables, cast types, read input &amp; do math.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=0">Python tutorial for beginners</a> · <a href="/learn/python/python-tutorial-for-beginners" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=1">Variables</a> · <a href="/learn/python/variables" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=2">Type casting</a> · <a href="/learn/python/type-casting" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=3">User input</a> · <a href="/learn/python/user-input" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=4">⭐ Madlibs game</a> · <a href="/learn/python/madlibs-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=5">Arithmetic &amp; math</a> · <a href="/learn/python/arithmetic-math" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 2: Decisions, strings &amp; loops</h2>
+        <p>Branch with if/elif/else, format text, and repeat work cleanly.</p>
+        
+        <section class="mod">
+          <h3>02 · Conditionals &amp; calculators</h3>
+          <p>Use if/elif/else, logical operators, and build 3 converter apps.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=6">If statements</a> · <a href="/learn/python/if-statements" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=7">⭐ Calculator program</a> · <a href="/learn/python/calculator-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=8">⭐ Weight conversion program</a> · <a href="/learn/python/weight-conversion-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=9">⭐ Temperature conversion program</a> · <a href="/learn/python/temperature-conversion-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=10">Logical operators</a> · <a href="/learn/python/logical-operators" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=11">Conditional expressions</a> · <a href="/learn/python/conditional-expressions" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>03 · Strings &amp; formatting</h3>
+          <p>Clean text, slice sequences, and polish numbers with f-strings.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=12">String methods</a> · <a href="/learn/python/string-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=13">String indexing</a> · <a href="/learn/python/string-indexing" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=14">Format specifiers</a> · <a href="/learn/python/format-specifiers" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>04 · Loops &amp; timers</h3>
+          <p>Master while, for, nested loops, compound interest &amp; countdowns.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=15">While loops</a> · <a href="/learn/python/while-loops" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=16">⭐ Compound interest calculator</a> · <a href="/learn/python/compound-interest-calculator" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=17">For loops</a> · <a href="/learn/python/for-loops" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=18">⭐ Countdown timer program</a> · <a href="/learn/python/countdown-timer-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=19">Nested loops</a> · <a href="/learn/python/nested-loops" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 3: Collections &amp; games</h2>
+        <p>Master lists, sets, tuples, dicts, and build interactive games.</p>
+        
+        <section class="mod">
+          <h3>05 · Lists, sets, tuples &amp; dicts</h3>
+          <p>Pick the right collection for carts, grids, quizzes &amp; menus.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=20">Lists, sets, and tuples</a> · <a href="/learn/python/lists-sets-and-tuples" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=21">⭐ Shopping cart program</a> · <a href="/learn/python/shopping-cart-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=22">2D collections</a> · <a href="/learn/python/2d-collections" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=23">⭐ Quiz game</a> · <a href="/learn/python/quiz-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=24">Dictionaries</a> · <a href="/learn/python/dictionaries" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=25">⭐ Concession stand program</a> · <a href="/learn/python/concession-stand-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>06 · Random numbers &amp; games</h3>
+          <p>Build guessing, rock-paper-scissors, and ASCII dice games.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=26">Random numbers</a> · <a href="/learn/python/random-numbers" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=27">⭐ Number guessing game</a> · <a href="/learn/python/number-guessing-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=28">⭐ Rock, paper, scissors game</a> · <a href="/learn/python/rock-paper-scissors-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=29">⭐ Dice roller program</a> · <a href="/learn/python/dice-roller-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 4: Functions, modules &amp; mini-apps</h2>
+        <p>Structure code with functions, comprehensions, match-case &amp; 4 apps.</p>
+        
+        <section class="mod">
+          <h3>07 · Functions &amp; arguments</h3>
+          <p>Write reusable functions with defaults, keywords, *args &amp; **kwargs.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=30">Functions</a> · <a href="/learn/python/functions" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=31">Default arguments</a> · <a href="/learn/python/default-arguments" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=32">Keyword arguments</a> · <a href="/learn/python/keyword-arguments" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=33">*args &amp; **kwargs</a> · <a href="/learn/python/args-kwargs" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>08 · Pythonic tools &amp; modules</h3>
+          <p>Use iterables, membership, comprehensions, match-case &amp; scopes.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=34">Iterables</a> · <a href="/learn/python/iterables" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=35">Membership operators</a> · <a href="/learn/python/membership-operators" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=36">List comprehensions</a> · <a href="/learn/python/list-comprehensions" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=37">Match-case statements</a> · <a href="/learn/python/match-case-statements" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=38">Modules</a> · <a href="/learn/python/modules" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=39">Scope resolution</a> · <a href="/learn/python/scope-resolution" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=40">if __name__ == '__main__':</a> · <a href="/learn/python/if-name-main" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>09 · Console capstone apps</h3>
+          <p>Build banking, slot machine, cipher, and hangman programs.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=41">⭐ Banking program</a> · <a href="/learn/python/banking-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=42">⭐ Slot machine</a> · <a href="/learn/python/slot-machine" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=43">⭐ Encryption program</a> · <a href="/learn/python/encryption-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=44">⭐ Hangman game</a> · <a href="/learn/python/hangman-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 5: Object-oriented Python</h2>
+        <p>Build classes, inheritance, polymorphism, magic methods &amp; decorators.</p>
+        
+        <section class="mod">
+          <h3>10 · Classes &amp; inheritance</h3>
+          <p>Model real objects with OOP, inheritance, super() &amp; polymorphism.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=45">Python object oriented programming</a> · <a href="/learn/python/python-object-oriented-programming" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=46">Class variables</a> · <a href="/learn/python/class-variables" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=47">Inheritance</a> · <a href="/learn/python/inheritance" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=48">Multiple inheritance</a> · <a href="/learn/python/multiple-inheritance" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=49">super()</a> · <a href="/learn/python/super" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=50">Polymorphism</a> · <a href="/learn/python/polymorphism" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=51">Duck typing</a> · <a href="/learn/python/duck-typing" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>11 · Methods, properties &amp; decorators</h3>
+          <p>Add @staticmethod, @classmethod, magic methods, @property &amp; wrappers.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=52">Static methods</a> · <a href="/learn/python/static-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=53">Class methods</a> · <a href="/learn/python/class-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=54">Magic methods</a> · <a href="/learn/python/magic-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=55">@property</a> · <a href="/learn/python/property" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=56">Decorators</a> · <a href="/learn/python/decorators" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 6: Files, time, threads &amp; APIs</h2>
+        <p>Handle errors, virtual files, dates, concurrency &amp; mock API calls.</p>
+        
+        <section class="mod">
+          <h3>12 · Exceptions &amp; file I/O</h3>
+          <p>Catch errors cleanly and read/write files with context managers.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=57">Exception handling</a> · <a href="/learn/python/exception-handling" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=58">File detection</a> · <a href="/learn/python/file-detection" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=59">Writing files</a> · <a href="/learn/python/writing-files" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=60">Reading files</a> · <a href="/learn/python/reading-files" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>13 · Dates, concurrency &amp; APIs</h3>
+          <p>Schedule alarms, run threads, and fetch JSON API data.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=61">Dates &amp; times</a> · <a href="/learn/python/dates-times" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=62">⭐ Alarm clock</a> · <a href="/learn/python/alarm-clock" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=63">Multithreading</a> · <a href="/learn/python/multithreading" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=64">Request API data</a> · <a href="/learn/python/request-api-data" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <section>
+        <h2>Python Stage 7: PyQt5 GUIs &amp; capstones</h2>
+        <p>Create styled desktop windows, a clock, stopwatch &amp; weather app.</p>
+        
+        <section class="mod">
+          <h3>14 · PyQt5 GUI widgets &amp; styling</h3>
+          <p>Build windows, labels, images, layouts, buttons, inputs &amp; QSS.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=65">PyQt5 GUI intro</a> · <a href="/learn/python/pyqt5-gui-intro" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=66">PyQt5 labels</a> · <a href="/learn/python/pyqt5-labels" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=67">PyQt5 images</a> · <a href="/learn/python/pyqt5-images" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=68">PyQt5 layout managers</a> · <a href="/learn/python/pyqt5-layout-managers" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=69">PyQt5 buttons</a> · <a href="/learn/python/pyqt5-buttons" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=70">PyQt5 checkboxes</a> · <a href="/learn/python/pyqt5-checkboxes" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=71">PyQt5 radio buttons</a> · <a href="/learn/python/pyqt5-radio-buttons" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=72">PyQt5 line edits</a> · <a href="/learn/python/pyqt5-line-edits" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=73">PyQt5 CSS styles</a> · <a href="/learn/python/pyqt5-css-styles" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+
+        <section class="mod">
+          <h3>15 · PyQt5 capstone apps</h3>
+          <p>Ship a live Digital Clock, Stopwatch, and Weather API App.</p>
+          <ul class="grid">
+            <li><a href="/?page=python&amp;lesson=74">⭐ Digital clock program</a> · <a href="/learn/python/digital-clock-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=75">⭐ Stopwatch program</a> · <a href="/learn/python/stopwatch-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
+            <li><a href="/?page=python&amp;lesson=76">⭐ Weather API app</a> · <a href="/learn/python/weather-api-app" style="font-size:12.5px;opacity:.8">Notes</a></li>
+          </ul>
+        </section>
+      </section>
+      <footer><div data-nosnippet style="display:contents">
+  <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
+  <span>
+    <a href="/syllabus">Syllabus</a> ·
+    <a href="/contact">Contact me</a> ·
+    <a href="/security">Security</a> ·
+    <a href="/wiring">Wiring guide</a>
+  </span>
+</div></footer>
+    </main>
+  </body>
+</html>

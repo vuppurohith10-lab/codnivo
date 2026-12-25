@@ -20,6 +20,8 @@
     "test:pico": "node pico-test.js",
     "test:pico-browser": "node pico-browser.js",
     "test:esp32": "node esp32-test.js",
+    "test:python": "node python-test.js",
+    "test:python-browser": "node python-browser.js",
     "build:seo": "node scripts/generate-seo.mjs",
     "build": "node scripts/generate-seo.mjs && vite build --configLoader native",
     "build:pages": "node scripts/build-pages.mjs",

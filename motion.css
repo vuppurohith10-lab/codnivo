@@ -285,7 +285,7 @@ main.featuredHub {
 }
 .arduinoExplainList li {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 10px 12px;
   align-items: baseline;
   padding: 10px 12px;
@@ -1127,5 +1127,8 @@ main.featuredHub {
 @media (min-width: 1080px) {
   .featuredGrid:has(.featuredCard.pico:nth-child(4)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .featuredGrid:has(.featuredCard:nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

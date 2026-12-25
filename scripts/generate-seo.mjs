@@ -1,4 +1,10 @@
 import { picoLessons, picoModules, picoStages } from "../pico-course.js";
+import {
+  pythonLessons,
+  pythonModules,
+  pythonStages,
+  pythonProjectsCount,
+} from "../python-course.js";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { core, modules, stages } from "../catalog.js";
@@ -85,6 +91,18 @@ const picoPages = picoLessons.map((item) => {
 });
 for (const entry of picoPages) entry.urlPath = `/learn/pico/${entry.slug}`;
 
+const pyUsed = new Set();
+const pyPages = pythonLessons.map((item) => {
+  const mod = pythonModules.find((m) => m.ids.includes(item.id));
+  return {
+    item,
+    mod,
+    slug: slugify(item.title, pyUsed),
+    urlPath: "",
+  };
+});
+for (const entry of pyPages) entry.urlPath = `/learn/python/${entry.slug}`;
+
 const pageStyle = `
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
@@ -100,23 +118,27 @@ const pageStyle = `
   .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
   .badge.ard { color: #0b6e85; background: #e0f5f9; }
   .badge.esp { color: #5b21b6; background: #ede9fe; }
+  .badge.py { color: #92400e; background: #fef3c7; }
   h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
   .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
   .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
   .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
   .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
   .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
+  .tabs a.active.py { color: #b45309; border-bottom-color: #f59e0b; }
   .tabs a:hover { text-decoration: none; color: #0f172a; }
   .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
   .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
   .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
   .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
   .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
+  .trackCard.py:hover { border-color: #f59e0b; box-shadow: 0 14px 32px -18px rgba(245, 158, 11, .28); }
   .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
   .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
   .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
   .trackCard.ard .go { color: #0b6e85; }
   .trackCard.esp .go { color: #6d28d9; }
+  .trackCard.py .go { color: #b45309; }
   article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
   pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
   dl { display: grid; gap: 8px; margin: 0; }
@@ -138,10 +160,12 @@ const pageStyle = `
     .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
     .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
     .tabs a.active.esp { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .tabs a.active.py { color: #fbbf24; border-bottom-color: #fbbf24; }
     .tabs a:hover { color: #fff; }
     .badge { background: #1e293b; color: #93c5fd; }
     .badge.ard { background: #12343d; color: #7dd3fc; }
     .badge.esp { background: #2e1065; color: #c4b5fd; }
+    .badge.py { background: #451a03; color: #fcd34d; }
   }
 `;
 
@@ -198,7 +222,11 @@ function renderLessonPage({
         <span>${next ? `<a href="${next.urlPath}">${esc(next.item.title)} →</a>` : ""}</span>
       </nav>`
       : "";
-  const track = isArduino ? badge.split(" · ")[0] : "C programming";
+  const track = isArduino
+    ? badge.split(" · ")[0]
+    : badge.startsWith("Python")
+      ? "Python 3"
+      : "C programming";
   const pageTitle = new RegExp("\\b" + track.split(" ")[0] + "\\b", "i").test(title)
     ? title + " | Codnivo"
     : title + " | " + track + " | Codnivo";
@@ -209,7 +237,7 @@ function renderLessonPage({
   const crumbs = {
     "@context": "https://schema.org", "@type":"BreadcrumbList",
     itemListElement: [["Codnivo", "/"], ["Lessons", "/learn/"],
-      [track, "/syllabus/" + (isArduino ? canonicalPath.split("/")[2] : "c")],
+      [track, "/syllabus/" + (isArduino ? canonicalPath.split("/")[2] : badge.startsWith("Python") ? "python" : "c")],
       [title, canonicalPath]].map(([name,url],i)=>({
         "@type":"ListItem",position:i+1,name,item:site+url
       })),
@@ -257,12 +285,14 @@ const publicDir = path.join(process.cwd(), "public");
 const learnDir = path.join(publicDir, "learn");
 const learnArdDir = path.join(learnDir, "arduino");
 const learnPicoDir = path.join(learnDir, "pico");
+const learnPyDir = path.join(learnDir, "python");
 const learnEspDir = path.join(learnDir, "esp32");
 const syllabusDir = path.join(publicDir, "syllabus");
 rmSync(learnDir, { recursive: true, force: true });
 rmSync(syllabusDir, { recursive: true, force: true });
 mkdirSync(learnArdDir, { recursive: true });
 mkdirSync(learnPicoDir, { recursive: true });
+mkdirSync(learnPyDir, { recursive: true });
 mkdirSync(learnEspDir, { recursive: true });
 mkdirSync(syllabusDir, { recursive: true });
 
@@ -341,6 +371,24 @@ picoPages.forEach((entry, i) => {
   writeFileSync(path.join(learnPicoDir, `${entry.slug}.html`), html);
 });
 
+// Generate Python 3 lesson pages (each linking to its own unique ?page=python&lesson=<id>)
+pyPages.forEach((entry, i) => {
+  const html = renderLessonPage({
+    title: entry.item.title,
+    badge: `Python 3 · ${entry.mod?.name ?? "Lesson"}${entry.item.project ? " · Project" : ""}`,
+    summary: entry.item.plain || entry.item.detail || "",
+    keywords: entry.item.keywords,
+    code: entry.item.code,
+    runUrl: `/?page=python&lesson=${entry.item.id}`,
+    runLabel: "Open in Python runner",
+    reference: entry.item.reference,
+    canonicalPath: entry.urlPath,
+    prev: pyPages[i - 1],
+    next: pyPages[i + 1],
+  });
+  writeFileSync(path.join(learnPyDir, `${entry.slug}.html`), html);
+});
+
 // Generate /learn/ index page
 const learnIndex = `<!doctype html>
 <html lang="en">
@@ -359,7 +407,13 @@ const learnIndex = `<!doctype html>
       ${headerHtml("/?lesson=0", "Try a lesson")}
       <span class="badge">Embedded Systems from Scratch</span>
       <h1>All Codnivo Lessons</h1>
-      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, <a href="/syllabus/esp32">ESP32 DevKit V1</a>, or <a href="/syllabus/pico">Raspberry Pi Pico</a>.</p>
+      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/python">Python 3</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, <a href="/syllabus/esp32">ESP32 DevKit V1</a>, or <a href="/syllabus/pico">Raspberry Pi Pico</a>.</p>
+      <section class="mod">
+        <h2>Python 3: Beginner to Advanced (${pyPages.length} lessons)</h2>
+        <ul class="grid">
+          ${pyPages.map((e) => `<li><a href="${e.urlPath}">${e.item.project ? "⭐ " : ""}${esc(e.item.title)}</a> (<a href="/?page=python&amp;lesson=${e.item.id}">Run #${e.item.id + 1}</a>)</li>`).join("\n          ")}
+        </ul>
+      </section>
       <section class="mod">
         <h2>C17 &amp; Beyond C (${cPages.length} lessons)</h2>
         <ul class="grid">
@@ -395,6 +449,7 @@ const cPageById = new Map(cPages.map((p) => [p.item.id, p]));
 const aPageById = new Map(aPages.map((p) => [p.item.id, p]));
 const picoPageById = new Map(picoPages.map((p) => [p.item.id, p]));
 const ePageById = new Map(ePages.map((p) => [p.item.id, p]));
+const pyPageById = new Map(pyPages.map((p) => [p.item.id, p]));
 
 const stageSections = stages
   .map(([stageName, summary], stageIdx) => {
@@ -566,6 +621,12 @@ const syllabusHub = `<!doctype html>
           <p>${picoLessons.length} labs in ${picoModules.length} modules. Start with GPIO, read sensors and build a desk monitor.</p>
           <span class="go">View Pico syllabus →</span>
         </a>
+        <a class="trackCard py" href="/syllabus/python">
+          <span class="badge py">Track 5 · Beginner to Advanced</span>
+          <h2>Python 3 Syllabus</h2>
+          <p>${pythonLessons.length} lessons across ${pythonModules.length} modules with ${pythonProjectsCount} projects — variables, games, OOP, files, APIs &amp; PyQt5 desktop apps.</p>
+          <span class="go">View Python Syllabus (${pythonModules.length} modules) →</span>
+        </a>
       </div>
       ${footerHtml}
     </main>
@@ -596,6 +657,7 @@ const syllabusC = `<!doctype html>
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
         <a class="active" href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/python">Python (${pythonModules.length})</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a href="/syllabus/pico">Pico (${picoModules.length})</a>
@@ -637,6 +699,7 @@ const syllabusArduino = `<!doctype html>
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
         <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/python">Python (${pythonModules.length})</a>
         <a class="active ard" href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a href="/syllabus/pico">Pico (${picoModules.length})</a>
@@ -677,6 +740,7 @@ const syllabusEsp32 = `<!doctype html>
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
         <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/python">Python (${pythonModules.length})</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a class="active esp" href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a href="/syllabus/pico">Pico (${picoModules.length})</a>
@@ -716,6 +780,7 @@ const syllabusPico = `<!doctype html>
       <nav class="tabs" aria-label="Syllabi">
         <a href="/syllabus">All Syllabi</a>
         <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/python">Python (${pythonModules.length})</a>
         <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
         <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
         <a class="active ard" href="/syllabus/pico">Pico (${picoModules.length})</a>
@@ -737,6 +802,7 @@ const sitemapEntries = [
   { loc: `${site}/`, priority: "1.0" },
   { loc: `${site}/syllabus`, priority: "0.9" },
   { loc: `${site}/syllabus/c`, priority: "0.9" },
+  { loc: `${site}/syllabus/python`, priority: "0.9" },
   { loc: `${site}/syllabus/arduino`, priority: "0.9" },
   { loc: `${site}/syllabus/esp32`, priority: "0.9" },
   { loc: `${site}/syllabus/pico`, priority: "0.9" },
@@ -745,6 +811,7 @@ const sitemapEntries = [
   { loc: `${site}/wiring`, priority: "0.7" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
+  ...pyPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...ePages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...picoPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
@@ -766,6 +833,75 @@ writeFileSync(path.join(syllabusDir, "c.html"), syllabusC);
 writeFileSync(path.join(syllabusDir, "arduino.html"), syllabusArduino);
 writeFileSync(path.join(syllabusDir, "pico.html"), syllabusPico.replace(/[ \t]+$/gm, ""));
 writeFileSync(path.join(syllabusDir, "esp32.html"), syllabusEsp32);
+const pythonSections = pythonStages
+  .map(([stageName, summary], stageIdx) => {
+    const stageMods = pythonModules
+      .filter((m) => m.stage === stageIdx)
+      .map((m) => {
+        const items = m.items
+          .map((item) => {
+            const p = pyPageById.get(item.id);
+            return `<li><a href="/?page=python&amp;lesson=${item.id}">${item.project ? "⭐ " : ""}${esc(item.title)}</a> · <a href="${p.urlPath}" style="font-size:12.5px;opacity:.8">Notes</a></li>`;
+          })
+          .join("\n            ");
+        return `
+        <section class="mod">
+          <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
+          <p>${esc(m.goal)}</p>
+          <ul class="grid">
+            ${items}
+          </ul>
+        </section>`;
+      })
+      .join("\n");
+    return `
+      <section>
+        <h2>Python Stage ${stageIdx + 1}: ${esc(stageName)}</h2>
+        <p>${esc(summary)}</p>
+        ${stageMods}
+      </section>`;
+  })
+  .join("\n");
+const syllabusPython = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Python 3 Syllabus (Beginner to Advanced) — Codnivo</title>
+    <meta
+      name="description"
+      content="Complete beginner-to-advanced Python 3 syllabus (${pythonModules.length} modules, ${pythonLessons.length} lessons, ${pythonProjectsCount} projects) including OOP, files, APIs & PyQt5 GUI apps."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/python" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
+  </head>
+  <body class="reference">
+    <main>
+      ${headerHtml("/?page=python&lesson=0", "Start Python Course")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a class="active py" href="/syllabus/python">Python (${pythonModules.length})</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/syllabus/pico">Pico (${picoModules.length})</a>
+        <a href="/contact">Contact me</a>
+      </nav>
+      <span class="badge py">Python 3 · Track 5 · Beginner to Advanced</span>
+      <h1>Python 3 Syllabus</h1>
+      <p>
+        ${pythonLessons.length} interactive lessons across ${pythonModules.length} modules and ${pythonStages.length} stages, featuring ${pythonProjectsCount} hands-on ⭐ projects — from variables and games to OOP, decorators, file I/O, APIs, and PyQt5 desktop apps.
+      </p>
+      ${pythonSections}
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+writeFileSync(path.join(syllabusDir, "python.html"), syllabusPython);
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/arduino + /syllabus/esp32 + /syllabus/pico, and ${cPages.length + aPages.length + ePages.length + picoPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/python + /syllabus/arduino + /syllabus/esp32 + /syllabus/pico, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length} /learn/* pages.`,
 );

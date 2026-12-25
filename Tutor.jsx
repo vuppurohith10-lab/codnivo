@@ -29,6 +29,7 @@ const names = {
   arduino: "Arduino Uno R3",
   esp32: "ESP32",
   pico: "Raspberry Pi Pico",
+  python: "Python 3",
 };
 
 function Inline({ text }) {
@@ -90,7 +91,9 @@ function Resource({ item }) {
   const href =
     item.track === "c"
       ? "/?lesson=" + item.id
-      : "/?page=" + item.track + "&lab=" + item.id;
+      : item.track === "python"
+        ? "/?page=python&lesson=" + item.id
+        : "/?page=" + item.track + "&lab=" + item.id;
   return (
     <a
       href={href}
@@ -116,21 +119,30 @@ function promptsFor(track, tab) {
     return [
       [
         ScanSearch,
-        track === "c" ? "Help me debug my program" : "Help me check my wiring",
+        track === "c" || track === "python"
+          ? "Help me debug my program"
+          : "Help me check my wiring",
       ],
-      [Code2, track === "c" ? "Explain my program" : "Explain my sketch"],
+      [
+        Code2,
+        track === "c" || track === "python"
+          ? "Explain my program"
+          : "Explain my sketch",
+      ],
       [
         Lightbulb,
         track === "c"
           ? "Suggest a short loop exercise"
-          : "Give me a small project for " + names[track],
+          : track === "python"
+            ? "Suggest a short Python mini-project"
+            : "Give me a small project for " + names[track],
       ],
     ];
   return [
     [Lightbulb, "Explain this lesson simply"],
     [
       Code2,
-      track === "c"
+      track === "c" || track === "python"
         ? "Walk me through the code"
         : "Explain this sketch and its pins",
     ],
@@ -430,7 +442,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                   ? "I can help you reason through the problem one hint at a time."
                   : sandbox
                     ? "Share a question or attach a snapshot to check your work."
-                    : "Ask about this lesson or explore C, Arduino, ESP32 and Pico."}
+                    : "Ask about this lesson or explore C, Arduino, ESP32, Pico and Python."}
               </p>
               {quick.map(([Icon, q], i) => (
                 <button

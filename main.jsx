@@ -48,7 +48,24 @@ import { RecoveryBoundary, changeCategory, MotionRail, CourseCard } from "./Pane
 import "./interface.css";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./PicoCourse.jsx"));
+const PythonCourse = lazy(() => import("./PythonCourse.jsx"));
+const PythonLab = lazy(() => import("./PythonLab.jsx"));
 import { picoLessons, picoModules } from "./pico-course.js";
+import { pythonLessons } from "./python-course.js";
+const readPython = () => {
+  let raw;
+  try {
+    raw = JSON.parse(storageGet("codnivo_python_progress"));
+  } catch {}
+  const valid = (n) => Number.isInteger(n) && !!pythonLessons[n];
+  const list = (a) => (Array.isArray(a) ? [...new Set(a.filter(valid))] : []);
+  return {
+    current: valid(raw?.current) ? raw.current : 0,
+    done: list(raw?.done),
+    saved: list(raw?.saved),
+    answers: raw?.answers ?? {},
+  };
+};
 const readPico = () => {
   let raw;
   try {
@@ -207,6 +224,7 @@ function parseUrlRoute() {
   const trackParam = q.get("track");
   const track =
     trackParam === "c" ||
+    trackParam === "python" ||
     trackParam === "arduino" ||
     trackParam === "esp32" ||
     trackParam === "pico"
@@ -214,19 +232,21 @@ function parseUrlRoute() {
       : null;
   const pageParam = q.get("page");
   const page =
-    pageParam === "pico"
-      ? "Pico"
-      : pageParam === "compiler"
-        ? "Compiler"
-        : pageParam === "bookmarks"
-          ? "Bookmarks"
-          : pageParam === "arduino"
-            ? "Arduino"
-            : pageParam === "esp32"
-              ? "ESP32"
-              : pageParam === "library"
-                ? "Library"
-                : "Course";
+    pageParam === "python"
+      ? "Python"
+      : pageParam === "pico"
+        ? "Pico"
+        : pageParam === "compiler"
+          ? "Compiler"
+          : pageParam === "bookmarks"
+            ? "Bookmarks"
+            : pageParam === "arduino"
+              ? "Arduino"
+              : pageParam === "esp32"
+                ? "ESP32"
+                : pageParam === "library"
+                  ? "Library"
+                  : "Course";
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
     labId !== null ||
@@ -235,6 +255,7 @@ function parseUrlRoute() {
     pageParam === "arduino" ||
     pageParam === "esp32" ||
     pageParam === "pico" ||
+    pageParam === "python" ||
     pageParam === "library";
   return {
     labId:
@@ -244,11 +265,13 @@ function parseUrlRoute() {
     lessonId:
       page === "Pico"
         ? null
-        : page === "Arduino" || page === "ESP32"
-          ? (labId ?? lessonId)
-          : lessonId !== null && lessons[lessonId]
-            ? lessonId
-            : null,
+        : page === "Python"
+          ? (lessonId !== null && pythonLessons[lessonId] ? lessonId : 0)
+          : page === "Arduino" || page === "ESP32"
+            ? (labId ?? lessonId)
+            : lessonId !== null && lessons[lessonId]
+              ? lessonId
+              : null,
     tab,
     track,
     page,
@@ -261,13 +284,19 @@ function buildUrl(page, lessonId, tab, track = null) {
     q.set("page", "compiler");
     if (
       track === "c" ||
+      track === "python" ||
       track === "arduino" ||
       track === "esp32" ||
       track === "pico"
     )
       q.set("track", track);
   } else if (page === "Bookmarks") q.set("page", "bookmarks");
-  else if (page === "Arduino") {
+  else if (page === "Python") {
+    q.set("page", "python");
+    if (Number.isInteger(lessonId) && lessonId >= 0)
+      q.set("lesson", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
+  } else if (page === "Arduino") {
     q.set("page", "arduino");
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lab", String(lessonId));
@@ -634,6 +663,7 @@ function Auth({ config, login, guest, dark, toggle }) {
       <footer className="launchFooter">
         <div>
           <a href="/syllabus/c">C Syllabus</a>
+          <a href="/syllabus/python">Python Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
           <a href="/syllabus/pico">Pico Syllabus</a>
@@ -925,13 +955,14 @@ function App() {
   const [hubCategory, setHubCategory] = state("all");
   const [celebrateC, setCelebrateC] = state(false);
   const [activeTrack, setActiveTrack] = state(() => {
+    if (initialRoute.page === "Python") return "python";
     if (initialRoute.page === "Arduino") return "arduino";
     if (initialRoute.page === "Pico") return "pico";
     if (initialRoute.page === "ESP32") return "esp32";
     if (initialRoute.page === "Compiler" && initialRoute.track)
       return initialRoute.track;
     const stored = storageGet("activeTrack");
-    return ["arduino", "esp32", "pico"].includes(stored) ? stored : "c";
+    return ["python", "arduino", "esp32", "pico"].includes(stored) ? stored : "c";
   });
   const [ardLessonId, setArdLessonId] = state(() =>
     initialRoute.page === "Arduino" && initialRoute.lessonId !== null
@@ -959,6 +990,32 @@ function App() {
   const [picoTab, setPicoTab] = state(() =>
     initialRoute.page === "Pico" ? initialRoute.tab : "lesson",
   );
+  const [pyProgress, setPyProgress] = state(readPython);
+  const [pyId, setPyId] = state(() =>
+    initialRoute.page === "Python"
+      ? (initialRoute.lessonId ?? pyProgress.current)
+      : pyProgress.current,
+  );
+  const pySaved = pyProgress.saved;
+  const [pyTab, setPyTab] = state(() =>
+    initialRoute.page === "Python" ? initialRoute.tab : "lesson",
+  );
+  function openPython(n = pyId, nextTab = "lesson") {
+    setPyTab(nextTab);
+    setDemo(null);
+    setActiveTrack("python");
+    setPyId(n);
+    V("Python");
+    syncUrl("Python", n, nextTab);
+    window.scrollTo(0, 0);
+  }
+  function pythonSimulator() {
+    setDemo(null);
+    setActiveTrack("python");
+    V("Compiler");
+    syncUrl("Compiler", pyId, "lesson", false, "python");
+    window.scrollTo(0, 0);
+  }
   function openPico(n = picoId, nextTab = "lesson") {
     setPicoTab(nextTab);
     setDemo(null);
@@ -1120,7 +1177,11 @@ function App() {
     const data = normalize(u?.progress || read());
     const target =
       restoring && route.hasDeepLink ? route.page : u ? "Library" : "Course";
-    if (restoring && route.page === "Arduino") {
+    if (restoring && route.page === "Python") {
+      setActiveTrack("python");
+      if (route.lessonId !== null) setPyId(route.lessonId);
+      setPyTab(route.tab);
+    } else if (restoring && route.page === "Arduino") {
       setActiveTrack("arduino");
       if (route.lessonId !== null) setArdLessonId(route.lessonId);
       setArdTab(route.tab);
@@ -1137,7 +1198,7 @@ function App() {
     V(target);
     setDemo(null);
     S(false);
-    if (u && target !== "Pico")
+    if (u && target !== "Pico" && target !== "Python")
       syncUrl(
         target,
         target === "Arduino"
@@ -1219,7 +1280,11 @@ function App() {
     const pop = () => {
       const route = parseUrlRoute();
       navigated.current = true;
-      if (route.page === "Pico") {
+      if (route.page === "Python") {
+        setActiveTrack("python");
+        setPyId(route.lessonId ?? readPython().current);
+        setPyTab(route.tab);
+      } else if (route.page === "Pico") {
         setActiveTrack("pico");
         setPicoId(route.labId ?? readPico().current);
         setPicoTab(route.tab);
@@ -1316,12 +1381,14 @@ function App() {
   const resume = activeTrack !== "c" || count > 0 || id > 0 || reviewing;
   const currentActivity = {
     c: "C Programming · " + l.title,
+    python: "Python 3 · " + (pythonLessons[pyId]?.title ?? "Lesson 01"),
     arduino: "Arduino Uno R3 · Lab " + pad(ardLessonId ?? 0),
     esp32: "ESP32 DevKit V1 · Lab " + pad(espLessonId ?? 0),
     pico: "Raspberry Pi Pico · " + picoLessons[picoId]?.title,
   }[activeTrack];
   function navigate(name) {
     setDemo(null);
+    if (name === "Python") return openPython();
     if(name==="Pico")return openPico();
     if (name === "Course") setActiveTrack("c");
     else if (name === "Arduino") setActiveTrack("arduino");
@@ -1348,15 +1415,18 @@ function App() {
   const nav = [
     ["Library", Layers, "Courses"],
     ["Course", BookOpen, "C Course"],
+    ["Python", CodeXml, "Python"],
     ["Arduino", Cpu, "Arduino"],
     ["ESP32", Cpu, "ESP32"],
     ["Pico", Cpu, "Pico"],
     [
       "Compiler",
       Terminal,
-      activeTrack !== "c"
-        ? "Simulator"
-        : "Compiler",
+      activeTrack === "c"
+        ? "Compiler"
+        : activeTrack === "python"
+          ? "Runner"
+          : "Simulator",
     ],
     ["Bookmarks", Bookmark, "Bookmarks"],
   ];
@@ -1383,11 +1453,11 @@ function App() {
             <select
               className="trackSelect"
               aria-label="Switch course"
-              value={nav.slice(1, 5).some(([name]) => page === name) ? page : ""}
+              value={nav.slice(1, 6).some(([name]) => page === name) ? page : ""}
               onChange={(event) => navigate(event.target.value)}
             >
               <option value="" disabled>Tracks</option>
-              {nav.slice(1, 5).map(([name, , text]) => (
+              {nav.slice(1, 6).map(([name, , text]) => (
                 <option key={name} value={name}>{text}</option>
               ))}
             </select>
@@ -1427,6 +1497,7 @@ function App() {
                 type="button"
                 className="featuredPrimaryBtn"
                 onClick={() => {
+                  if (activeTrack === "python") return openPython();
                   if (activeTrack === "pico") return openPico();
                   if (activeTrack === "c") return go(id, "lesson");
                   const esp = activeTrack === "esp32";
@@ -1453,7 +1524,7 @@ function App() {
           >
             {[
               ["all", "All"],
-              ["software", "C Programming"],
+              ["software", "Software"],
               ["hardware", "Hardware labs"],
               ["notes", "Notes & Labs"],
               ["contact", "Contact me"],
@@ -1549,6 +1620,30 @@ function App() {
               </CourseCard>
             )}
 
+            {(hubCategory === "all" || hubCategory === "software") && (
+              <CourseCard
+                type="button"
+                className="featuredCard python"
+                onClick={() => openPython()}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-python.jpg"
+                    alt="Python 3 emblem with floating frosted code window"
+                    loading="eager"
+                  />
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <TrackInfo
+                  title="Python 3"
+                  description="From variables &amp; games to OOP, APIs and PyQt5 desktop apps."
+                  completed={pyProgress.done.length}
+                  total={pythonLessons.length}
+                  unit="lessons"
+                />
+              </CourseCard>
+            )}
+
             {(hubCategory === "all" || hubCategory === "hardware") && (
               <CourseCard
                 type="button"
@@ -1608,6 +1703,7 @@ function App() {
                 />
               </CourseCard>
             )}
+
             {(hubCategory === "all" || hubCategory === "hardware") && (
               <CourseCard
                 type="button"
@@ -1655,6 +1751,15 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>C Programming Notes</h3>
                       <p>Pointers, memory, structs, files &amp; C17 cheat sheets.</p>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+
+                  <button type="button" className="hubQuickCard python" onClick={() => openPython(pyId, "notes")}>
+                    <span className="hubQuickIcon"><CodeXml aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Python 3 Notes</h3>
+                      <p>Variables, collections, OOP, files, APIs &amp; PyQt5 cheat sheets.</p>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1742,6 +1847,15 @@ function App() {
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
 
+                  <button type="button" className="hubQuickCard python" onClick={pythonSimulator}>
+                    <span className="hubQuickIcon"><Terminal aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Python 3 Runner</h3>
+                      <p>Run scripts, test stdin, virtual files &amp; PyQt5 previews.</p>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+
                   <button
                     type="button"
                     className="hubQuickCard arduino"
@@ -1797,6 +1911,26 @@ function App() {
           )}
 
         </main>
+      ) : page==="Python" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading Python 3 course…</main>}>
+          <PythonCourse
+            initialLessonId={pyId}
+            initialTab={pyTab}
+            onLessonChange={(nextId) => {
+              setPyId(nextId);
+              setActiveTrack("python");
+              syncUrl("Python", nextId, pyTab, true);
+            }}
+            onTabChange={(nextTab) => {
+              setPyTab(nextTab);
+              syncUrl("Python", pyId, nextTab, true);
+            }}
+            userName={user?.name || ""}
+            userKey={user?.email?.toLowerCase() || "guest"}
+            onProgress={setPyProgress}
+            onExploreCourses={() => showLibrary(false)}
+          />
+        </Suspense>
       ) : page==="Pico" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Raspberry Pi Pico…</main>}>
           <PicoCourse initialLessonId={picoId} initialTab={picoTab} onTabChange={nextTab=>{setPicoTab(nextTab);syncUrl("Pico",picoId,nextTab,true)}} userName={user?.name||""} userKey={user?.email?.toLowerCase()||"guest"}
@@ -2373,11 +2507,13 @@ function App() {
         <article className={page === "Compiler" && activeTrack !== "c" ? "standalone labPage" : "standalone"} key={page}>
           <h1>
             {page === "Compiler"
-              ? activeTrack==="pico" ? "Raspberry Pi Pico 3D Simulator" : activeTrack === "esp32"
-                ? "ESP32 DevKit V1 3D Simulator"
-                : activeTrack === "arduino"
-                  ? "Arduino Uno R3 3D Simulator"
-                  : "C Compiler"
+              ? activeTrack === "python"
+                ? "Python 3 Browser Runner"
+                : activeTrack==="pico" ? "Raspberry Pi Pico 3D Simulator" : activeTrack === "esp32"
+                  ? "ESP32 DevKit V1 3D Simulator"
+                  : activeTrack === "arduino"
+                    ? "Arduino Uno R3 3D Simulator"
+                    : "C Compiler"
               : "Bookmarks"}
           </h1>
           {page === "Compiler" ? (
@@ -2397,6 +2533,14 @@ function App() {
                 >
                   <Terminal aria-hidden="true" />
                   C Compiler (Clang)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeTrack === "python"}
+                  onClick={pythonSimulator}
+                >
+                  <CodeXml aria-hidden="true" />
+                  Python 3
                 </button>
                 <button
                   type="button"
@@ -2426,7 +2570,11 @@ function App() {
                   <Cpu aria-hidden="true"/> Raspberry Pi Pico
                 </button>
               </MotionRail>
-              {activeTrack==="pico" ? <Suspense fallback={<p role="status">Loading Pico simulator…</p>}><ArduinoLab key="pico-pg" board="pico"/></Suspense> : activeTrack === "esp32" ? (
+              {activeTrack === "python" ? (
+                <Suspense fallback={<p role="status">Loading Python 3 runner…</p>}>
+                  <PythonLab key="python-pg" full />
+                </Suspense>
+              ) : activeTrack==="pico" ? <Suspense fallback={<p role="status">Loading Pico simulator…</p>}><ArduinoLab key="pico-pg" board="pico"/></Suspense> : activeTrack === "esp32" ? (
                 <Suspense
                   fallback={<p role="status">Loading ESP32 DevKit V1 simulator…</p>}
                 >
@@ -2459,11 +2607,11 @@ function App() {
                 </>
               )}
             </>
-          ) : saved.length || ardSaved.length || espSaved.length || picoSaved.length ? (
+          ) : saved.length || pySaved.length || ardSaved.length || espSaved.length || picoSaved.length ? (
             <>
               {saved.length > 0 && (
                 <section aria-labelledby="bm-c">
-                  {(ardSaved.length > 0 || espSaved.length > 0 || picoSaved.length>0) && (
+                  {(pySaved.length > 0 || ardSaved.length > 0 || espSaved.length > 0 || picoSaved.length>0) && (
                     <h2 id="bm-c">C Programming</h2>
                   )}
                   {saved.map((n) => (
@@ -2480,6 +2628,28 @@ function App() {
                         aria-label="Remove bookmark"
                         title="Remove bookmark"
                         onClick={() => toggle("saved", n)}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {pySaved.length > 0 && (
+                <section aria-labelledby="bm-py">
+                  <h2 id="bm-py">Python 3</h2>
+                  {pySaved.map((n) => (
+                    <div key={"py-" + n} className="saved">
+                      <button onClick={() => openPython(n)}>
+                        Python {pad(n)} · {pythonLessons[n].title}
+                      </button>
+                      <button
+                        aria-label="Remove Python bookmark"
+                        onClick={() => {
+                          const next = { ...pyProgress, saved: pySaved.filter((x) => x !== n) };
+                          setPyProgress(next);
+                          storageSet("codnivo_python_progress", JSON.stringify(next));
+                        }}
                       >
                         <X />
                       </button>
@@ -2585,6 +2755,7 @@ function App() {
         <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
         <div>
           <a href="/syllabus/c">C Syllabus</a>
+          <a href="/syllabus/python">Python Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
           <a href="/syllabus/pico">Pico Syllabus</a>

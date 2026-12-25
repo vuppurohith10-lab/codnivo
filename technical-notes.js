@@ -1288,3 +1288,269 @@ int limit = map(analogRead(26), 0, 4095, 18, 40);`,
     sources: [PICO_DOC("Overview", ""), guides["pi-pico"]],
   },
 ];
+
+export const pythonModuleNotes = [
+  {
+    summary: "Run your first script, store data in variables, cast types safely, read user input, and do math with Python.",
+    points: [
+      "print() displays text or values; wrap text in matching single or double quotes.",
+      "Variables need no type keyword — Python infers str, int, float, or bool automatically.",
+      "input() always returns a string (str); cast with int() or float() before arithmetic.",
+      "f-strings (f'Hello {name}') inject variables and expressions cleanly into text.",
+    ],
+    watchOut: [
+      "Forgetting to cast input() before adding turns '2' + '3' into '23' instead of 5.",
+      "Booleans are capitalized: True and False (not true / false).",
+    ],
+    syntax: "name = input('Name: ')\nage = int(input('Age: '))\nprint(f'{name} is {age}')",
+    sources: [
+      ["Python Tutorial", "https://docs.python.org/3/tutorial/introduction.html"],
+      ["Built-in Types", "https://docs.python.org/3/library/stdtypes.html"],
+    ],
+  },
+  {
+    summary: "Branch program logic with if/elif/else, combine tests with and/or/not, and write compact one-line ternaries.",
+    points: [
+      "Use == to compare values and = to assign variables.",
+      "Consistent 4-space indentation defines which lines belong inside each branch.",
+      "and requires both sides True; or requires at least one; not flips a boolean.",
+      "Ternary expressions follow: value_if_true if condition else value_if_false.",
+    ],
+    watchOut: [
+      "Checking broad conditions (like age >= 18) before stricter ones (age >= 100) shadows the stricter branch.",
+      "Always guard division by zero before computing a / b.",
+    ],
+    syntax: "label = 'Even' if n % 2 == 0 else 'Odd'\nif a > 0 and b > 0:\n    print('Both positive')",
+    sources: [
+      ["Control Flow", "https://docs.python.org/3/tutorial/controlflow.html"],
+      ["Boolean Ops", "https://docs.python.org/3/library/stdtypes.html#boolean-operations-and-or-not"],
+    ],
+  },
+  {
+    summary: "Inspect, slice, clean, and align strings using built-in methods and f-string format specifiers.",
+    points: [
+      "String methods like .upper(), .strip(), .find(), and .replace() return new strings without mutating the original.",
+      "Slices use [start:stop:step] where stop is exclusive; [::-1] reverses any string.",
+      "Format specifiers sit after a colon inside f-strings: :.2f, :,, :02, :>10, :^10.",
+    ],
+    watchOut: [
+      ".find() returns -1 when missing (not False or None).",
+      "Negative index -1 accesses the last character, not the first.",
+    ],
+    syntax: "card[-4:]              # last 4 chars\nprice = 1250.5\nf'${price:,.2f}'       # '$1,250.50'",
+    sources: [
+      ["String Methods", "https://docs.python.org/3/library/stdtypes.html#string-methods"],
+      ["Format Mini-Language", "https://docs.python.org/3/library/string.html#formatspec"],
+    ],
+  },
+  {
+    summary: "Automate repetition with while, for, range(), nested loops, and clean countdown formatting.",
+    points: [
+      "Use while loops when retrying until valid input; use for loops for known counts or sequences.",
+      "range(start, stop, step) generates numbers up to (but excluding) stop.",
+      "break exits the loop immediately; continue skips straight to the next iteration.",
+    ],
+    watchOut: [
+      "Forgetting to update the loop variable inside while creates an infinite loop.",
+      "Pass end='' to print() inside nested loops so row items stay on one line.",
+    ],
+    syntax: "for s in range(5, 0, -1):\n    print(f'00:{s:02}')",
+    sources: [
+      ["for Statements", "https://docs.python.org/3/tutorial/controlflow.html#for-statements"],
+      ["time Module", "https://docs.python.org/3/library/time.html"],
+    ],
+  },
+  {
+    summary: "Choose among lists, sets, tuples, 2D collections, and dictionaries to model structured data.",
+    points: [
+      "list [ ]: ordered, mutable, allows duplicates.",
+      "set { }: unordered, unique items only, fast membership tests.",
+      "tuple ( ): ordered, immutable — ideal for fixed questions or coordinates.",
+      "dict {k: v}: key-value mapping; use .get(key, default) for safe lookups.",
+    ],
+    watchOut: [
+      "Accessing dict[missing_key] raises KeyError; prefer dict.get(key).",
+      "2D indexing is row first, then column: grid[row][col].",
+    ],
+    syntax: "menu = {'popcorn': 6.0, 'soda': 3.0}\nfor item, price in menu.items():\n    print(item, price)",
+    sources: [
+      ["Data Structures", "https://docs.python.org/3/tutorial/datastructures.html"],
+      ["Dictionaries", "https://docs.python.org/3/tutorial/datastructures.html#dictionaries"],
+    ],
+  },
+  {
+    summary: "Generate pseudo-random numbers, shuffle decks, pick random moves, and build interactive terminal games.",
+    points: [
+      "random.randint(a, b) includes BOTH endpoints a and b.",
+      "random.choice(seq) picks one element; random.shuffle(list) shuffles in place.",
+      "random.seed(n) makes runs reproducible while debugging or testing.",
+    ],
+    watchOut: [
+      "random.shuffle() modifies the list in place and returns None.",
+      "Validate user guesses with .isdigit() before calling int().",
+    ],
+    syntax: "import random\nroll = random.randint(1, 6)\nmove = random.choice(('rock', 'paper', 'scissors'))",
+    sources: [
+      ["random Module", "https://docs.python.org/3/library/random.html"],
+    ],
+  },
+  {
+    summary: "Package reusable steps into functions with defaults, keyword arguments, *args, and **kwargs.",
+    points: [
+      "Functions return None unless they explicitly execute a return statement.",
+      "Default parameters let callers omit common values; place them after required parameters.",
+      "*args packs extra positional args into a tuple; **kwargs packs keyword args into a dict.",
+    ],
+    watchOut: [
+      "Positional arguments must always appear before keyword arguments in a call.",
+      "Avoid mutable default arguments like def f(items=[]); use None instead.",
+    ],
+    syntax: "def log(*items, sep=' | ', **meta):\n    print(sep.join(map(str, items)), meta)",
+    sources: [
+      ["Defining Functions", "https://docs.python.org/3/tutorial/controlflow.html#defining-functions"],
+      ["Arbitrary Args", "https://docs.python.org/3/tutorial/controlflow.html#arbitrary-argument-lists"],
+    ],
+  },
+  {
+    summary: "Write idiomatic Python with iterables, membership tests, comprehensions, match-case, modules, and LEGB scope.",
+    points: [
+      "Use enumerate(seq) to access both index and item cleanly in loops.",
+      "List comprehensions follow [expr for x in seq if cond].",
+      "match-case (Python 3.10+) cleanly replaces long elif equality chains; case _: is the fallback.",
+      "LEGB scope order: Local -> Enclosed -> Global -> Built-in.",
+    ],
+    watchOut: [
+      "On dictionaries, `x in d` checks keys, not values.",
+      "Wrap script entry points with if __name__ == '__main__': so importing won't auto-run code.",
+    ],
+    syntax: "passing = [g for g in grades if g >= 60]\nmatch status:\n    case 200: print('OK')\n    case _: print('Other')",
+    sources: [
+      ["List Comprehensions", "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions"],
+      ["match Statements", "https://docs.python.org/3/tutorial/controlflow.html#match-statements"],
+      ["Modules", "https://docs.python.org/3/tutorial/modules.html"],
+    ],
+  },
+  {
+    summary: "Combine functions, loops, dicts, sets, and random choices into full console mini-applications.",
+    points: [
+      "Split logic into clean helper functions (deposit, withdraw, spin_row, get_payout).",
+      "Use .copy() before shuffling a master list so original indexes remain intact.",
+      "Track unique guessed items with a set for instant O(1) duplicate detection.",
+    ],
+    watchOut: [
+      "Do not use simple substitution ciphers for real-world security or passwords.",
+      "Always validate balances and amounts before mutating account state.",
+    ],
+    syntax: "key = chars.copy()\nrandom.shuffle(key)",
+    sources: [
+      ["__main__ Environment", "https://docs.python.org/3/library/__main__.html"],
+      ["Sets", "https://docs.python.org/3/tutorial/datastructures.html#sets"],
+    ],
+  },
+  {
+    summary: "Design reusable blueprints with classes, class variables, single/multiple inheritance, super(), and polymorphism.",
+    points: [
+      "__init__(self, ...) initializes each new object; self refers to that specific instance.",
+      "Class variables live directly in the class body and are shared across all instances.",
+      "super().__init__(...) delegates shared setup to the parent class.",
+      "Duck typing cares about what methods an object has rather than its exact parent class.",
+    ],
+    watchOut: [
+      "Forgetting self as the first parameter of an instance method causes TypeError.",
+      "Keep multiple inheritance hierarchies shallow so method lookup stays predictable.",
+    ],
+    syntax: "class Circle(Shape):\n    def __init__(self, color, r):\n        super().__init__(color)\n        self.r = r",
+    sources: [
+      ["Classes Tutorial", "https://docs.python.org/3/tutorial/classes.html"],
+      ["super()", "https://docs.python.org/3/library/functions.html#super"],
+    ],
+  },
+  {
+    summary: "Polish classes with @staticmethod, @classmethod, dunder magic methods, @property, and custom decorators.",
+    points: [
+      "@staticmethod takes neither self nor cls; @classmethod receives cls (the class).",
+      "Dunder methods (__str__, __eq__, __lt__, __add__) connect objects to Python syntax.",
+      "@property turns methods into validated attributes accessed without parentheses.",
+      "Decorators wrap functions using a nested wrapper(*args, **kwargs) function.",
+    ],
+    watchOut: [
+      "Store backing data as self._width (not self.width) inside @property getters/setters to avoid infinite recursion.",
+      "Decorators must return the wrapper function itself — don't call wrapper() during definition.",
+    ],
+    syntax: "@property\ndef width(self):\n    return self._width\n@width.setter\ndef width(self, v):\n    if v > 0: self._width = v",
+    sources: [
+      ["Special Method Names", "https://docs.python.org/3/reference/datamodel.html#special-method-names"],
+      ["property()", "https://docs.python.org/3/library/functions.html#property"],
+    ],
+  },
+  {
+    summary: "Handle unexpected errors safely with try/except/finally and read/write files via context managers.",
+    points: [
+      "Catch specific exception types (ZeroDivisionError, ValueError, FileNotFoundError) before general ones.",
+      "Always open files with `with open(path, mode) as f:` so they close reliably.",
+      "Use json.dump() / json.load() for structured data rather than hand-formatting strings.",
+    ],
+    watchOut: [
+      "Mode 'w' overwrites an existing file completely; use 'a' to append.",
+      "Avoid bare `except:` blocks that swallow bugs silently.",
+    ],
+    syntax: "try:\n    with open('output.txt', 'r') as f:\n        print(f.read())\nexcept FileNotFoundError:\n    print('Missing file')",
+    sources: [
+      ["Errors and Exceptions", "https://docs.python.org/3/tutorial/errors.html"],
+      ["os.path", "https://docs.python.org/3/library/os.path.html"],
+    ],
+  },
+  {
+    summary: "Format dates with datetime, schedule checks cleanly, overlap I/O with threads, and parse JSON API responses.",
+    points: [
+      "datetime.now().strftime('%H:%M:%S') formats local timestamps cleanly.",
+      "In threading.Thread(target=fn, args=(arg,)), single-item tuples require a trailing comma.",
+      "Always check response.status_code == 200 before calling response.json().",
+    ],
+    watchOut: [
+      "In the browser runner, requests.get() returns offline mock data for PokéAPI and Weather so CSP stays strict.",
+      "Call .join() on worker threads when the main program depends on their completion.",
+    ],
+    syntax: "t = threading.Thread(target=work, args=('A',))\nt.start()\nt.join()",
+    sources: [
+      ["datetime Module", "https://docs.python.org/3/library/datetime.html"],
+      ["threading Module", "https://docs.python.org/3/library/threading.html"],
+      ["json Module", "https://docs.python.org/3/library/json.html"],
+    ],
+  },
+  {
+    summary: "Build native desktop interfaces in PyQt5 with widgets, layout managers, signals/slots, and Qt Style Sheets.",
+    points: [
+      "Every PyQt5 app creates one QApplication, displays a QMainWindow/QWidget, and runs exec_().",
+      "Use QVBoxLayout, QHBoxLayout, and QGridLayout instead of fixed pixel positions.",
+      "Connect signals to slots without parentheses: button.clicked.connect(self.on_click).",
+      "Style widgets using CSS-like Qt Style Sheets via setStyleSheet().",
+    ],
+    watchOut: [
+      "Writing connect(self.on_click()) calls the handler immediately instead of on click.",
+      "Group radio buttons neatly so only one exclusive option is selected at a time.",
+    ],
+    syntax: "btn = QPushButton('Submit')\nbtn.clicked.connect(self.submit)\nbtn.setStyleSheet('background-color: #0047ff; color: white;')",
+    sources: [
+      ["Qt Widgets Overview", "https://doc.qt.io/qt-5/qtwidgets-index.html"],
+      ["Qt Style Sheets", "https://doc.qt.io/qt-5/stylesheet.html"],
+    ],
+  },
+  {
+    summary: "Ship complete desktop capstone apps combining QTimer, live state updates, error handling, and JSON APIs.",
+    points: [
+      "Use QTimer instead of while True + time.sleep() so GUI windows remain responsive.",
+      "Keep UI widgets synced to live state (elapsed QTime or parsed API weather data).",
+      "Convert OpenWeatherMap Kelvin temperatures to Celsius with kelvin - 273.15.",
+    ],
+    watchOut: [
+      "Never store real API keys in public client code or GitHub repositories.",
+      "Always handle invalid city names or HTTP errors gracefully with a friendly status label.",
+    ],
+    syntax: "self.timer = QTimer()\nself.timer.timeout.connect(self.update_time)\nself.timer.start(1000)",
+    sources: [
+      ["QTimer Class", "https://doc.qt.io/qt-5/qtimer.html"],
+      ["QTime Class", "https://doc.qt.io/qt-5/qtime.html"],
+    ],
+  },
+];

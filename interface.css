@@ -141,13 +141,13 @@ header button[title="Toggle theme"] {
     grid-template-columns: 1fr 1.1fr 1fr 1.15fr;
     gap: 3px;
   }
-  #root > header nav button:nth-child(n + 2):nth-child(-n + 5) {
+  #root > header nav button:nth-child(n + 2):nth-child(-n + 6) {
     display: none;
   }
-  #root > header nav button:nth-child(6) {
+  #root > header nav button:nth-child(7) {
     order: 3;
   }
-  #root > header nav button:nth-child(7) {
+  #root > header nav button:nth-child(8) {
     order: 4;
   }
   .trackSelect {
@@ -664,7 +664,7 @@ main.featuredHub {
   color: var(--muted);
   font-weight: 430;
 }
-.hubQuickCard:not(.arduino, .esp32, .pico) .hubQuickIcon {
+.hubQuickCard:not(.arduino, .esp32, .pico, .python) .hubQuickIcon {
   color: var(--accent);
   background: var(--peach);
 }
