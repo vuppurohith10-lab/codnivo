@@ -31,6 +31,9 @@ const env = {
     },
   },
 };
+const stress = process.argv.includes("--stress");
+const size = stress ? 5000 : 1000;
+const concurrency = stress ? 100 : 25;
 const samples = [];
 async function call(cookie, data, status = 200) {
   const start = performance.now();
@@ -60,7 +63,7 @@ try {
     "INSERT INTO students(id,email,name,progress) VALUES(?,?,?,?)",
   );
   const session = db.prepare("INSERT INTO sessions VALUES(?,?,0,?)");
-  const users = Array.from({ length: 1000 }, (_, i) => {
+  const users = Array.from({ length: size }, (_, i) => {
     const id = i + 1,
       name = "Learner " + id;
     const token = randomBytes(32).toString("hex");
@@ -105,20 +108,23 @@ try {
       assert.deepEqual(after.progress, next);
     }
   }
-  await Promise.all(Array.from({ length: 25 }, activeLearner));
+  await Promise.all(Array.from({ length: concurrency }, activeLearner));
   const elapsed = performance.now() - start;
-  assert.equal(samples.length, 3000);
+  assert.equal(samples.length, size * 3);
   assert.equal(
     db
       .prepare(
         "SELECT count(*) AS n FROM students WHERE progress LIKE 'gcm1.%'",
       )
       .get().n,
-    1000,
+    size,
   );
   samples.sort((a, b) => a - b);
   console.log(
-    "1,000 fixture accounts, 25 concurrent flows, " +
+    size.toLocaleString("en-US") +
+      " fixture accounts, " +
+      concurrency +
+      " concurrent flows, " +
       samples.length +
       " successful local requests, " +
       Math.round(elapsed) +

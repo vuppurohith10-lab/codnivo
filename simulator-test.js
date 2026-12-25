@@ -42,7 +42,13 @@ try {
   });
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(18000);
-  const ready = () => page.locator(".benchWorld canvas[data-ready]").waitFor();
+  const ready = async () => {
+    // Off-screen canvases intentionally skip frames until they re-enter the viewport.
+    await page.locator(".benchWorld canvas").evaluate((canvas) =>
+      canvas.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await page.locator(".benchWorld canvas[data-ready]").waitFor();
+  };
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   const url = (track) => origin + "/?page=compiler&track=" + track;
@@ -94,7 +100,7 @@ try {
     await click("Expand view");
     await page.keyboard.press("Escape");
     await page.locator(".expanded.benchWorld").waitFor({ state: "detached" });
-    await click("Add part");
+    await click("Add component");
     await click("Add to board");
     await ready();
     await page
@@ -110,6 +116,12 @@ try {
     await click("Stop");
     for (const w of [320, 360, 390, 768, 1024, 1366]) {
       await page.setViewportSize({ width: w, height: 880 });
+      // Allow responsive transitions and the resize observer to settle.
+      await page.waitForFunction(
+        () => document.documentElement.scrollWidth <= innerWidth,
+        null,
+        { timeout: 2000 },
+      );
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

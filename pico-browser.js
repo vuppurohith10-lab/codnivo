@@ -41,7 +41,7 @@ try {
   await page.locator(".hubQuickCard.pico").last().click();
   await page.locator(".benchWorld").waitFor();
   assert.equal(page.url(), origin + "/?page=compiler&track=pico");
-  await button("Add part").click();
+  await button("Add component").click();
   const pins = page.getByLabel("Component pin", { exact: true });
   assert.equal(await pins.locator("option").count(), 26);
   await button("Potentiometer").click();

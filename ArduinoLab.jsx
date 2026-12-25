@@ -23,6 +23,15 @@ import {
   Maximize2,
   Minimize2,
   RefreshCw,
+  CircuitBoard,
+  Undo2,
+  Redo2,
+  Eraser,
+  Layers,
+  Focus,
+  Sun,
+  Moon,
+  Download,
 } from "lucide-react";
 import Tutor from "./Tutor.jsx";
 import { useNivoEditor } from "./NivoEditor.jsx";
@@ -32,6 +41,8 @@ import { buildCircuitDiagram } from "./arduino-course.js";
 import PicoBoard from "./PicoBoard.jsx";
 import { picoLessons, buildPicoCircuitDiagram } from "./pico-course.js";
 import { buildEsp32CircuitDiagram } from "./esp32-course.js";
+import { inspectCircuit, starterSketch } from "./circuit-builder.js";
+import "./builder.css";
 import { createArduinoRuntime } from "./arduino-sim.js";
 
 const ardToken =
@@ -75,17 +86,31 @@ const ledColors = {
   blue: ["#3b82f6", "#93c5fd"],
 };
 
-function BenchView({ board, parts, snap, adjust }) {
+function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
   const canvas = useRef(),
     api = useRef(),
+    renderer = useRef(),
     latest = useRef();
   latest.current = { snap, adjust };
   const [failed, fail] = useState(false),
     [expanded, expand] = useState(false),
+    [night, setNight] = useState(
+      () => document.documentElement.dataset.theme === "dark",
+    ),
     [trace, chooseTrace] = useState("all"),
     [wires, show] = useState(true);
   latest.current.wires = wires;
   latest.current.trace = trace;
+  latest.current.focus = focus;
+  latest.current.night = night;
+  useEffect(
+    () => () => {
+      renderer.current?.dispose();
+      renderer.current?.forceContextLoss();
+      renderer.current = null;
+    },
+    [failed],
+  );
   useEffect(() => {
     let live = true;
     const el = canvas.current;
@@ -106,7 +131,10 @@ function BenchView({ board, parts, snap, adjust }) {
               parts,
               (...args) => latest.current.adjust(...args),
               error,
+              renderer,
             );
+            api.current.focus(latest.current.focus);
+            api.current.night(latest.current.night);
             api.current.update(latest.current.snap);
             api.current.wires(latest.current.wires, latest.current.trace);
           })
@@ -118,11 +146,22 @@ function BenchView({ board, parts, snap, adjust }) {
     return () => {
       live = false;
       view.disconnect();
+      delete el.dataset.ready;
       api.current?.dispose();
       api.current = null;
     };
   }, [board, parts, failed]);
   useEffect(() => api.current?.update(snap), [snap]);
+  useEffect(() => api.current?.focus(focus), [focus]);
+  useEffect(() => {
+    if (
+      trace !== "all" &&
+      !parts.some((p) => wiring(board, p).some((w) => w.kind === trace))
+    ) {
+      chooseTrace("all");
+      api.current?.wires(wires, "all");
+    }
+  }, [board, parts, trace, wires]);
   useEffect(() => {
     if (!expanded) return;
     const close = (e) => {
@@ -147,11 +186,17 @@ function BenchView({ board, parts, snap, adjust }) {
     return (
       <div className="benchFailure" role="status">
         3D view unavailable. You can still run sketches and use the live
-        controls below.
+        controls below. <button onClick={() => fail(false)}>Retry 3D</button>
       </div>
     );
   return (
-    <div className={"benchWorld" + (expanded ? " expanded" : "")}>
+    <div
+      className={
+        "benchWorld" +
+        (expanded ? " expanded" : "") +
+        (night ? " nightMat" : "")
+      }
+    >
       <canvas
         ref={canvas}
         aria-label={board.name + " 3D circuit. Drag to orbit, pinch to zoom."}
@@ -190,10 +235,22 @@ function BenchView({ board, parts, snap, adjust }) {
         </div>
       )}
       <div className="benchTools">
+        {tool(
+          night ? Sun : Moon,
+          "Dark work surface",
+          () => {
+            setNight(!night);
+            api.current?.night(!night);
+          },
+          night,
+        )}
         {tool(Plus, "Zoom in", () => api.current?.zoom(1.2))}
         {tool(Minus, "Zoom out", () => api.current?.zoom(1 / 1.2))}
         {tool(Scan, "Top view", () => api.current?.view(true))}
-        {tool(RotateCcw, "Reset view", () => api.current?.view())}
+        {tool(RotateCcw, "Reset view", () => {
+          clearFocus();
+          api.current?.view();
+        })}
         {!!parts.length &&
           tool(
             Cable,
@@ -992,6 +1049,18 @@ function Session({
     loadSavedParts(partsKey, activeLesson.parts || []),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [generate, setGenerate] = useState(false);
+  const [backup, setBackup] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [status, setStatus] = useState("");
+  const benchRef = useRef();
+  const inventory = useMemo(
+    () => inspectCircuit(boards[board], parts),
+    [board, parts],
+  );
+  const [channel, setChannel] = useState(0);
+  const [editingId, setEditingId] = useState(null);
   const [draftType, setDraftType] = useState("led");
   const [draftPin, setDraftPin] = useState(() =>
     String(
@@ -1041,21 +1110,93 @@ function Session({
     return temp.snapshot();
   });
 
-  function persistParts(nextParts) {
+  function preview(nextParts) {
+    stopSim();
+    setFocus(null);
+    setError("");
     setParts(nextParts);
+    setSnap(makeRuntime(nextParts).snapshot());
+  }
+  function save(nextParts, nextCode) {
+    preview(nextParts);
+    if (nextCode !== undefined) {
+      setCode(nextCode);
+      onCodeChange?.(nextCode);
+      setEditorTab("sketch");
+      setSerial([]);
+    }
     try {
       localStorage.setItem(partsKey, JSON.stringify(nextParts));
-    } catch {}
-    if (!runtime.current || !snap.running) {
-      const temp = makeRuntime(nextParts);
-      setSnap(temp.snapshot());
+      if (nextCode !== undefined) localStorage.setItem(storageKey, nextCode);
+      setStatus("Circuit saved on this device.");
+    } catch {
+      setStatus("Device storage unavailable. Changes only last in this tab.");
     }
   }
+  function persistParts(nextParts) {
+    if (draft) {
+      setDraft({
+        ...draft,
+        past: [...draft.past.slice(-39), parts],
+        future: [],
+      });
+      preview(nextParts);
+    } else {
+      setBackup(null);
+      save(nextParts);
+    }
+  }
+  function historyStep(back) {
+    const { past, future } = draft;
+    if ((back && !past.length) || (!back && !future.length)) return;
+    const next = back ? past.at(-1) : future[0];
+    setDraft({
+      ...draft,
+      past: back ? past.slice(0, -1) : [...past, parts],
+      future: back ? [parts, ...future] : future.slice(1),
+    });
+    preview(next);
+    selectDraftType(draftType, next);
+  }
+  function enterBuilder() {
+    stopSim();
+    setStatus("");
+    setError("");
+    setFocus(null);
+    setPickerOpen(false);
+    setDraft({ original: parts, past: [], future: [] });
+    setGenerate(false);
+    selectDraftType(draftType);
+    requestAnimationFrame(() =>
+      benchRef.current?.scrollIntoView({ block: "start" }),
+    );
+  }
+  function finishBuilder(apply) {
+    if (apply) {
+      let sketch;
+      try {
+        if (generate) sketch = starterSketch(boards[board], parts);
+      } catch {
+        setError("Check the selected pins before generating a sketch.");
+        return;
+      }
+      setBackup({ parts: draft.original, code });
+      save(parts, sketch);
+    } else preview(draft.original);
+    setDraft(null);
+    setEditingId(null);
+    setPickerOpen(false);
+    requestAnimationFrame(() =>
+      benchRef.current?.scrollIntoView({ block: "start" }),
+    );
+  }
 
-  function selectDraftType(nextType) {
+  function selectDraftType(nextType, sourceParts = parts) {
+    setChannel(0);
+    setEditingId(null);
     setDraftType(nextType);
     const used = new Set(
-      parts.flatMap((p) =>
+      sourceParts.flatMap((p) =>
         Object.values(signals(boards[board], p)).map(String),
       ),
     );
@@ -1084,7 +1225,9 @@ function Session({
   }
 
   const hardwarePins = new Set(
-    parts.flatMap((p) => Object.values(signals(boards[board], p)).map(String)),
+    parts
+      .filter((p) => p.id !== editingId)
+      .flatMap((p) => Object.values(signals(boards[board], p)).map(String)),
   );
 
   const selectedPins =
@@ -1099,10 +1242,7 @@ function Session({
     selectedPins.some((pin) => hardwarePins.has(pin)) ||
     new Set(selectedPins).size !== selectedPins.length ||
     (draftType === "rgb" && selectedPins.length !== 3);
-  function handleAddPart(e) {
-    e.preventDefault();
-    if (pinConflict) return;
-    const id = `${draftType}_${Date.now().toString(36).slice(-4)}_${parts.length + 1}`;
+  function makeDraftPart(id) {
     const parsedPin = /^A\d$/.test(draftPin) ? draftPin : Number(draftPin);
     let nextPart;
     if (draftType === "led" || draftType === "button") {
@@ -1148,20 +1288,107 @@ function Session({
     if (!nextPart) return;
     nextPart.label =
       draftLabel.trim() || buildAutoLabel(nextPart, isEsp32, isPico);
-    const nextParts = [...parts, nextPart];
-    persistParts(nextParts);
-    if (runtime.current && snap.running) {
-      if (nextPart.type === "pot")
-        runtime.current.setAnalog(nextPart.pin, nextPart.value);
-      if (nextPart.type === "touch")
-        runtime.current.setTouch(nextPart.pin, nextPart.value);
+    return nextPart;
+  }
+  const candidate = (draft || pickerOpen) && makeDraftPart("preview");
+  function editConnection(part) {
+    selectDraftType(part.type);
+    setEditingId(part.id);
+    setFocus(part.id);
+    if (part.type === "rgb") setDraftRgb(part.pins.map(String));
+    else if (part.type === "ultrasonic") {
+      setDraftPin(String(part.trigPin));
+      setDraftPin2(String(part.echoPin));
+    } else setDraftPin(String(part.pin));
+    if (part.color) setDraftColor(part.color);
+    if (part.label !== buildAutoLabel(part, isEsp32, isPico))
+      setDraftLabel(part.label || "");
+    benchRef.current
+      ?.querySelector(".benchPicker")
+      ?.scrollIntoView({ block: "nearest" });
+  }
+  function pinPad() {
+    const channels = Object.keys(signals(boards[board], candidate));
+    const options =
+      draftType === "lcd"
+        ? boards[board].i2c
+        : draftType === "ultrasonic" && channel === 1 && isEsp32
+          ? ESP_INPUT_PINS
+          : getPinOptions(draftType, isEsp32, isPico);
+    function assign(pin) {
+      if (draftType === "rgb")
+        setDraftRgb(draftRgb.map((v, i) => (i === channel ? String(pin) : v)));
+      else if (channel === 1) setDraftPin2(String(pin));
+      else setDraftPin(String(pin));
     }
+    return (
+      <div className="pinPad">
+        <div className="padHead">
+          Signal pins
+          {channels.length > 1 &&
+            draftType !== "lcd" &&
+            channels.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={channel === i}
+                onClick={() => setChannel(i)}
+              >
+                {label}
+              </button>
+            ))}
+          <small>
+            {draftType === "lcd"
+              ? "Fixed I²C pins"
+              : options.filter((p) => !hardwarePins.has(String(p))).length +
+                " free"}
+          </small>
+        </div>
+        <div className="padButtons">
+          {options.map((pin) => {
+            const busy = hardwarePins.has(String(pin));
+            const selected = selectedPins.includes(String(pin));
+            const other = selected && String(pin) !== selectedPins[channel];
+            const name = pinName(pin, isEsp32, isPico);
+            return (
+              <button
+                key={pin}
+                type="button"
+                aria-label={"Assign " + name + (busy ? " (in use)" : "")}
+                disabled={draftType === "lcd" || busy || other}
+                aria-pressed={selected}
+                onClick={() => assign(pin)}
+              >
+                {name.replace("GPIO ", "IO")}
+              </button>
+            );
+          })}
+        </div>
+        <small>
+          Choose a signal pin. Ground and power connect automatically.
+        </small>
+      </div>
+    );
+  }
+  function handleAddPart(e) {
+    e.preventDefault();
+    if (pinConflict) return;
+    const nextPart = makeDraftPart(
+      editingId || draftType + "_" + crypto.randomUUID(),
+    );
+    const nextParts = editingId
+      ? parts.map((p) => (p.id === editingId ? { ...p, ...nextPart } : p))
+      : [...parts, nextPart];
+    persistParts(nextParts);
+    if (draft) selectDraftType(draftType, nextParts);
     setPickerOpen(false);
     setDraftLabel("");
   }
 
   function handleRemovePart(partId) {
-    persistParts(parts.filter((p) => p.id !== partId));
+    const keep = parts.filter((p) => p.id !== partId);
+    persistParts(keep);
+    if (draft) selectDraftType(draftType, keep);
   }
 
   function handleEditPart(updated) {
@@ -1177,7 +1404,9 @@ function Session({
       return;
     }
     setError("");
-    persistParts(parts.map((p) => (p.id === updated.id ? updated : p)));
+    const changed = parts.map((p) => (p.id === updated.id ? updated : p));
+    persistParts(changed);
+    if (draft) selectDraftType(draftType, changed);
   }
 
   function stopAudio() {
@@ -1252,8 +1481,14 @@ function Session({
             );
           },
         );
-        const rails = wiring(boards[board],part).filter(t=>t.kind!=="signal").map(t=>t.terminal+" → "+t.name);
-        return part.type + " · " + [...pins,...rails,protection(boards[board],part)].join(", ");
+        const rails = wiring(boards[board], part)
+          .filter((t) => t.kind !== "signal")
+          .map((t) => t.terminal + " → " + t.name);
+        return (
+          part.type +
+          " · " +
+          [...pins, ...rails, protection(boards[board], part)].join(", ")
+        );
       })
       .join("\n"),
   }));
@@ -1270,7 +1505,7 @@ function Session({
     () => parts.filter((p) => !onboard(boards[board], p)),
     [parts, board],
   );
-  const sceneKey = useMemo(() => JSON.stringify(sceneParts), [sceneParts]);
+
   function makeRuntime(initialParts = parts) {
     const rt = createArduinoRuntime({
       board,
@@ -1321,6 +1556,9 @@ function Session({
     stopAudio();
   }
   function resetSketch() {
+    setBackup(null);
+    setStatus("");
+    setFocus(null);
     stopSim();
     setCode(activeLesson.code);
     onCodeChange?.(activeLesson.code);
@@ -1354,519 +1592,776 @@ function Session({
       Number(k) === (isPico ? 25 : isEsp32 ? 2 : 13),
   );
 
-  return (
-    <>
-    {!lesson && <Tutor track={isPico?"pico":isEsp32?"esp32":"arduino"} lesson={null} tab="sandbox" project={template?.title}/>}
-    <section
-      className="bench"
-      aria-label={
-        isPico
-          ? "Raspberry Pi Pico Simulator"
-          : isEsp32
-            ? "ESP32 DevKit V1 Simulator"
-            : "Arduino Uno R3 Simulator"
-      }
+  const picker = (draft || pickerOpen) && (
+    <form
+      className="benchPicker"
+      aria-label="Add component to board"
+      onSubmit={handleAddPart}
     >
-      <div className="benchBar">
-        {!lesson && (
-          <select
-            aria-label="Project"
-            value={preset}
-            onChange={(e) => select(e.target.value)}
-          >
-            <option value="sandbox">My sandbox</option>
-            {Object.entries(projects).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-        <div className="benchTabs" role="group" aria-label="Simulator files">
+      <div
+        className="benchPickerTypes"
+        role="group"
+        aria-label="Component type"
+      >
+        {PART_TYPES.filter((pt) => !pt.espOnly || isEsp32).map((pt) => (
           <button
+            key={pt.type}
             type="button"
-            aria-pressed={editorTab === "sketch"}
-            onClick={() => setEditorTab("sketch")}
+            aria-pressed={draftType === pt.type}
+            onClick={() => selectDraftType(pt.type)}
           >
-            <FileCode2 aria-hidden="true" />
-            sketch.ino
+            <img
+              width="76"
+              height="56"
+              alt=""
+              src={"/components/" + pt.type + ".webp"}
+            />
+            {pt.label}
           </button>
-          <button
-            type="button"
-            aria-pressed={editorTab === "diagram"}
-            onClick={() => setEditorTab("diagram")}
-          >
-            <Braces aria-hidden="true" />
-            diagram.json
-          </button>
-        </div>
-        <div className="grow" />
-        <button
-          className="benchIcon"
-          aria-label="Restart simulation"
-          title="Restart simulation"
-          onClick={startSim}
-        >
-          <RefreshCw />
-        </button>
-        <label className="benchSpeed">
-          Speed
-          <select
-            value={speed}
-            aria-label="Simulation speed"
-            onChange={(e) => setSpeed(Number(e.target.value))}
-          >
-            <option value={0.5}>0.5×</option>
-            <option value={1}>1×</option>
-            <option value={2}>2×</option>
-            <option value={4}>4×</option>
-          </select>
-        </label>
-        {!isPico && (
-          <button
-            type="button"
-            className="benchIcon"
-            title={muted ? "Unmute buzzer audio" : "Mute buzzer audio"}
-            aria-label={muted ? "Unmute buzzer audio" : "Mute buzzer audio"}
-            onClick={() => setMuted((m) => !m)}
-          >
-            {muted ? (
-              <VolumeX aria-hidden="true" />
-            ) : (
-              <Volume2 aria-hidden="true" />
-            )}
-          </button>
-        )}
+        ))}
+      </div>
+      {draft && pinPad()}
+      {editingId && (
         <button
           type="button"
-          className="benchIcon"
-          title="Reset sketch"
-          aria-label="Reset sketch"
-          onClick={resetSketch}
-        >
-          <RotateCcw aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="benchIcon"
-          title={editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"}
-          aria-label={
-            editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"
-          }
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(
-                editorTab === "sketch" ? code : diagramJson,
-              );
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1400);
-            } catch {}
+          className="builderClear"
+          onClick={() => {
+            setFocus(null);
+            selectDraftType(draftType);
           }}
         >
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+          Cancel rewiring
         </button>
-        {snap.running ? (
-          <button type="button" className="benchStop" onClick={stopSim}>
-            <Square aria-hidden="true" fill="currentColor" />
-            Stop
-          </button>
-        ) : (
-          <button type="button" className="benchPlay" onClick={startSim}>
-            <Play aria-hidden="true" fill="currentColor" />
-            Start
-          </button>
-        )}
+      )}
+      <div className="netPreview">
+        {wiring(boards[board], candidate).map((w) => (
+          <span key={w.terminal}>
+            <i
+              style={{
+                backgroundColor: "#" + w.color.toString(16).padStart(6, "0"),
+              }}
+            />
+            {w.terminal} → {w.name}
+          </span>
+        ))}
+        <small>{protection(boards[board], candidate)}</small>
       </div>
-
-      <div className="benchGrid">
-        {/* Left: Code + Serial Monitor */}
-        <div className="benchLeft">
-          {editorTab === "sketch" ? (
-            <div className="source benchEditor">
-              <pre ref={numRef} aria-hidden="true">
-                {lines}
-              </pre>
-              <pre ref={preRef} aria-hidden="true">
-                {highlighted}
-              </pre>
-              <textarea
-                id="arduino-sketch-code"
-                name="sketch"
-                spellCheck={false}
-                aria-label="Arduino sketch code"
-                wrap="off"
-                value={code}
-                readOnly={snap.running}
-                onScroll={(e) => {
-                  if (preRef.current && numRef.current) {
-                    preRef.current.scrollTop = numRef.current.scrollTop =
-                      e.target.scrollTop;
-                    preRef.current.scrollLeft = e.target.scrollLeft;
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (snap.running) return;
-                  const el = e.currentTarget;
-                  const s = el.selectionStart,
-                    end = el.selectionEnd;
-                  if (e.key === "Tab") {
-                    e.preventDefault();
-                    const next = code.slice(0, s) + "  " + code.slice(end);
-                    setCode(next);
-                    onCodeChange?.(next);
-                    try {
-                      localStorage.setItem(storageKey, next);
-                    } catch {}
-                    requestAnimationFrame(() => {
-                      el.selectionStart = el.selectionEnd = s + 2;
-                    });
-                  } else if (e.key === "Enter" && !e.shiftKey) {
-                    const lineStart = code.lastIndexOf("\n", s - 1) + 1;
-                    const currentLine = code.slice(lineStart, s);
-                    const indent = currentLine.match(/^\s*/)?.[0] || "";
-                    const extra = /\{\s*$/.test(currentLine) ? "  " : "";
-                    if (indent || extra) {
-                      e.preventDefault();
-                      const insert = "\n" + indent + extra;
-                      const next = code.slice(0, s) + insert + code.slice(end);
-                      setCode(next);
-                      onCodeChange?.(next);
-                      try {
-                        localStorage.setItem(storageKey, next);
-                      } catch {}
-                      requestAnimationFrame(() => {
-                        el.selectionStart = el.selectionEnd = s + insert.length;
-                      });
-                    }
-                  }
-                }}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  onCodeChange?.(e.target.value);
-                  setError("");
-                  try {
-                    localStorage.setItem(storageKey, e.target.value);
-                  } catch {}
-                }}
-              />
-            </div>
-          ) : (
-            <pre className="benchDiagram">{diagramJson}</pre>
-          )}
-          {error && (
-            <div className="benchError" role="alert">
-              {error}
-            </div>
-          )}
-          <div className="benchSerial">
-            <div className="benchSerialHead">
-              <span>
-                Serial Monitor · {isPico || isEsp32 ? "115200" : "9600"} baud
-              </span>
-              <button
-                type="button"
-                title="Clear serial monitor"
-                aria-label="Clear serial monitor"
-                onClick={() => setSerial([])}
+      <div className="benchPickerFields">
+        {draftType !== "rgb" &&
+          draftType !== "ultrasonic" &&
+          draftType !== "lcd" && (
+            <label>
+              Pin
+              <select
+                value={draftPin}
+                aria-label="Component pin"
+                onChange={(e) => setDraftPin(e.target.value)}
               >
-                <Trash2 aria-hidden="true" />
-              </button>
-            </div>
-            <pre ref={logRef} aria-live="polite">
-              {serial.length
-                ? serial.join("\n")
-                : snap.running
-                  ? "Running… waiting for Serial output."
-                  : isPico
-                    ? "Press Start to run your Pico sketch."
-                    : isEsp32
-                      ? "Click Start to simulate this ESP32 DevKit V1 sketch."
-                      : "Click Start to simulate this Arduino Uno R3 sketch."}
-            </pre>
-            <form onSubmit={sendSerial}>
-              <input
-                id="arduino-serial-input"
-                name="serialInput"
-                type="text"
-                aria-label="Serial input"
-                placeholder="Send to Serial (e.g. 1, 0, ?)"
-                value={txText}
-                onChange={(e) => setTxText(e.target.value)}
-              />
-              <button type="submit" aria-label="Send serial message">
-                <Send aria-hidden="true" />
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Right: 3D workbench */}
-        <div className="benchCanvas">
-          <div className="benchCanvasTop">
-            <span className={"benchStatus " + (snap.running ? "on" : "")}>
-              <i />
-              {isPico
-                ? snap.running
-                  ? "Running · RP2040"
-                  : "Ready · Pi Pico"
-                : snap.running
-                  ? isEsp32
-                    ? "Running · ESP32"
-                    : "Running · Uno R3"
-                  : isEsp32
-                    ? "Ready · ESP32 DevKit V1"
-                    : "Ready · Uno R3"}
-            </span>
-            <div className="benchCanvasActions">
-              <button
-                type="button"
-                className="benchAddBtn"
-                aria-expanded={pickerOpen}
-                onClick={() => {
-                  if (!pickerOpen) selectDraftType(draftType);
-                  setPickerOpen((v) => !v);
-                }}
-              >
-                {pickerOpen ? (
-                  <X aria-hidden="true" />
-                ) : (
-                  <Plus aria-hidden="true" />
-                )}
-                {pickerOpen ? "Close" : "Add part"}
-              </button>
-              <a
-                href={boards[board].docs}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="benchExt"
-              >
-                Board guide <ExternalLink aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-          {pickerOpen && (
-            <form
-              className="benchPicker"
-              aria-label="Add component to board"
-              onSubmit={handleAddPart}
-            >
-              <div
-                className="benchPickerTypes"
-                role="group"
-                aria-label="Component type"
-              >
-                {PART_TYPES.filter((pt) => !pt.espOnly || isEsp32).map((pt) => (
-                  <button
-                    key={pt.type}
-                    type="button"
-                    aria-pressed={draftType === pt.type}
-                    onClick={() => selectDraftType(pt.type)}
-                  >
-                    {pt.label}
-                  </button>
+                {getPinOptions(draftType, isEsp32, isPico).map((p) => (
+                  <option key={p} value={String(p)}>
+                    {pinName(p, isEsp32, isPico)}
+                  </option>
                 ))}
-              </div>
-              <div className="benchPickerFields">
-                {draftType !== "rgb" &&
-                  draftType !== "ultrasonic" &&
-                  draftType !== "lcd" && (
-                    <label>
-                      Pin
-                      <select
-                        value={draftPin}
-                        aria-label="Component pin"
-                        onChange={(e) => setDraftPin(e.target.value)}
-                      >
-                        {getPinOptions(draftType, isEsp32, isPico).map((p) => (
-                          <option key={p} value={String(p)}>
-                            {pinName(p, isEsp32, isPico)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                {(draftType === "led" || draftType === "button") && (
-                  <label>
-                    Color
-                    <select
-                      value={draftColor}
-                      aria-label="Component color"
-                      onChange={(e) => setDraftColor(e.target.value)}
-                    >
-                      {COLOR_OPTIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {c[0].toUpperCase() + c.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {draftType === "ultrasonic" && (
-                  <>
-                    <label>
-                      TRIG pin
-                      <select
-                        value={draftPin}
-                        aria-label="Ultrasonic TRIG pin"
-                        onChange={(e) => setDraftPin(e.target.value)}
-                      >
-                        {(isPico
-                          ? PICO_GPIO
-                          : isEsp32
-                            ? ESP_OUTPUT_PINS
-                            : UNO_DIGITAL_PINS
-                        ).map((p) => (
-                          <option key={p} value={String(p)}>
-                            {pinName(p, isEsp32, isPico)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      ECHO pin
-                      <select
-                        value={draftPin2}
-                        aria-label="Ultrasonic ECHO pin"
-                        onChange={(e) => setDraftPin2(e.target.value)}
-                      >
-                        {(isPico
-                          ? PICO_GPIO
-                          : isEsp32
-                            ? ESP_INPUT_PINS
-                            : UNO_DIGITAL_PINS
-                        ).map((p) => (
-                          <option key={p} value={String(p)}>
-                            {pinName(p, isEsp32, isPico)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                )}
-                {draftType === "rgb" &&
-                  ["R", "G", "B"].map((ch, idx) => (
-                    <label key={ch}>
-                      {ch} pin
-                      <select
-                        value={draftRgb[idx]}
-                        aria-label={`RGB ${ch} pin`}
-                        onChange={(e) => {
-                          const next = [...draftRgb];
-                          next[idx] = e.target.value;
-                          setDraftRgb(next);
-                        }}
-                      >
-                        {(isPico
-                          ? PICO_GPIO
-                          : isEsp32
-                            ? ESP_OUTPUT_PINS
-                            : UNO_DIGITAL_PINS
-                        ).map((p) => (
-                          <option key={p} value={String(p)}>
-                            {pinName(p, isEsp32, isPico)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                <label className="benchPickerLabel">
-                  Label (optional)
-                  <input
-                    type="text"
-                    value={draftLabel}
-                    maxLength={40}
-                    placeholder="Auto-named by pin"
-                    onChange={(e) => setDraftLabel(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={pinConflict}
-                  className="benchPickerSubmit"
+              </select>
+            </label>
+          )}
+        {(draftType === "led" || draftType === "button") && (
+          <label>
+            Color
+            <select
+              value={draftColor}
+              aria-label="Component color"
+              onChange={(e) => setDraftColor(e.target.value)}
+            >
+              {COLOR_OPTIONS.map((c) => (
+                <option key={c} value={c}>
+                  {c[0].toUpperCase() + c.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {draftType === "ultrasonic" && (
+          <>
+            <label>
+              TRIG pin
+              <select
+                value={draftPin}
+                aria-label="Ultrasonic TRIG pin"
+                onChange={(e) => setDraftPin(e.target.value)}
+              >
+                {(isPico
+                  ? PICO_GPIO
+                  : isEsp32
+                    ? ESP_OUTPUT_PINS
+                    : UNO_DIGITAL_PINS
+                ).map((p) => (
+                  <option key={p} value={String(p)}>
+                    {pinName(p, isEsp32, isPico)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              ECHO pin
+              <select
+                value={draftPin2}
+                aria-label="Ultrasonic ECHO pin"
+                onChange={(e) => setDraftPin2(e.target.value)}
+              >
+                {(isPico
+                  ? PICO_GPIO
+                  : isEsp32
+                    ? ESP_INPUT_PINS
+                    : UNO_DIGITAL_PINS
+                ).map((p) => (
+                  <option key={p} value={String(p)}>
+                    {pinName(p, isEsp32, isPico)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {draftType === "rgb" &&
+          ["R", "G", "B"].map((ch, idx) => (
+            <label key={ch}>
+              {ch} pin
+              <select
+                value={draftRgb[idx]}
+                aria-label={`RGB ${ch} pin`}
+                onChange={(e) => {
+                  const next = [...draftRgb];
+                  next[idx] = e.target.value;
+                  setDraftRgb(next);
+                }}
+              >
+                {(isPico
+                  ? PICO_GPIO
+                  : isEsp32
+                    ? ESP_OUTPUT_PINS
+                    : UNO_DIGITAL_PINS
+                ).map((p) => (
+                  <option key={p} value={String(p)}>
+                    {pinName(p, isEsp32, isPico)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        <label className="benchPickerLabel">
+          Label (optional)
+          <input
+            type="text"
+            value={draftLabel}
+            maxLength={40}
+            placeholder="Auto-named by pin"
+            onChange={(e) => setDraftLabel(e.target.value)}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={pinConflict}
+          className="benchPickerSubmit"
+        >
+          <Plus aria-hidden="true" />
+          {editingId ? "Update connection" : "Add to board"}
+        </button>
+      </div>
+      {pinConflict && (
+        <small className="benchPickerHint" role="status">
+          Choose a different unused pin for each connection.
+        </small>
+      )}
+      {draftType === "lcd" && (
+        <small className="benchPickerHint">
+          Fixed I2C pins:{" "}
+          {isPico
+            ? "SDA=GP4, SCL=GP5"
+            : isEsp32
+              ? "SDA=GPIO 21, SCL=GPIO 22"
+              : "SDA=A4, SCL=A5"}{" "}
+          · address 0x27. Simulator shares one LCD screen.
+        </small>
+      )}
+      {(draftType === "ultrasonic" || draftType === "dht22") &&
+        parts.some((p) => p.type === draftType) && (
+          <small className="benchPickerHint">
+            Note: the simulator shares one live{" "}
+            {draftType === "ultrasonic"
+              ? "distance reading"
+              : "temperature/humidity reading"}{" "}
+            for all {draftType === "ultrasonic" ? "HC-SR04" : "DHT22"} cards.
+          </small>
+        )}
+    </form>
+  );
+  const download = useMemo(
+    () =>
+      "data:application/json;charset=utf-8," + encodeURIComponent(diagramJson),
+    [diagramJson],
+  );
+  const countText =
+    parts.length +
+    " component" +
+    (parts.length === 1 ? "" : "s") +
+    " · " +
+    inventory.links +
+    " connections";
+  return (
+    <>
+      {!lesson && (
+        <Tutor
+          track={isPico ? "pico" : isEsp32 ? "esp32" : "arduino"}
+          lesson={null}
+          tab="sandbox"
+          project={template?.title}
+        />
+      )}
+      <section
+        ref={benchRef}
+        className={"bench" + (draft ? " building" : "")}
+        aria-label={
+          isPico
+            ? "Raspberry Pi Pico Simulator"
+            : isEsp32
+              ? "ESP32 DevKit V1 Simulator"
+              : "Arduino Uno R3 Simulator"
+        }
+      >
+        <div className="benchBar">
+          {draft ? (
+            <>
+              <strong className="buildTitle">
+                <CircuitBoard /> Build circuit
+              </strong>
+              <button
+                className="benchIcon"
+                aria-label="Undo"
+                title="Undo"
+                disabled={!draft.past.length}
+                onClick={() => historyStep(true)}
+              >
+                <Undo2 />
+              </button>
+              <button
+                className="benchIcon"
+                aria-label="Redo"
+                title="Redo"
+                disabled={!draft.future.length}
+                onClick={() => historyStep(false)}
+              >
+                <Redo2 />
+              </button>
+              <button
+                className="builderClear"
+                disabled={!parts.length}
+                onClick={() => {
+                  persistParts([]);
+                  selectDraftType(draftType, []);
+                }}
+              >
+                <Eraser />
+                Start empty
+              </button>
+              <div className="grow" />
+              <button
+                className="builderClear"
+                onClick={() => finishBuilder(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="benchPlay"
+                disabled={
+                  !!editingId ||
+                  !!inventory.issues.length ||
+                  (generate && !parts.length)
+                }
+                onClick={() => finishBuilder(true)}
+              >
+                <Check />
+                Apply circuit
+              </button>
+            </>
+          ) : (
+            <>
+              {!lesson && (
+                <select
+                  aria-label="Project"
+                  value={preset}
+                  onChange={(e) => select(e.target.value)}
                 >
-                  <Plus aria-hidden="true" />
-                  Add to board
+                  <option value="sandbox">My sandbox</option>
+                  {Object.entries(projects).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <div
+                className="benchTabs"
+                role="group"
+                aria-label="Simulator files"
+              >
+                <button
+                  type="button"
+                  aria-pressed={editorTab === "sketch"}
+                  onClick={() => setEditorTab("sketch")}
+                >
+                  <FileCode2 aria-hidden="true" />
+                  sketch.ino
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={editorTab === "diagram"}
+                  onClick={() => setEditorTab("diagram")}
+                >
+                  <Braces aria-hidden="true" />
+                  diagram.json
                 </button>
               </div>
-              {pinConflict && (
-                <small className="benchPickerHint" role="status">
-                  Choose a different unused pin for each connection.
-                </small>
+              <div className="grow" />
+              <button
+                className="benchIcon"
+                aria-label="Restart simulation"
+                title="Restart simulation"
+                onClick={startSim}
+              >
+                <RefreshCw />
+              </button>
+              <label className="benchSpeed">
+                Speed
+                <select
+                  value={speed}
+                  aria-label="Simulation speed"
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                >
+                  <option value={0.5}>0.5×</option>
+                  <option value={1}>1×</option>
+                  <option value={2}>2×</option>
+                  <option value={4}>4×</option>
+                </select>
+              </label>
+              {!isPico && (
+                <button
+                  type="button"
+                  className="benchIcon"
+                  title={muted ? "Unmute buzzer audio" : "Mute buzzer audio"}
+                  aria-label={
+                    muted ? "Unmute buzzer audio" : "Mute buzzer audio"
+                  }
+                  onClick={() => setMuted((m) => !m)}
+                >
+                  {muted ? (
+                    <VolumeX aria-hidden="true" />
+                  ) : (
+                    <Volume2 aria-hidden="true" />
+                  )}
+                </button>
               )}
-              {draftType === "lcd" && (
-                <small className="benchPickerHint">
-                  Fixed I2C pins:{" "}
-                  {isPico
-                    ? "SDA=GP4, SCL=GP5"
-                    : isEsp32
-                      ? "SDA=GPIO 21, SCL=GPIO 22"
-                      : "SDA=A4, SCL=A5"}{" "}
-                  · address 0x27. Simulator shares one LCD screen.
-                </small>
-              )}
-              {(draftType === "ultrasonic" || draftType === "dht22") &&
-                parts.some((p) => p.type === draftType) && (
-                  <small className="benchPickerHint">
-                    Note: the simulator shares one live{" "}
-                    {draftType === "ultrasonic"
-                      ? "distance reading"
-                      : "temperature/humidity reading"}{" "}
-                    for all {draftType === "ultrasonic" ? "HC-SR04" : "DHT22"}{" "}
-                    cards.
-                  </small>
+              <button
+                type="button"
+                className="benchIcon"
+                title="Reset sketch"
+                aria-label="Reset sketch"
+                onClick={resetSketch}
+              >
+                <RotateCcw aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="benchIcon"
+                title={
+                  editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"
+                }
+                aria-label={
+                  editorTab === "sketch" ? "Copy sketch" : "Copy diagram.json"
+                }
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      editorTab === "sketch" ? code : diagramJson,
+                    );
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1400);
+                  } catch {}
+                }}
+              >
+                {copied ? (
+                  <Check aria-hidden="true" />
+                ) : (
+                  <Copy aria-hidden="true" />
                 )}
-            </form>
+              </button>
+              {snap.running ? (
+                <button type="button" className="benchStop" onClick={stopSim}>
+                  <Square aria-hidden="true" fill="currentColor" />
+                  Stop
+                </button>
+              ) : (
+                <button type="button" className="benchPlay" onClick={startSim}>
+                  <Play aria-hidden="true" fill="currentColor" />
+                  Start
+                </button>
+              )}
+            </>
           )}
-          <BenchView
-            key={sceneKey}
-            board={boards[board]}
-            parts={sceneParts}
-            snap={snap}
-            adjust={adjust}
-          />
-          {!!parts.length && <ConnectionList board={boards[board]} parts={parts} />}
-          {isPico && <PicoBoard snap={snap} parts={parts} onReset={startSim} />}
-          {isEsp32 && (snap.wifi.connected || snap.wifi.ap) && (
-            <small className="benchWifi">
-              Simulated Wi-Fi · {snap.wifi.mode} · {snap.wifi.ip}
-            </small>
-          )}
-          {parts.length > 0 ? (
-            <div className="ardParts">
-              {parts.map((part) => (
-                <PartCard
-                  key={part.id}
-                  part={part}
-                  snap={snap}
-                  runtime={runtime}
-                  board={board}
-                  onRemove={handleRemovePart}
-                  onEdit={handleEditPart}
+        </div>
+
+        <div className="benchGrid">
+          {/* Left: Code + Serial Monitor */}
+          {draft ? (
+            <div className="builderLibrary">
+              <div className="libraryHeading">
+                <Layers /> Component library{" "}
+                <small>{isEsp32 ? 10 : 9} parts</small>
+              </div>
+              {picker}
+              <label className="starterToggle">
+                <input
+                  type="checkbox"
+                  checked={generate}
+                  onChange={(e) => setGenerate(e.target.checked)}
                 />
-              ))}
+                <span>
+                  Generate starter sketch
+                  <small>
+                    {generate
+                      ? "Replaces this sketch when applied. Undo build restores it."
+                      : "Keep the current sketch and only change the wiring."}
+                  </small>
+                </span>
+              </label>
+              {inventory.issues.length > 0 && (
+                <div role="alert" className="benchError">
+                  {inventory.issues.join(" · ")}
+                </div>
+              )}
+              {error && (
+                <div className="benchError" role="alert">
+                  {error}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="ardPartsEmpty">
-              No external parts wired yet. Click <b>+ Add part</b> to wire LEDs,
-              buttons, sensors, motors, or an LCD.
+            <div className="benchLeft">
+              {editorTab === "sketch" ? (
+                <div className="source benchEditor">
+                  <pre ref={numRef} aria-hidden="true">
+                    {lines}
+                  </pre>
+                  <pre ref={preRef} aria-hidden="true">
+                    {highlighted}
+                  </pre>
+                  <textarea
+                    id="arduino-sketch-code"
+                    name="sketch"
+                    spellCheck={false}
+                    aria-label="Arduino sketch code"
+                    wrap="off"
+                    value={code}
+                    readOnly={snap.running}
+                    onScroll={(e) => {
+                      if (preRef.current && numRef.current) {
+                        preRef.current.scrollTop = numRef.current.scrollTop =
+                          e.target.scrollTop;
+                        preRef.current.scrollLeft = e.target.scrollLeft;
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (snap.running) return;
+                      const el = e.currentTarget;
+                      const s = el.selectionStart,
+                        end = el.selectionEnd;
+                      if (e.key === "Tab") {
+                        e.preventDefault();
+                        const next = code.slice(0, s) + "  " + code.slice(end);
+                        setBackup(null);
+                        setCode(next);
+                        onCodeChange?.(next);
+                        try {
+                          localStorage.setItem(storageKey, next);
+                        } catch {}
+                        requestAnimationFrame(() => {
+                          el.selectionStart = el.selectionEnd = s + 2;
+                        });
+                      } else if (e.key === "Enter" && !e.shiftKey) {
+                        const lineStart = code.lastIndexOf("\n", s - 1) + 1;
+                        const currentLine = code.slice(lineStart, s);
+                        const indent = currentLine.match(/^\s*/)?.[0] || "";
+                        const extra = /\{\s*$/.test(currentLine) ? "  " : "";
+                        if (indent || extra) {
+                          e.preventDefault();
+                          const insert = "\n" + indent + extra;
+                          const next =
+                            code.slice(0, s) + insert + code.slice(end);
+                          setBackup(null);
+                          setCode(next);
+                          onCodeChange?.(next);
+                          try {
+                            localStorage.setItem(storageKey, next);
+                          } catch {}
+                          requestAnimationFrame(() => {
+                            el.selectionStart = el.selectionEnd =
+                              s + insert.length;
+                          });
+                        }
+                      }
+                    }}
+                    onChange={(e) => {
+                      setBackup(null);
+                      setCode(e.target.value);
+                      onCodeChange?.(e.target.value);
+                      setError("");
+                      try {
+                        localStorage.setItem(storageKey, e.target.value);
+                      } catch {}
+                    }}
+                  />
+                </div>
+              ) : (
+                <pre className="benchDiagram">{diagramJson}</pre>
+              )}
+              {error && (
+                <div className="benchError" role="alert">
+                  {error}
+                </div>
+              )}
+              <div className="benchSerial">
+                <div className="benchSerialHead">
+                  <span>
+                    Serial Monitor · {isPico || isEsp32 ? "115200" : "9600"}{" "}
+                    baud
+                  </span>
+                  <button
+                    type="button"
+                    title="Clear serial monitor"
+                    aria-label="Clear serial monitor"
+                    onClick={() => setSerial([])}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </div>
+                <pre ref={logRef} aria-live="polite">
+                  {serial.length
+                    ? serial.join("\n")
+                    : snap.running
+                      ? "Running… waiting for Serial output."
+                      : isPico
+                        ? "Press Start to run your Pico sketch."
+                        : isEsp32
+                          ? "Click Start to simulate this ESP32 DevKit V1 sketch."
+                          : "Click Start to simulate this Arduino Uno R3 sketch."}
+                </pre>
+                <form onSubmit={sendSerial}>
+                  <input
+                    id="arduino-serial-input"
+                    name="serialInput"
+                    type="text"
+                    aria-label="Serial input"
+                    placeholder="Send to Serial (e.g. 1, 0, ?)"
+                    value={txText}
+                    onChange={(e) => setTxText(e.target.value)}
+                  />
+                  <button type="submit" aria-label="Send serial message">
+                    <Send aria-hidden="true" />
+                  </button>
+                </form>
+              </div>
             </div>
           )}
-          <div className="benchPins">
-            <Cpu aria-hidden="true" />
-            {activePins.slice(0, 12).map(([pin, state]) => (
-              <span key={pin} className={state.digital > 0 ? "hi" : ""}>
-                {isPico ? "GP" : isEsp32 ? "IO" : "D"}
-                {pin}:{" "}
-                {state.isPwm ? `${state.pwm}` : state.digital ? "HIGH" : "LOW"}
+
+          {/* Right: 3D workbench */}
+          <div className="benchCanvas">
+            <div className="benchCanvasTop">
+              <span className={"benchStatus " + (snap.running ? "on" : "")}>
+                <i />
+                {isPico
+                  ? snap.running
+                    ? "Running · RP2040"
+                    : "Ready · Pi Pico"
+                  : snap.running
+                    ? isEsp32
+                      ? "Running · ESP32"
+                      : "Running · Uno R3"
+                    : isEsp32
+                      ? "Ready · ESP32 DevKit V1"
+                      : "Ready · Uno R3"}
               </span>
-            ))}
+              {draft ? (
+                <span className="partCount" role="status">
+                  {countText}
+                </span>
+              ) : (
+                <div className="benchCanvasActions">
+                  <button className="openBuilder" onClick={enterBuilder}>
+                    <CircuitBoard /> Build circuit
+                  </button>
+                  <button
+                    type="button"
+                    className="benchAddBtn"
+                    aria-expanded={pickerOpen}
+                    onClick={() => {
+                      if (!pickerOpen) selectDraftType(draftType);
+                      setPickerOpen((v) => !v);
+                    }}
+                  >
+                    {pickerOpen ? (
+                      <X aria-hidden="true" />
+                    ) : (
+                      <Plus aria-hidden="true" />
+                    )}
+                    {pickerOpen ? "Close" : "Add component"}
+                  </button>
+                  <a
+                    href={boards[board].docs}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="benchExt"
+                  >
+                    Board guide <ExternalLink aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </div>
+            {pickerOpen && picker}
+            <BenchView
+              focus={focus}
+              clearFocus={() => setFocus(null)}
+              board={boards[board]}
+              parts={sceneParts}
+              snap={snap}
+              adjust={adjust}
+            />
+            {draft && (
+              <div className="draftList">
+                <div className="libraryHeading">
+                  On the board <small>{inventory.grounds} GND returns</small>
+                </div>
+                {parts.map((p) => (
+                  <div className="builtRow" key={p.id}>
+                    <button
+                      disabled={onboard(boards[board], p)}
+                      aria-pressed={focus === p.id}
+                      onClick={() => setFocus(focus === p.id ? null : p.id)}
+                      title="Focus in 3D"
+                    >
+                      <img alt="" src={"/components/" + p.type + ".webp"} />
+                      <span>
+                        {p.label}
+                        <small>
+                          {wiring(boards[board], p)
+                            .map((w) => w.name)
+                            .join(" · ") || "Internal trace"}
+                        </small>
+                      </span>
+                      <Focus />
+                    </button>
+                    {!onboard(boards[board], p) && p.type !== "lcd" && (
+                      <button
+                        onClick={() => editConnection(p)}
+                        aria-label={"Rewire " + p.label}
+                        title="Change pins"
+                      >
+                        <SlidersHorizontal />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleRemovePart(p.id)}
+                      aria-label={"Disconnect " + p.label}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                ))}
+                {!parts.length && (
+                  <p>Choose a component, then select Add to board.</p>
+                )}
+              </div>
+            )}
+            {!draft && (!!parts.length || backup) && (
+              <div className="netSummary">
+                <span>
+                  <Cable />
+                  {countText}
+                </span>
+                <a href={download} download={board + "-circuit.json"}>
+                  <Download />
+                  Circuit JSON
+                </a>
+                {backup && (
+                  <button
+                    onClick={() => {
+                      save(backup.parts, backup.code);
+                      setBackup(null);
+                    }}
+                  >
+                    <Undo2 />
+                    Undo build
+                  </button>
+                )}
+                {status && <small role="status">{status}</small>}
+              </div>
+            )}
+            {!!parts.length && (
+              <ConnectionList board={boards[board]} parts={parts} />
+            )}
+            {!draft && (
+              <>
+                {isPico && (
+                  <PicoBoard snap={snap} parts={parts} onReset={startSim} />
+                )}
+                {isEsp32 && (snap.wifi.connected || snap.wifi.ap) && (
+                  <small className="benchWifi">
+                    Simulated Wi-Fi · {snap.wifi.mode} · {snap.wifi.ip}
+                  </small>
+                )}
+                {parts.length > 0 ? (
+                  <div className="ardParts">
+                    {parts.map((part) => (
+                      <PartCard
+                        key={part.id}
+                        part={part}
+                        snap={snap}
+                        runtime={runtime}
+                        board={board}
+                        onRemove={handleRemovePart}
+                        onEdit={handleEditPart}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="ardPartsEmpty">
+                    No external parts wired yet. Choose <b>+ Add component</b>{" "}
+                    to wire LEDs, buttons, sensors, motors, or an LCD.
+                  </div>
+                )}
+                <div className="benchPins">
+                  <Cpu aria-hidden="true" />
+                  {activePins.slice(0, 12).map(([pin, state]) => (
+                    <span key={pin} className={state.digital > 0 ? "hi" : ""}>
+                      {isPico ? "GP" : isEsp32 ? "IO" : "D"}
+                      {pin}:{" "}
+                      {state.isPwm
+                        ? `${state.pwm}`
+                        : state.digital
+                          ? "HIGH"
+                          : "LOW"}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
-      </div>
-      <div className="benchNote">
-        Virtual circuit · Sketches drive the simulation. Current, faults and supply limits are not calculated. Check the wiring guide before using hardware.
-      </div>
-    </section>
+        <div className="benchNote">
+          Virtual circuit · Sketches drive the simulation. Current, faults and
+          supply limits are not calculated. Check the wiring guide before using
+          hardware.
+        </div>
+      </section>
     </>
   );
 }

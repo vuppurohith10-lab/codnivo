@@ -1,0 +1,460 @@
+.bench {
+  scroll-margin-top: 84px;
+}
+.bench .benchCanvasActions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bench .benchAddBtn,
+.bench .openBuilder,
+.bench .builderClear {
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #f6faff;
+  border: 1px solid #43506c;
+  background: #263147;
+}
+.bench .benchAddBtn {
+  background: #2357dd;
+  border-color: #4477fc;
+}
+.bench .benchAddBtn:hover,
+.bench .openBuilder:hover,
+.bench .builderClear:hover {
+  background: #3151a0;
+}
+.bench .benchCanvasActions svg,
+.bench .builderClear svg,
+.bench .netSummary svg,
+.bench .builtRow svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.bench .benchExt {
+  padding: 5px;
+}
+.bench .benchPicker {
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  container-type: inline-size;
+}
+.bench .benchPickerTypes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.bench .benchPickerTypes button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  justify-content: flex-start;
+  background: linear-gradient(140deg, #2e3d55, #1d2739);
+  border-radius: 12px;
+  border: 1px solid #394863;
+  padding: 7px 3px 9px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+  font-size: 11.5px;
+  color: #eef3ff;
+}
+.bench .benchPickerTypes button img {
+  width: min(100%, 84px);
+  height: 60px;
+  object-fit: contain;
+  transition: transform 0.18s ease;
+  pointer-events: none;
+}
+.bench .benchPickerTypes button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #2257bc, #193679);
+  border-color: #83c7ff;
+  box-shadow: inset 0 0 0 1px #71beff;
+  color: white;
+}
+@media (hover: hover) {
+  .bench .benchPickerTypes button:hover {
+    border-color: #8ab7ff;
+  }
+  .bench .benchPickerTypes button:hover img {
+    transform: translateY(-3px) scale(1.09);
+  }
+}
+.bench .benchPickerFields select,
+.bench .benchPickerFields input,
+.bench .benchPickerSubmit {
+  height: 37px;
+}
+.bench .benchPickerFields label {
+  flex-grow: 1;
+}
+.bench .benchPickerSubmit {
+  justify-content: center;
+  padding: 9px 16px;
+  flex: 1 0 132px;
+}
+.netPreview,
+.netSummary,
+.netSummary span,
+.libraryHeading,
+.buildTitle,
+.starterToggle,
+.builtRow,
+.builtRow button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.netPreview,
+.netSummary {
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.netPreview {
+  padding: 10px 0;
+  border-block: 1px solid #2c3a52;
+  gap: 7px 12px;
+}
+.netPreview span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #e4ecfb;
+}
+.netPreview i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #ffffff70;
+}
+.netPreview small,
+.netSummary small,
+.starterToggle small,
+.builtRow small {
+  color: #a7bbd6;
+  font:
+    12px/1.5 "Inter Variable",
+    sans-serif;
+}
+.netPreview small {
+  width: 100%;
+}
+.netSummary {
+  color: #bfdbfe;
+  padding: 0 3px;
+  justify-content: space-between;
+}
+.netSummary button {
+  font-size: 12px;
+  color: #cde6ff;
+  background: #293953;
+  padding: 6px 10px;
+}
+.bench .benchWorld.nightMat {
+  background: radial-gradient(ellipse at 45% 35%, #253d5b, #0a1222);
+}
+.nightMat .benchChip,
+.nightMat .benchHint {
+  color: #c9dcfd;
+}
+.benchWorld.nightMat .benchTools,
+.benchWorld.nightMat .wireFilter {
+  background: #121c30ed;
+  border-color: #50627d;
+}
+.benchWorld.nightMat .benchTools button,
+.bench .nightMat .wireFilter button {
+  color: #dbeaff;
+}
+.benchWorld.nightMat .benchTools button:is(:hover, [aria-pressed="true"]),
+.bench .nightMat .wireFilter button[aria-pressed="true"] {
+  color: #fff;
+  background: #2455ba;
+}
+.bench.building .benchGrid {
+  grid-template-columns: minmax(380px, 0.75fr) minmax(0, 1fr);
+}
+.bench.building .benchBar {
+  background: linear-gradient(110deg, #1d2e52, #1a2437);
+}
+.buildTitle,
+.libraryHeading {
+  font-size: 15px;
+  font-weight: 670;
+}
+.buildTitle svg,
+.libraryHeading svg {
+  width: 19px;
+  height: 19px;
+  color: #88c9ff;
+}
+.builderLibrary,
+.draftList {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.builderLibrary {
+  padding: 20px;
+  background: #121925;
+  border-right: 1px solid #31415b;
+}
+.libraryHeading small,
+.partCount {
+  margin-left: auto;
+  color: #a9bfdc;
+  font:
+    12px "Inter Variable",
+    sans-serif;
+}
+.bench .builderLibrary .benchPicker {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  gap: 16px;
+}
+.starterToggle {
+  align-items: flex-start;
+  cursor: pointer;
+  background: #1b2639;
+  border: 1px solid #34445f;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.starterToggle input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: #3475ff;
+  margin: 2px 3px 0 0;
+}
+.starterToggle small,
+.builtRow small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+.draftList {
+  gap: 6px;
+  padding: 4px 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.draftList p {
+  margin: 0;
+  color: #bccbe0;
+  font-size: 13px;
+}
+.draftList .libraryHeading {
+  margin: 3px 3px 7px;
+}
+.builtRow {
+  background: #111925;
+  border-radius: 9px;
+  gap: 2px;
+}
+.bench .builtRow button {
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+  padding: 7px 10px;
+  min-height: 45px;
+  color: #e0ecff;
+}
+.bench .builtRow button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.bench .builtRow button:is(:hover, [aria-pressed="true"]) {
+  background: #233e6a;
+}
+.builtRow img {
+  object-fit: contain;
+  width: 44px;
+  height: 34px;
+}
+.builtRow span {
+  overflow-wrap: anywhere;
+}
+.builtRow svg {
+  margin-left: auto;
+}
+.bench .benchFailure button {
+  background: #283f66;
+  color: white;
+  margin: 10px 0;
+}
+@container (max-width:520px) {
+  .bench .benchPickerTypes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bench .benchPickerTypes button img {
+    height: 52px;
+  }
+}
+@container (max-width:355px) {
+  .bench .benchPickerTypes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bench .benchPickerTypes button img {
+    height: 43px;
+  }
+  .bench .benchPickerTypes button {
+    font-size: 11px;
+  }
+}
+@container (max-width:890px) {
+  .bench.building .benchGrid {
+    flex-direction: column;
+  }
+  .builderLibrary {
+    padding: 14px;
+  }
+  .bench .benchCanvasActions {
+    gap: 6px;
+  }
+  .bench .benchTools button {
+    width: clamp(30px, 10cqw, 41px);
+  }
+}
+@container (max-width:620px) {
+  .bench .benchCanvasActions {
+    width: 100%;
+  }
+  .bench .benchAddBtn,
+  .bench .openBuilder {
+    flex: 1;
+    padding: 6px;
+    font-size: 11.5px;
+    min-height: 38px;
+  }
+  .bench .benchExt {
+    display: none;
+  }
+  .bench.building .benchBar .grow {
+    display: none;
+  }
+  .bench.building .buildTitle {
+    margin-right: auto;
+  }
+  .bench.building .builderClear,
+  .bench.building .benchPlay {
+    font-size: 12px;
+    flex-grow: 1;
+  }
+  .bench .benchPicker {
+    padding: 10px;
+  }
+  .bench .benchCanvasTop {
+    gap: 8px;
+  }
+  .bench .partCount {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bench .benchPickerTypes button img {
+    transition: none;
+  }
+}
+.bench .buildTitle {
+  letter-spacing: normal;
+  color: #f1f6ff;
+}
+.bench .netSummary a {
+  color: #bcd9ff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.bench .pinPad {
+  display: grid;
+  gap: 9px;
+}
+.padHead,
+.padButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.padHead small {
+  margin-left: auto;
+}
+.pinPad small {
+  color: #9bafcc;
+  line-height: 1.4;
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.bench .pinPad button {
+  width: auto;
+  font:
+    600 11px "JetBrains Mono",
+    monospace;
+  padding: 6px 8px;
+  min-height: 30px;
+  color: #b2cdee;
+  background: #1e304b;
+  border-radius: 7px;
+  border: 1px solid #3e5170;
+}
+.bench .pinPad button:disabled {
+  color: #98a6bd;
+  background: #1a2432;
+  border-color: #344153;
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+.bench .pinPad button[aria-pressed="true"] {
+  background: #1656b5;
+  color: #fff;
+  border-color: #90bfff;
+}
+.bench .pinPad button:hover:enabled {
+  border-color: #b1d7ff;
+}
+.bench.building .benchCanvas .benchWorld:not(.expanded) {
+  flex: 0 0 clamp(370px, 35cqw, 560px);
+}
+.bench .benchPickerFields button:disabled {
+  background: #42516d;
+}
+@container (max-width:890px) {
+  .bench.building .benchCanvas .benchWorld:not(.expanded) {
+    flex-basis: clamp(340px, 72cqw, 490px);
+  }
+}
+@media (max-width: 900px) {
+  body:has(.bench.building) .tutor .askNivo {
+    display: none;
+  }
+}
+@container (max-width:410px) {
+  .bench .padButtons {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 1px 1px 7px;
+    scrollbar-width: thin;
+  }
+  .bench .padButtons button {
+    flex: 0 0 auto;
+    min-width: 40px;
+    min-height: 36px;
+  }
+}

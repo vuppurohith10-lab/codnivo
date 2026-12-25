@@ -29,13 +29,16 @@ function surface(width, height, paint) {
   return map;
 }
 
-export function mountBench(canvas, board, parts, interact, failed) {
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    powerPreference: "low-power",
-  });
+export function mountBench(canvas, board, parts, interact, failed, shared) {
+  const renderer =
+    shared?.current ??
+    new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "low-power",
+    });
+  if (shared) shared.current = renderer;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 120);
   const controls = new OrbitControls(camera, canvas);
@@ -55,6 +58,7 @@ export function mountBench(canvas, board, parts, interact, failed) {
   grid.material.transparent = true;
   grid.material.opacity = 0.57;
   scene.add(grid);
+  const targets = new Map();
   const batch = new Map(),
     updates = [],
     sockets = new Map(),
@@ -402,6 +406,14 @@ export function mountBench(canvas, board, parts, interact, failed) {
     box(x, 0.49, z, 0.095, 0.082, 0.183, steel);
     box(x, 0.5, z, 0.1, 0.094, 0.11, i % 3 ? rubber : 0xc99869);
   }
+  const halo = surface(64, 64, (c) => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(0.3, "#ffffff88");
+    g.addColorStop(1, "#ffffff00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  });
   function indicator(x, z, color, read) {
     box(x, 0.48, z, 0.308, 0.068, 0.179, steel);
     const light = mesh(
@@ -411,9 +423,13 @@ export function mountBench(canvas, board, parts, interact, failed) {
       0.54,
       z,
     );
-    updates.push((s) =>
-      light.material.color.setHex(read(s) ? color : 0x626f67),
-    );
+    const flare = decal(x, 0.591, z, 0.76, 0.71, halo, 0.78);
+    flare.material.color.setHex(color);
+    flare.material.blending = T.AdditiveBlending;
+    updates.push((s) => {
+      flare.visible = Boolean(read(s));
+      light.material.color.setHex(flare.visible ? color : 0x626f67);
+    });
   }
   if (board.led != null)
     indicator(
@@ -555,6 +571,7 @@ export function mountBench(canvas, board, parts, interact, failed) {
       part.type === "lcd" ? 0x0c624d : 0x0b5264,
       0.055,
     );
+    targets.set(part.id, { x, z, w, d });
     base.userData.part = part;
     pickable.push(base);
     const tex = surface(part.type === "lcd" ? 768 : 384, 320, (c) => {
@@ -1082,7 +1099,7 @@ export function mountBench(canvas, board, parts, interact, failed) {
   for (const [kind, pieces] of loom) {
     const material = paint(0xffffff);
     material.vertexColors = true;
-    material.shininess = 26;
+    material.shininess = 52;
     const cable = mesh(mergeGeometries(pieces), material, 0, 0, 0, cables);
     cable.name = kind;
     pieces.forEach((g) => g.dispose());
@@ -1097,6 +1114,21 @@ export function mountBench(canvas, board, parts, interact, failed) {
     scene.add(m);
   }
   batch.clear();
+  const selection = decal(
+    0,
+    0.064,
+    0,
+    1,
+    1,
+    surface(256, 256, (c) => {
+      c.strokeStyle = "#036bff";
+      c.lineWidth = 6;
+      c.beginPath();
+      c.roundRect(4, 4, 248, 248, 16);
+      c.stroke();
+    }),
+  );
+  selection.visible = false;
   let visible = false,
     raf = 0,
     disposed = false,
@@ -1108,6 +1140,7 @@ export function mountBench(canvas, board, parts, interact, failed) {
       if (!visible || disposed || document.hidden) return;
       renderer.render(scene, camera);
       canvas.dataset.ready = "true";
+      canvas.dataset.draws = String(renderer.info.render.calls);
     });
   }
   function view(top = false) {
@@ -1132,10 +1165,18 @@ export function mountBench(canvas, board, parts, interact, failed) {
     camera.right = (half * w) / h;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio, w < 550 ? 1.5 : 1.75, 1450 / w, 1050 / h),
+    const ratio = Math.min(
+      devicePixelRatio,
+      w < 550 ? 1.5 : 1.75,
+      1450 / w,
+      1050 / h,
     );
-    renderer.setSize(w, h, false);
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    if (
+      canvas.width !== Math.floor(w * ratio) ||
+      canvas.height !== Math.floor(h * ratio)
+    )
+      renderer.setSize(w, h, false);
     invalidate();
   }
   const size = new ResizeObserver(resize);
@@ -1200,6 +1241,32 @@ export function mountBench(canvas, board, parts, interact, failed) {
   resize();
   return {
     view,
+    focus(id) {
+      const hit = targets.get(id);
+      selection.visible = !!hit;
+      if (!hit) {
+        view();
+        delete canvas.dataset.focus;
+        return;
+      }
+      canvas.dataset.focus = id;
+      selection.scale.set(hit.w + 0.19, hit.d + 0.19, 1);
+      selection.position.set(hit.x, 0.064, hit.z);
+      camera.position.set(hit.x - 5, 15, hit.z + 11);
+      controls.target.set(hit.x, 0.72, hit.z);
+      camera.zoom = Math.min(
+        controls.maxZoom,
+        camera.right / (hit.w * 0.81),
+        (camera.top - camera.bottom) / 5.4,
+      );
+      controls.update();
+      camera.updateProjectionMatrix();
+      invalidate();
+    },
+    night(active) {
+      grid.material.opacity = active ? 0.16 : 0.52;
+      invalidate();
+    },
     zoom(factor) {
       camera.zoom = T.MathUtils.clamp(
         camera.zoom * factor,
@@ -1248,8 +1315,11 @@ export function mountBench(canvas, board, parts, interact, failed) {
         m.material?.dispose();
         if (m.isInstancedMesh) m.dispose();
       });
-      renderer.dispose();
-      renderer.forceContextLoss();
+      renderer.renderLists.dispose();
+      if (!shared) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+      }
     },
   };
 }

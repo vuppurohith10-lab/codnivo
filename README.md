@@ -14,9 +14,15 @@ Visitors can study without an account. Guest progress, bookmarks and source edit
 
 Open [Arduino Uno R3](/?page=compiler&track=arduino), [ESP32 DevKit V1](/?page=compiler&track=esp32) or [Raspberry Pi Pico](/?page=compiler&track=pico). Each sandbox keeps the original saved sketch and part list. The six starter projects each have separate local drafts. Add or edit parts, start a sketch and drag the dial or hold a pushbutton on the scene. Use the controls beneath the scene for precise readings. Drag the grid to orbit, pinch or scroll to zoom, and press Escape to leave the expanded view.
 
+Choose **Add component** to connect one part. **Build circuit** opens a temporary layout that can start empty or use the existing parts. Select a component, choose a free pin for each signal and press **Add to board**. Use the list to focus a module, reassign a pin or remove it. Undo and redo cover the last 40 edits. Cancel exits without saving the draft. Changing the circuit stops a running simulation.
+
+**Apply circuit** keeps your sketch unless you opt in to **Generate starter sketch**. That option replaces the current sketch with an example for the selected pins. **Undo build** restores the previous parts and code until the next edit or page reload. Drafts stay in local browser storage. **Circuit JSON** downloads the wiring diagram, excluding sketch code.
+
 The 3D workbench shows signal paths, common ground, logic power and a separate 5 V supply. Select a wire family to trace it. The guide and diagram export use the same connections in circuit.js. Refer to the lab notes and hardware documentation before assembling physical circuits. Sketch execution uses a teaching subset of Arduino C++. There is no firmware emulation, electrical solver or live network connection. Three.js loads near the viewport and draws only when the camera or a visible hardware state changes. Devices without WebGL retain the editor and live hardware controls.
 
 Run `npm run build:pages` followed by `node simulator-test.js` with Playwright Chromium installed to check all starter projects and responsive layouts. The Pages output caches fingerprinted assets under `/assets/` for one year. The HTML and account endpoints are excluded from that rule.
+
+Use `npm run test:builder-browser` after building to exercise all three boards with local Chrome, including repeated redraws and loss-of-context checks. `TEST_BOARD=pico` restricts the run to one board. `npm run test:stress` uses 5,000 synthetic accounts, 100 concurrent flows and 12,000 local circuit builds. The timing excludes network and Cloudflare latency. The build loop tests circuit logic independently of GPU drawing.
 
 ## Raspberry Pi Pico
 
