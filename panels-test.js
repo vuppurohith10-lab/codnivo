@@ -71,6 +71,35 @@ try {
       path: "/tmp/cdn-panels-" + width + ".png",
       animations: "disabled",
     });
+    if (width === 360) {
+      await p.evaluate(() => {
+        localStorage.setItem("codnivo_arduino_progress",
+          JSON.stringify({ current: 2, done: [0, 1, 1, 31] }));
+        localStorage.setItem("codnivo_esp32_progress",
+          JSON.stringify({ current: 0, done: [2, 5] }));
+      });
+      await p.reload();
+      await p.locator(".featuredCard.arduino").waitFor();
+      for (const [track, expected] of [["arduino", "2 of 31"], ["esp32", "2 of 20"]]) {
+        assert.match(
+          await p.locator(".featuredCard." + track + " .featuredProgress").innerText(),
+          new RegExp(expected),
+        );
+      }
+      for (const size of [320, 390, 768, 820, 1024, 1366, 360]) {
+        await p.setViewportSize({ width: size, height: 870 });
+        assert(await p.locator("header nav").evaluate(
+          (nav) => nav.scrollWidth <= nav.clientWidth + 1,
+        ), "Navigation clipped at " + size);
+      }
+      await p.getByLabel("Switch course").selectOption("Arduino");
+      await p.locator(".ardHero .chipArt").waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("lab"), "2");
+      await p.getByRole("button", { name: "Courses", exact: true }).click();
+      await p.locator(".featuredPrimaryBtn").click();
+      await p.locator(".ardHero").waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("lab"), "2");
+    }
     await p.goto(url + "/?page=compiler&track=c");
     await p.locator(".compilerSwitch[data-placed]").waitFor();
     await p.locator(".compilerSwitch").getByText("Arduino Uno R3").click();

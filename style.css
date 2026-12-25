@@ -178,7 +178,6 @@ h2 {
 .meter div {
   height: 100%;
   background: #ff682b;
-  transition: width 0.3s;
 }
 .module {
   border-top: 1px solid var(--line);
@@ -233,7 +232,7 @@ h2 {
   flex-shrink: 0;
 }
 .playing {
-  background: #fa6427;
+  background: var(--blue);
   color: white;
   display: grid;
   place-items: center;
@@ -452,7 +451,7 @@ code {
   resize: none;
   background: none;
   border: 0;
-  outline: none;
+  outline: 2px solid transparent;
   color: transparent;
   caret-color: white;
   overflow: auto;

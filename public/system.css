@@ -1,0 +1,194 @@
+/* Shared by the app, public guides and owner console. */
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/public-sans.woff2") format("woff2");
+}
+:root {
+  --display: "Public Sans", "Inter Variable", system-ui, sans-serif;
+  --blue: #144cdd;
+  --board: #0b2045;
+  --circuit: url("/traces.svg");
+}
+body :is(h1, h2, h3, .brand) {
+  font-family: var(--display);
+}
+body .brand {
+  letter-spacing: -0.045em;
+  font-weight: 760;
+}
+body :is(button, a, input, select, summary, textarea):focus-visible {
+  outline: 3px solid #4389ff;
+  outline-offset: 3px;
+}
+body:is(.reference, .securityPage, .guide, .owner) {
+  font-family: var(--display);
+  -webkit-font-smoothing: antialiased;
+}
+body:is(.reference, .guide) {
+  overflow-wrap: anywhere;
+}
+.reference * {
+  box-sizing: border-box;
+}
+.reference h1,
+.guide h1,
+.owner h1,
+.securityPage h1 {
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.reference header,
+.guide > nav {
+  border-bottom: 1px solid #7183a73b;
+  padding-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reference .brand,
+.guide .brand {
+  font-size: 23px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+.reference .cta {
+  background: var(--blue);
+  font-size: 14px;
+}
+.reference .tabs {
+  gap: 4px 14px;
+}
+.reference .tabs a {
+  padding-inline: 4px;
+  color: #52647d;
+}
+.reference :is(.trackCard, article.card, section.mod, .card) {
+  border-radius: 14px;
+  box-shadow: 0 4px 16px #05173806;
+}
+.reference .chooser {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.reference .chooser .trackCard {
+  overflow: hidden;
+  padding: 22px;
+}
+.reference .trackCard:before {
+  content: "";
+  height: 160px;
+  margin: -22px -22px 6px;
+  background: var(--image) center 50% / cover no-repeat;
+}
+.reference .trackCard[href*="/syllabus/c"] {
+  --image: url("/course-c.jpg");
+}
+.reference .trackCard[href*="/syllabus/arduino"] {
+  --image: url("/course-arduino.jpg");
+}
+.reference .trackCard[href*="/syllabus/esp32"] {
+  --image: url("/course-esp32.jpg");
+}
+.reference .trackCard[href*="/syllabus/pico"] {
+  --image: url("/course-pico.webp");
+}
+.reference .trackCard h2 {
+  letter-spacing: -0.035em;
+}
+.reference .trackCard p {
+  line-height: 1.55;
+}
+.reference .mod a,
+.reference ul.grid a {
+  display: inline-block;
+  padding-block: 4px;
+}
+.reference pre {
+  background: #101d35;
+}
+.reference footer {
+  padding-bottom: 16px;
+}
+.owner .gatePanel,
+.owner .dash article {
+  border-radius: 16px;
+}
+.owner .art,
+.owner .primary,
+.securityPage .hero {
+  background:
+    var(--circuit) right center/auto 100% no-repeat,
+    linear-gradient(105deg, var(--board) 28%, #164997);
+}
+.securityPage .hero:before,
+.owner .art:before,
+.owner .primary:before {
+  display: none;
+}
+.securityPage .hero {
+  border-radius: 16px;
+}
+.owner .tag {
+  letter-spacing: 0.02em;
+}
+@media (max-width: 660px) {
+  .reference .chooser {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reference .tabs {
+    gap: 0 8px;
+  }
+  .reference .tabs a {
+    font-size: 14px;
+  }
+  .reference .cta {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .reference section.mod,
+  .reference article.card {
+    padding: 16px;
+  }
+  .reference .brand {
+    font-size: 20px;
+    gap: 4px;
+  }
+  .reference .brand img {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .reference .tabs a {
+    color: #b8c6de;
+  }
+  .reference .trackCard .go {
+    color: #a0c7ff;
+  }
+  .guide {
+    color: #e0ebff;
+    background: #0e1b32;
+  }
+  .guide aside {
+    background: #1c2e47;
+    border-color: #435671;
+  }
+  .guide a {
+    color: #a0c7ff;
+  }
+  .guide aside b:before {
+    outline: 1px solid #b4c6dc;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(.trackCard, .cta, .card) {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420" fill="none" stroke="#78baff" stroke-width="1.35">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#bce4ff" stroke="none"/></pattern>
+    <g id="pins">
+      <path d="M700 30H560l-44 44H414l-53 53H224M700 44H566l-44 44H420l-53 53H298M700 58H572l-44 44H426l-53 53H186M700 72H578l-54 54h-98l-54 54H226l-38 38H0"/>
+      <path d="M700 175h-94l-32 32h-89l-39 39h-95m349-55h-87l-32 32h-89l-39 39h-76M700 207h-80l-32 32h-88l-39 39H207l-43 43H0"/>
+      <path d="M635 0v77l-57 57m118-134v85l-73 73h-54l-21 21h-69l-37 37h-82"/>
+      <g fill="#123371" stroke-width="2.2">
+        <circle cx="224" cy="127" r="4"/><circle cx="298" cy="141" r="4"/><circle cx="186" cy="155" r="4"/>
+        <circle cx="351" cy="246" r="4"/><circle cx="377" cy="262" r="4"/><circle cx="578" cy="134" r="4"/><circle cx="360" cy="216" r="4"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="700" height="420" fill="url(#grid)" stroke="none" opacity=".25"/>
+  <use href="#pins" opacity=".45"/>
+  <use href="#pins" transform="rotate(180 350 210)" opacity=".32"/>
+  <g fill="#76fcec" stroke="none"><circle cx="351" cy="246" r="3"/><circle cx="186" cy="155" r="3"/><circle cx="578" cy="134" r="3"/><circle cx="402" cy="279" r="3"/><circle cx="122" cy="286" r="3"/></g>
+</svg>

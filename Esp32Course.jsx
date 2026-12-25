@@ -1,3 +1,4 @@
+import { Chip } from "./HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -226,7 +227,7 @@ export default function Esp32Course({
 
   return (
     <main className="wrap">
-      {drawer && <div className="shade" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" className="shade" aria-label="Dismiss course menu" onClick={() => setDrawer(false)} />}
       <aside
         ref={outline}
         aria-label="ESP32 course modules"
@@ -457,6 +458,7 @@ export default function Esp32Course({
         ) : (
           <>
             <div className="hero espHero">
+              <Chip label="ESP32" />
               <div>
                 <strong>
                   ESP32 · MODULE {pad(mod.index)} · LAB {pad(l.id)}

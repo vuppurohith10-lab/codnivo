@@ -231,8 +231,9 @@ function renderLessonPage({
     <meta property="og:description" content="${esc(desc)}" />
     <meta property="og:url" content="${site}${canonicalPath}" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml(runUrl, runLabel)}
       <span class="badge ${isArduino ? "ard" : ""}">${esc(badge)}</span>
@@ -351,8 +352,9 @@ const learnIndex = `<!doctype html>
     <link rel="canonical" href="${site}/learn/" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?lesson=0", "Try a lesson")}
       <span class="badge">Embedded Systems from Scratch</span>
@@ -531,8 +533,9 @@ const syllabusHub = `<!doctype html>
     <link rel="canonical" href="${site}/syllabus" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?page=library", "Open Dashboard")}
       <span class="badge">Learn Embedded Systems from Scratch</span>
@@ -585,8 +588,9 @@ const syllabusC = `<!doctype html>
     <link rel="canonical" href="${site}/syllabus/c" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?lesson=0", "Start C Course")}
       <nav class="tabs" aria-label="Syllabi">
@@ -625,8 +629,9 @@ const syllabusArduino = `<!doctype html>
     <link rel="canonical" href="${site}/syllabus/arduino" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?page=arduino&lab=0", "Open Arduino Lab")}
       <nav class="tabs" aria-label="Syllabi">
@@ -664,8 +669,9 @@ const syllabusEsp32 = `<!doctype html>
     <link rel="canonical" href="${site}/syllabus/esp32" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?page=esp32&lab=0", "Open ESP32 Lab")}
       <nav class="tabs" aria-label="Syllabi">
@@ -702,8 +708,9 @@ const syllabusPico = `<!doctype html>
     <link rel="canonical" href="${site}/syllabus/pico" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
   </head>
-  <body>
+  <body class="reference">
     <main>
       ${headerHtml("/?page=pico&lab=0", "Open Pico Lab")}
       <nav class="tabs" aria-label="Syllabi">

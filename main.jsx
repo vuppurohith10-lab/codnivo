@@ -45,6 +45,7 @@ import "./refresh.css";
 import "./arduino.css";
 import "./motion.css";
 import { RecoveryBoundary, changeCategory, MotionRail, CourseCard } from "./Panels.jsx";
+import "./interface.css";
 const ArduinoCourse = lazy(() => import("./ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./PicoCourse.jsx"));
 import { picoLessons, picoModules } from "./pico-course.js";
@@ -64,6 +65,37 @@ const readPico = () => {
 };
 const Esp32Course = lazy(() => import("./Esp32Course.jsx"));
 const ArduinoLab = lazy(() => import("./ArduinoLab.jsx"));
+const boardLabs = { arduino: 31, esp32: 20 };
+function boardProgress(track) {
+  const valid = (n) => Number.isInteger(n) && n >= 0 && n < boardLabs[track];
+  try {
+    const data = JSON.parse(storageGet("codnivo_" + track + "_progress"));
+    return {
+      current: valid(data?.current) ? data.current : 0,
+      count: Array.isArray(data?.done) ? new Set(data.done.filter(valid)).size : 0,
+    };
+  } catch {
+    return { current: 0, count: 0 };
+  }
+}
+function TrackInfo({ title, description, completed, total, unit = "labs" }) {
+  const ratio = completed / total;
+  return (
+    <div className="featuredCardBody">
+      <h2>{title}<ArrowRight aria-hidden="true" /></h2>
+      <p>{description}</p>
+      <div className="featuredProgress">
+        <div className="featuredProgressRow">
+          <span>{completed} of {total} {unit}</span>
+          <span>{Math.round(ratio * 100)}%</span>
+        </div>
+        <div className="featuredProgressBar">
+          <div style={{ transform: "scaleX(" + ratio + ")" }} />
+        </div>
+      </div>
+    </div>
+  );
+}
 const readEspSaved = () => {
   try {
     const raw = JSON.parse(storageGet("codnivo_esp32_progress") || "null");
@@ -393,70 +425,35 @@ function Auth({ config, login, guest, dark, toggle }) {
       "If this email has a password account, enter the six-digit code within 10 minutes.",
   };
   return (
-    <div className="welcome">
-      <section className="vista">
-        <Studio />
-        <div className="identity">
-          <img alt="" src="/mark.svg" />
-          Codnivo
+    <div className="launch">
+      <header>
+        <div className="wrap">
+          <a className="brand" href="/"><img alt="" src="/mark.svg" />Codnivo</a>
+          <div className="launchLinks">
+            <a href="/syllabus">Syllabus</a>
+            <a href="/learn/">All lessons</a>
+            <button type="button" onClick={() => guest()} disabled={pending}>Explore courses <ArrowRight aria-hidden="true" /></button>
+            <button title="Toggle theme" aria-label="Toggle theme" onClick={toggle}>
+              {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-        <h1>
-          Learn Embedded Systems
-          <br />
-          from <em>scratch.</em>
-        </h1>
-        <p className="vistaLead">
-          Learn embedded systems with 145 C lessons and 71 hands-on labs. Write code, wire up 3D Arduino, ESP32 and Pico boards, and run projects free in your browser.
-        </p>
-        <div className="vistaPills" aria-label="Course highlights">
-          <span>C17 Foundations</span>
-          <span>Arduino Uno R3</span>
-          <span>ESP32 Wi-Fi IoT</span>
-          <span>Raspberry Pi Pico</span>
-        </div>
-        <div className="vistaActions">
-          <button
-            type="button"
-            className="vistaCta"
-            disabled={pending}
-            onClick={() => guest(0)}
-          >
-            Try a lesson <ArrowRight aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="vistaSecondary"
-            disabled={pending}
-            onClick={() => guest()}
-          >
-            Explore courses
-          </button>
-        </div>
-        <div className="vistaLinks">
-          <a href="/syllabus/c">C Syllabus</a>
-          <span>·</span>
-          <a href="/syllabus/arduino">Arduino Syllabus</a>
-          <span>·</span>
-          <a href="/syllabus/esp32">ESP32 Syllabus</a>
-          <span>·</span>
-          <a href="/syllabus/pico">Pico Syllabus</a>
-          <span>·</span>
-          <a href="/learn/">All lessons</a>
-          <span>·</span>
-          <a href="/security">Security status</a>
-          <span>·</span>
-          <a href="/contact">Contact me</a>
-        </div>
-      </section>
-      <section className="entry">
-        <button
-          className="themeSwitch"
-          title="Toggle theme"
-          aria-label="Toggle theme"
-          onClick={toggle}
-        >
-          {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-        </button>
+      </header>
+      <main className="launchGrid">
+        <section className="intro blueprint">
+          <div className="introText">
+            <h1>Learn C.<br /><span>Build circuits.</span></h1>
+            <p>Learn embedded systems with 145 C lessons and 71 hands-on labs. Wire an Arduino, ESP32 or Raspberry Pi Pico in 3D, right in your browser.</p>
+          </div>
+          <div className="launchActions">
+            <button type="button" disabled={pending} onClick={() => guest(0)}>
+              Try a lesson <ArrowRight aria-hidden="true" />
+            </button>
+            <a href="/?page=compiler&track=arduino"><Cpu aria-hidden="true" />3D simulator</a>
+          </div>
+          <Studio />
+        </section>
+        <section className="entry">
         <div className="credentials" data-nosnippet="">
           <h2>{titles[mode]}</h2>
           <p>{descriptions[mode]}</p>
@@ -632,7 +629,20 @@ function Auth({ config, login, guest, dark, toggle }) {
             </button>
           )}
         </div>
-      </section>
+        </section>
+      </main>
+      <footer className="launchFooter">
+        <div>
+          <a href="/syllabus/c">C Syllabus</a>
+          <a href="/syllabus/arduino">Arduino Syllabus</a>
+          <a href="/syllabus/esp32">ESP32 Syllabus</a>
+          <a href="/syllabus/pico">Pico Syllabus</a>
+        </div>
+        <div>
+          <a href="/security"><ShieldCheck aria-hidden="true" />Security status</a>
+          <a href="/contact">Contact me</a>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -926,7 +936,7 @@ function App() {
   const [ardLessonId, setArdLessonId] = state(() =>
     initialRoute.page === "Arduino" && initialRoute.lessonId !== null
       ? initialRoute.lessonId
-      : null,
+      : boardProgress("arduino").current,
   );
   const [ardTab, setArdTab] = state(() =>
     initialRoute.page === "Arduino" ? initialRoute.tab : "lesson",
@@ -934,7 +944,7 @@ function App() {
   const [espLessonId, setEspLessonId] = state(() =>
     initialRoute.page === "ESP32" && initialRoute.lessonId !== null
       ? initialRoute.lessonId
-      : null,
+      : boardProgress("esp32").current,
   );
   const [espTab, setEspTab] = state(() =>
     initialRoute.page === "ESP32" ? initialRoute.tab : "lesson",
@@ -1303,6 +1313,38 @@ function App() {
         toggle={() => D(!dark)}
       />
     );
+  const resume = activeTrack !== "c" || count > 0 || id > 0 || reviewing;
+  const currentActivity = {
+    c: "C Programming · " + l.title,
+    arduino: "Arduino Uno R3 · Lab " + pad(ardLessonId ?? 0),
+    esp32: "ESP32 DevKit V1 · Lab " + pad(espLessonId ?? 0),
+    pico: "Raspberry Pi Pico · " + picoLessons[picoId]?.title,
+  }[activeTrack];
+  function navigate(name) {
+    setDemo(null);
+    if(name==="Pico")return openPico();
+    if (name === "Course") setActiveTrack("c");
+    else if (name === "Arduino") setActiveTrack("arduino");
+    else if (name === "ESP32") setActiveTrack("esp32");
+    V(name);
+    syncUrl(
+      name,
+      name === "Arduino"
+        ? (ardLessonId ?? 0)
+        : name === "ESP32"
+          ? (espLessonId ?? 0)
+          : id,
+      name === "Arduino"
+        ? ardTab
+        : name === "ESP32"
+          ? espTab
+          : tab,
+      false,
+      name === "Compiler" ? activeTrack : null,
+    );
+    S(false);
+    scrollTo(0, 0);
+  }
   const nav = [
     ["Library", Layers, "Courses"],
     ["Course", BookOpen, "C Course"],
@@ -1326,45 +1368,30 @@ function App() {
             <img alt="" src="/mark.svg" />
             Codnivo
           </button>
-          {page !== "Library" && (
-            <nav>
-              {nav.map(([name, Icon, text]) => (
-                <button
-                  key={name}
-                  className={page === name ? "active" : ""}
-                  aria-current={page === name ? "page" : undefined}
-                  onClick={() => {
-                    setDemo(null);
-                    if(name==="Pico")return openPico();
-                    if (name === "Course") setActiveTrack("c");
-                    else if (name === "Arduino") setActiveTrack("arduino");
-                    else if (name === "ESP32") setActiveTrack("esp32");
-                    V(name);
-                    syncUrl(
-                      name,
-                      name === "Arduino"
-                        ? (ardLessonId ?? 0)
-                        : name === "ESP32"
-                          ? (espLessonId ?? 0)
-                          : id,
-                      name === "Arduino"
-                        ? ardTab
-                        : name === "ESP32"
-                          ? espTab
-                          : tab,
-                      false,
-                      name === "Compiler" ? activeTrack : null,
-                    );
-                    S(false);
-                    scrollTo(0, 0);
-                  }}
-                >
-                  <Icon aria-hidden="true" />
-                  {text}
-                </button>
+          <nav aria-label="Learning workspace">
+            {nav.map(([name, Icon, text]) => (
+              <button
+                key={name}
+                className={page === name ? "active" : ""}
+                aria-current={page === name ? "page" : undefined}
+                onClick={() => navigate(name)}
+              >
+                <Icon aria-hidden="true" />
+                {text}
+              </button>
+            ))}
+            <select
+              className="trackSelect"
+              aria-label="Switch course"
+              value={nav.slice(1, 5).some(([name]) => page === name) ? page : ""}
+              onChange={(event) => navigate(event.target.value)}
+            >
+              <option value="" disabled>Tracks</option>
+              {nav.slice(1, 5).map(([name, , text]) => (
+                <option key={name} value={name}>{text}</option>
               ))}
-            </nav>
-          )}
+            </select>
+          </nav>
           <div className="account">
             <button
               title="Toggle theme"
@@ -1390,16 +1417,34 @@ function App() {
       )}
       {page === "Library" ? (
         <main className="featuredHub">
-          <div className="featuredHead">
-            <span className="featuredEyebrow">
-              {user
-                ? `Welcome${user.progress ? " back" : ""}, ${(user.name || "Learner").split(" ")[0]}`
-                : "Learn Embedded Systems from scratch"}
-            </span>
-            <h1 className="featuredTitle">
-              <span>Featured</span> Learning Content
-            </h1>
-          </div>
+          <section className="featuredHead blueprint">
+            <div>
+              <h1 className="featuredTitle">
+                {user ? "Welcome, " + (user.name || "Learner").split(" ")[0] : "Course library"}
+              </h1>
+              <p>{resume ? currentActivity : "Write your first C program, then explore a virtual board."}</p>
+              <button
+                type="button"
+                className="featuredPrimaryBtn"
+                onClick={() => {
+                  if (activeTrack === "pico") return openPico();
+                  if (activeTrack === "c") return go(id, "lesson");
+                  const esp = activeTrack === "esp32";
+                  const name = esp ? "ESP32" : "Arduino";
+                  setDemo(null);
+                  if (esp) setEspTab("lesson");
+                  else setArdTab("lesson");
+                  V(name);
+                  syncUrl(name, (esp ? espLessonId : ardLessonId) ?? 0, "lesson");
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {resume ? "Continue where you left off" : "Start your first course"}
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </div>
+            <Studio small />
+          </section>
 
           <MotionRail selected={hubCategory}
             className="featuredTabs"
@@ -1493,25 +1538,14 @@ function App() {
                     alt="C Programming 3D hexagon badge and code editor"
                     loading="eager"
                   />
-                  <span className="featuredCardBadge">C17 · Browser Clang</span>
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
-                <div className="featuredCardBody">
-                  <h2>C Programming: First Printf to Capstone</h2>
-                  <p>
-                    {modules.length} modules · {core.length} lessons, quizzes,
-                    coding tests &amp; AI tutor.
-                  </p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>{percent}% complete</span>
-                      <span>{core.length} lessons</span>
-                    </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: percent + "%" }} />
-                    </div>
-                  </div>
-                </div>
+                <TrackInfo
+                  title="C Programming"
+                  description="Write, debug and run C17 programs with Clang."
+                  completed={count}
+                  total={core.length} unit="lessons"
+                />
               </CourseCard>
             )}
 
@@ -1534,25 +1568,14 @@ function App() {
                     alt="Arduino Uno R3 with ultrasonic sensor and servo motor"
                     loading="eager"
                   />
-                  <span className="featuredCardBadge">Uno R3 · Simulator</span>
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
-                <div className="featuredCardBody">
-                  <h2>Arduino &amp; Embedded C: Uno R3 Lab</h2>
-                  <p>
-                    12 modules · 31 labs with simple code explanations, wiring
-                    &amp; Nivo AI.
-                  </p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>Interactive hardware</span>
-                      <span>31 labs</span>
-                    </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: "100%" }} />
-                    </div>
-                  </div>
-                </div>
+                <TrackInfo
+                  title="Arduino Uno R3"
+                  description="Connect LEDs, sensors and motors with embedded C."
+                  completed={boardProgress("arduino").count}
+                  total={boardLabs.arduino}
+                />
               </CourseCard>
             )}
 
@@ -1575,25 +1598,14 @@ function App() {
                     alt="ESP32 DevKit V1 Wi-Fi microcontroller with glowing LEDs"
                     loading="eager"
                   />
-                  <span className="featuredCardBadge">ESP32 · Wi-Fi &amp; IoT</span>
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
-                <div className="featuredCardBody">
-                  <h2>ESP32 &amp; IoT: Wi-Fi DevKit V1 Lab</h2>
-                  <p>
-                    10 modules · 20 labs covering 12-bit ADC, LEDC PWM, touch,
-                    deep sleep, Wi-Fi &amp; IoT JSON.
-                  </p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>Dual-core 3.3V IoT</span>
-                      <span>20 labs</span>
-                    </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: "100%" }} />
-                    </div>
-                  </div>
-                </div>
+                <TrackInfo
+                  title="ESP32 &amp; IoT"
+                  description="Read touch inputs and send sensor data over Wi-Fi."
+                  completed={boardProgress("esp32").count}
+                  total={boardLabs.esp32}
+                />
               </CourseCard>
             )}
             {(hubCategory === "all" || hubCategory === "hardware") && (
@@ -1604,22 +1616,14 @@ function App() {
               >
                 <div className="featuredCardMedia">
                   <img src="/course-pico.webp" alt="Green Raspberry Pi Pico with an RP2040 microcontroller" loading="lazy" />
-                  <span className="featuredCardBadge">RP2040 · Pico simulator</span>
                   <div className="featuredCardSheen" aria-hidden="true" />
                 </div>
-                <div className="featuredCardBody">
-                  <h2>Raspberry Pi Pico</h2>
-                  <p>Start with a blinking LED, read sensors and build a smart desk monitor in {picoModules.length} modules.</p>
-                  <div className="featuredProgress">
-                    <div className="featuredProgressRow">
-                      <span>{picoProgress.done.length} of {picoLessons.length} labs complete</span>
-                      <span>{Math.round(100*picoProgress.done.length/picoLessons.length)}%</span>
-                    </div>
-                    <div className="featuredProgressBar">
-                      <div style={{ width: (100*picoProgress.done.length/picoLessons.length)+"%" }} />
-                    </div>
-                  </div>
-                </div>
+                <TrackInfo
+                  title="Raspberry Pi Pico"
+                  description="Use GPIO and PWM to build a smart desk monitor."
+                  completed={picoProgress.done.length}
+                  total={picoLessons.length}
+                />
               </CourseCard>
             )}
 
@@ -1632,9 +1636,8 @@ function App() {
                 <div className="hubListHead">
                   <h2 id="hub-notes-heading">
                     <FileText aria-hidden="true" />
-                    Simple Technical Notes
+                    Study notes
                   </h2>
-                  <p>Open any track directly on its Notes tab.</p>
                 </div>
                 <div className="hubQuickGrid">
                   <button
@@ -1652,7 +1655,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>C Programming Notes</h3>
                       <p>Pointers, memory, structs, files &amp; C17 cheat sheets.</p>
-                      <small>{modules.length} modules · Open Notes</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1675,7 +1677,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Arduino Uno R3 Notes</h3>
                       <p>Pins, PWM, ADC, sensors, millis() &amp; AVR basics.</p>
-                      <small>12 modules · Open Notes</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1698,7 +1699,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>ESP32 DevKit V1 Notes</h3>
                       <p>3.3V GPIOs, LEDC PWM, touch, deep sleep &amp; Wi-Fi.</p>
-                      <small>10 modules · Open Notes</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1707,7 +1707,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Raspberry Pi Pico Notes</h3>
                       <p>GPIO, ADC, PWM, timing and wiring guides.</p>
-                      <small>{picoModules.length} modules · Open Notes</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1718,9 +1717,8 @@ function App() {
                 <div className="hubListHead">
                   <h2 id="hub-sandbox-heading">
                     <Terminal aria-hidden="true" />
-                    Sandbox &amp; Simulators
+                    Compiler &amp; simulators
                   </h2>
-                  <p>Launch any compiler or hardware simulator directly.</p>
                 </div>
                 <div className="hubQuickGrid">
                   <button
@@ -1740,7 +1738,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>C Compiler (Clang)</h3>
                       <p>Write and run C17 code in browser with stdin support.</p>
-                      <small>WebAssembly Clang · Open Compiler</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1762,7 +1759,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Arduino Uno R3 Simulator</h3>
                       <p>Add LEDs, buttons, servo, sensors &amp; LCD live.</p>
-                      <small>Uno R3 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1784,7 +1780,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>ESP32 DevKit V1 Simulator</h3>
                       <p>Wi-Fi, 12-bit ADC, touch pins &amp; addable parts.</p>
-                      <small>ESP32 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1793,7 +1788,6 @@ function App() {
                     <div className="hubQuickBody">
                       <h3>Raspberry Pi Pico Simulator</h3>
                       <p>Wire parts, edit a sketch and watch the pins change.</p>
-                      <small>RP2040 · Open 3D simulator</small>
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
@@ -1802,35 +1796,6 @@ function App() {
             </div>
           )}
 
-          {hubCategory !== "contact" && (
-          <div className="featuredFooterCta">
-            <button
-              type="button"
-              className="featuredPrimaryBtn"
-              onClick={() => {
-                if(activeTrack==="pico") return openPico();
-                  if (activeTrack === "esp32") {
-                  setDemo(null);
-                  V("ESP32");
-                  syncUrl("ESP32", espLessonId ?? 0, "lesson");
-                  window.scrollTo(0, 0);
-                } else if (activeTrack === "arduino") {
-                  setDemo(null);
-                  V("Arduino");
-                  syncUrl("Arduino", ardLessonId ?? 0, "lesson");
-                  window.scrollTo(0, 0);
-                } else {
-                  go(id, "lesson");
-                }
-              }}
-            >
-              {activeTrack==="pico" ? "Continue Raspberry Pi Pico" : count || id || reviewing
-                ? "Continue where you left off"
-                : "Start your first course"}
-              <ArrowRight aria-hidden="true" />
-            </button>
-          </div>
-          )}
         </main>
       ) : page==="Pico" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Raspberry Pi Pico…</main>}>
@@ -1891,7 +1856,7 @@ function App() {
         </Suspense>
       ) : page === "Course" ? (
         <main className="wrap">
-          {drawer && <div className="shade" onClick={() => S(false)} />}
+          {drawer && <button type="button" className="shade" aria-label="Dismiss course menu" onClick={() => S(false)} />}
           <aside
             ref={outline}
             aria-label="Course modules"
@@ -2592,7 +2557,11 @@ function App() {
             </>
           ) : (
             <>
-              <p>Bookmark a lesson to find it here.</p>
+              <div className="emptySaved">
+                <Bookmark aria-hidden="true" />
+                <h2>Save a lesson for later</h2>
+                <p>Use the bookmark button on a lesson or lab to find it here.</p>
+              </div>
               <button
                 className="orange"
                 onClick={() => {

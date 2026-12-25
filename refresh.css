@@ -51,47 +51,6 @@ button.orange:hover:not(:disabled) {
 button:active:not(:disabled) {
   transform: scale(0.964);
 }
-.welcome {
-  grid-template-columns: 53% 1fr;
-}
-.vista,
-.courseBanner,
-.hero {
-  background:
-    radial-gradient(ellipse at 74% 95%, #e56a4a80, transparent 44%),
-    radial-gradient(ellipse at 83% 46%, #7864de66, transparent 51%),
-    linear-gradient(140deg, #161629, #262043 68%, #493058);
-  color: #fff8f3;
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-}
-.vista:before,
-.hero:before,
-.courseBanner:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(#fff5 1px, transparent 1.2px) 0 0/29px 29px;
-  opacity: 0.38;
-  mask-image: linear-gradient(145deg, transparent 13%, #000);
-  z-index: -1;
-}
-.vista {
-  padding: 5vh 5.2vw;
-}
-.vista h1 {
-  font-size: clamp(44px, min(6.7svh, 4.6vw), 84px);
-  line-height: 1.07;
-  margin-top: 6vh;
-  letter-spacing: -0.061em;
-}
-.vista em {
-  color: #ffa168;
-  background: linear-gradient(100deg, #ff8248, #ffcf8c);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
 .studio {
   position: absolute;
   isolation: isolate;
@@ -122,12 +81,6 @@ button:active:not(:disabled) {
 }
 .studio:has([data-drawn]) img {
   opacity: 0;
-}
-.vista .studio {
-  height: 60%;
-  width: 95%;
-  right: 2.5%;
-  bottom: 2%;
 }
 .studio:before {
   content: "";
@@ -653,7 +606,7 @@ article p {
   background: none;
   padding: 6px 0;
   font-size: 15px;
-  outline: none;
+  outline: 2px solid transparent;
   line-height: 1.4;
 }
 .chat form button {
@@ -694,31 +647,6 @@ article p {
   }
 }
 @media (max-width: 800px) {
-  .welcome {
-    display: block;
-  }
-  .vista {
-    padding: 22px 6vw;
-    height: clamp(184px, 29svh, 292px);
-  }
-  .vista h1 {
-    font-size: clamp(22px, 5.2vw, 36px);
-    margin: 0;
-  }
-  .vista .studio {
-    width: 52%;
-    height: 82%;
-    bottom: 0;
-    right: 0;
-  }
-  .vista:before {
-    z-index: -1;
-  }
-  .themeSwitch {
-    top: calc(16px - clamp(184px, 29svh, 292px));
-    width: 34px;
-    height: 34px;
-  }
   .credentials h2 {
     font-size: 28px;
   }
@@ -819,12 +747,6 @@ article p {
 }
 .stageGoal a svg {
   width: 13px;
-}
-@media (max-width: 800px) {
-  .entry .themeSwitch {
-    background: #18132b99;
-    color: #fff;
-  }
 }
 @media (max-width: 440px) {
   .variant select {

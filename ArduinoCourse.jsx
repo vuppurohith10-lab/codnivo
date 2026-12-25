@@ -1,3 +1,4 @@
+import { Chip } from "./HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -216,7 +217,7 @@ export default function ArduinoCourse({
 
   return (
     <main className="wrap">
-      {drawer && <div className="shade" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" className="shade" aria-label="Dismiss course menu" onClick={() => setDrawer(false)} />}
       <aside
         ref={outline}
         aria-label="Arduino course modules"
@@ -447,6 +448,7 @@ export default function ArduinoCourse({
         ) : (
           <>
             <div className="hero ardHero">
+              <Chip label="ATmega328P" />
               <div>
                 <strong>
                   MODULE {pad(mod.index)} · LESSON {pad(l.id)}

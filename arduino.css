@@ -103,31 +103,6 @@
   box-shadow: 0 2px 5px #12153818;
 }
 
-.ardHero {
-  background:
-    radial-gradient(ellipse at 82% 80%, #14b8a680, transparent 48%),
-    radial-gradient(ellipse at 20% 20%, #0284c740, transparent 52%),
-    linear-gradient(140deg, #0c2633, #0b4a5e 65%, #115e59) !important;
-}
-.ardHero strong {
-  color: #7dd3fc !important;
-}
-.ardHero::before {
-  opacity: 0.25;
-}
-.espHero {
-  background:
-    radial-gradient(ellipse at 82% 80%, #8b5cf680, transparent 48%),
-    radial-gradient(ellipse at 20% 20%, #06b6d440, transparent 52%),
-    linear-gradient(140deg, #171230, #311f63 65%, #164e63) !important;
-}
-.espHero strong {
-  color: #c4b5fd !important;
-}
-.espHero::before {
-  opacity: 0.25;
-}
-
 .bench {
   border-radius: 18px;
   overflow: hidden;
@@ -713,16 +688,6 @@
 
 .featuredCard.pico .featuredProgressBar > div {
   background: #0c9e79;
-}
-.hero.picoHero {
-  padding-right: 6%;
-  overflow-wrap: anywhere;
-  background:
-    radial-gradient(ellipse at 90% 115%, #12b58788, transparent 65%),
-    linear-gradient(125deg, #0b2331, #005749) !important;
-}
-.hero.picoHero strong {
-  color: #99f6d4 !important;
 }
 .picoMap {
   width: min(100%, 370px);

@@ -1,3 +1,4 @@
+import { Chip } from "./HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -396,7 +397,7 @@ export default function PicoCourse({
 
   return (
     <main className="wrap">
-      {drawer && <div className="shade" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" className="shade" aria-label="Dismiss course menu" onClick={() => setDrawer(false)} />}
       <aside
         ref={outline}
         aria-label="Raspberry Pi Pico course modules"
@@ -647,6 +648,7 @@ export default function PicoCourse({
         ) : (
           <>
             <div className="hero picoHero">
+              <Chip label="RP2040" />
               <div>
                 <strong>
                   PI PICO · MODULE {pad(mod.index)} · LAB {pad(l.id)}
