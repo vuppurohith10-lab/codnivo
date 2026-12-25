@@ -50,6 +50,188 @@
   color: #f59e0b;
   fill: #f59e0b;
 }
+/* macOS-style Python 3 IDE matching Codnivo's C Compiler */
+.pythonLab.pyIde {
+  border: 1px solid #2b3245;
+  border-radius: 16px;
+  background: #141925;
+  color: #e6eef9;
+  overflow: hidden;
+  margin: 18px 0;
+  box-shadow: 0 18px 42px -24px rgba(15, 23, 42, 0.72);
+}
+.pyIdeBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #1d2333;
+  border-bottom: 1px solid #2b3245;
+  flex-wrap: wrap;
+}
+.pyDots {
+  display: inline-flex;
+  gap: 6px;
+  margin-right: 4px;
+}
+.pyDots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  display: block;
+}
+.pyDots i:nth-child(1) { background: #ff5f57; }
+.pyDots i:nth-child(2) { background: #febc2e; }
+.pyDots i:nth-child(3) { background: #28c840; }
+.pyFilename {
+  font: 600 13px "JetBrains Mono", ui-monospace, monospace;
+  color: #cbd5e1;
+}
+.pyPresetSelect {
+  margin-left: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+  font: 500 12px inherit;
+  cursor: pointer;
+}
+.pyIdeIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+.pyIdeIconBtn:hover {
+  background: #334155;
+  color: #fff;
+}
+.pyIdeIconBtn svg {
+  width: 14px;
+  height: 14px;
+}
+.pythonLab.pyIde .pyRunBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 14px;
+  background: linear-gradient(180deg, #ff762e, #ed500e) !important;
+  color: #ffffff !important;
+  font: 650 13px inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pythonLab.pyIde .pyRunBtn:hover { filter: brightness(1.06); }
+.pythonLab.pyIde .pyRunBtn svg { width: 13px; height: 13px; color: #fff; }
+.pyAiBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(37, 99, 235, 0.22);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pyAiBanner svg { width: 14px; height: 14px; }
+.pySource {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  background: #0f1420;
+  overflow: hidden;
+}
+.pyLines {
+  margin: 0;
+  padding: 14px 8px 14px 4px;
+  text-align: right;
+  font: 13.5px/24px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #54627c;
+  background: #0c101b;
+  border-right: 1px solid #20283b;
+  user-select: none;
+  overflow: hidden;
+}
+.pyLines .errLine {
+  color: #fb7185;
+  font-weight: 700;
+}
+.pyHighlight,
+.pyTextarea {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 14px 16px;
+  font: 13.5px/24px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  border: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.pyHighlight {
+  pointer-events: none;
+  color: #e6eef9;
+}
+.pyTextarea {
+  background: transparent;
+  color: transparent;
+  caret-color: #f8fafc;
+  resize: none;
+  outline: none;
+}
+.pythonLab.pyIde .pyLabIo {
+  border-top: 1px solid #2b3245;
+  background: #141925;
+}
+.pythonLab.pyIde .pyStdinWrap span,
+.pythonLab.pyIde .pyOutHead span {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pythonLab.pyIde .pyStdinWrap textarea {
+  background: #0f1420;
+  color: #e2e8f0;
+  border: 1px solid #2b3245;
+  border-radius: 8px;
+}
+.pyOutHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pyOutMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pyOutMeta small.ok { color: #34d399; font-weight: 700; }
+.pyOutMeta small.err { color: #fb7185; font-weight: 700; }
+.pyClearOutBtn {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+}
+.pyClearOutBtn:hover { color: #f8fafc; }
+.pyClearOutBtn svg { width: 13px; height: 13px; }
 .pythonLab {
   border: 1px solid var(--line);
   border-radius: 16px;

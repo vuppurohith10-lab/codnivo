@@ -20,6 +20,7 @@ import {
 import { reference } from "../courses/c/catalog.js";
 import { useCurrentEditor } from "./NivoEditor.jsx";
 import { streamAnswer } from "./nivo-client.js";
+import { detectProjectRequest, buildSandboxProject } from "./project-builder.js";
 import "./nivo.css";
 const isMac =
   typeof navigator !== "undefined" &&
@@ -110,6 +111,81 @@ function Resource({ item }) {
     </a>
   );
 }
+function ProjectWizard({ spec, onCreate, onCancel }) {
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(spec.fields.map((f) => [f.key, f.value])),
+  );
+  const [err, setErr] = useState("");
+  function update(key, val) {
+    setValues((prev) => ({ ...prev, [key]: val }));
+    setErr("");
+  }
+  function submit(e) {
+    e?.preventDefault?.();
+    try {
+      const project = buildSandboxProject(spec, values);
+      onCreate(project, values);
+    } catch (error) {
+      setErr(error?.message || "Could not create project with those values.");
+    }
+  }
+  return (
+    <div className="nivoWizard" role="region" aria-label="Configure AI project">
+      <div className="nivoWizardHead">
+        <Sparkles aria-hidden="true" />
+        <strong>Configure {names[spec.track]} Project</strong>
+      </div>
+      {spec.parts?.length > 0 && (
+        <div className="nivoWizardParts">
+          {spec.parts.map((p) => (
+            <span key={p}>{p.toUpperCase()}</span>
+          ))}
+        </div>
+      )}
+      <p className="nivoWizardHint">
+        Enter your preferred component values below, then create and load the project directly into your sandbox.
+      </p>
+      <div className="nivoWizardFields">
+        {spec.fields.map((f) => (
+          <label key={f.key} className="nivoWizardField">
+            <span>{f.label}</span>
+            {f.type === "select" ? (
+              <select
+                value={values[f.key]}
+                onChange={(e) => update(f.key, e.target.value)}
+              >
+                {f.options.map(([val, lbl]) => (
+                  <option key={val} value={val}>{lbl}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type={f.type}
+                min={f.min}
+                max={f.max}
+                value={values[f.key]}
+                onChange={(e) =>
+                  update(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)
+                }
+              />
+            )}
+          </label>
+        ))}
+      </div>
+      {err && <p className="nivoWizardErr" role="alert">{err}</p>}
+      <div className="nivoWizardActions">
+        <button type="button" className="nivoWizardCancel" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="nivoWizardCreate" onClick={submit}>
+          <Sparkles aria-hidden="true" />
+          Create &amp; Load Project
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function promptsFor(track, tab) {
   if (tab === "coding" || tab === "quiz")
     return [
@@ -125,26 +201,26 @@ function promptsFor(track, tab) {
   if (tab === "sandbox")
     return [
       [
+        Sparkles,
+        track === "c"
+          ? "Make a student grade tracker"
+          : track === "python"
+            ? "Make an interactive calculator"
+            : "Make a project with TFT LCD and potentiometer",
+      ],
+      [
+        Sparkles,
+        track === "c"
+          ? "Build a temperature converter"
+          : track === "python"
+            ? "Create a PyQt5 control panel"
+            : "Build a weather station with BME280 and OLED",
+      ],
+      [
         ScanSearch,
         track === "c" || track === "python"
           ? "Help me debug my program"
           : "Help me check my wiring",
-      ],
-      [
-        Code2,
-        track === "c" || track === "python"
-          ? "Explain my program"
-          : "Explain my sketch",
-      ],
-      [
-        Lightbulb,
-        track === "c"
-          ? "Suggest a short loop exercise"
-          : track === "python"
-            ? "Suggest a short Python mini-project"
-            : track === "rpi"
-              ? "Compare SPI vs I2C for Pi 4"
-              : "Give me a small project for " + names[track],
       ],
     ];
   return [
@@ -245,6 +321,23 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
   async function send(value) {
     const question = value.trim();
     if (request.current || !question || question.length > 900) return;
+
+    // Sandbox-only AI Project Builder: detect project prompts & ask user for component values
+    if (sandbox && !attachment) {
+      const spec = detectProjectRequest(question, track);
+      if (spec) {
+        type("");
+        notify("");
+        pinned.current = true;
+        save((prev) => [
+          ...prev.slice(-37),
+          { from: "student", text: question },
+          { from: "wizard", spec },
+        ]);
+        return;
+      }
+    }
+
     const snapshot = attachment?.trim() || "";
     const previous = history
       .filter((m) => m.from !== "notes" && !m.private)
@@ -461,7 +554,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               {quick.map(([Icon, q], i) => (
                 <button
                   key={q}
-                  onClick={() => (sandbox && i < 2 ? review(q) : send(q))}
+                  onClick={() => (sandbox && i === 2 ? review(q) : send(q))}
                 >
                   <Icon />
                   {q}
@@ -471,7 +564,51 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
             </div>
           )}
           {history.map(
-            ({ from, text, related, reason, retry, private: attached }, i) => (
+            (msg, i) => {
+              if (msg.from === "wizard") {
+                return (
+                  <ProjectWizard
+                    key={"wiz-" + i}
+                    spec={msg.spec}
+                    onCancel={() =>
+                      save((prev) =>
+                        prev.map((m, idx) =>
+                          idx === i
+                            ? { from: "notes", reason: "Project builder", text: "Canceled — ask anytime to build another project." }
+                            : m,
+                        ),
+                      )
+                    }
+                    onCreate={(project) => {
+                      window.dispatchEvent(
+                        new CustomEvent("codnivo:apply-project", {
+                          detail: { track, project },
+                        }),
+                      );
+                      const summaryLines = [
+                        `**Created & loaded: ${project.title}**`,
+                        project.parts?.length
+                          ? `Components wired (${project.parts.length}): ${project.parts.map((p) => `\`${p.label}\``).join(", ")}`
+                          : "",
+                        track === "rpi"
+                          ? "Click **Download .json** in the Raspberry Pi panel to import straight into `/pi-lab/`, or copy the starter code."
+                          : "Your code is loaded in the sandbox — click **Start** / **Run code** to test it live!",
+                      ]
+                        .filter(Boolean)
+                        .join("\n\n");
+                      save((prev) =>
+                        prev.map((m, idx) =>
+                          idx === i
+                            ? { from: "assistant", text: summaryLines }
+                            : m,
+                        ),
+                      );
+                    }}
+                  />
+                );
+              }
+              const { from, text, related, reason, retry, private: attached } = msg;
+              return (
               <div className={"bubble " + from} key={i}>
                 {from === "student" && attached && (
                   <small>
@@ -501,7 +638,8 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                   </button>
                 )}
               </div>
-            ),
+              );
+            },
           )}
           {waiting &&
             (partial ? (

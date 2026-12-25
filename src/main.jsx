@@ -749,6 +749,23 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     code,
     diagnostic: out?.match(/^.*(?:error:|warning:).*$/gmi)?.slice(0, 3).join("\n"),
   }));
+  effect(() => {
+    if (!full) return;
+    const onApply = (e) => {
+      if (e.detail?.track !== "c" || !e.detail?.project) return;
+      const proj = e.detail.project;
+      stop();
+      const nextCode = proj.code || lesson.code;
+      const nextIn = proj.stdin ?? "";
+      C(nextCode);
+      I(nextIn);
+      O(`AI project loaded: ${proj.title || "C17 project"} — click Run code.`);
+      storageSet(key, nextCode);
+      storageSet(inputKey, nextIn);
+    };
+    window.addEventListener("codnivo:apply-project", onApply);
+    return () => window.removeEventListener("codnivo:apply-project", onApply);
+  }, [full, key, inputKey, lesson.code]);
   const worker = useRef(),
     timer = useRef(),
     pre = useRef(),
@@ -2698,6 +2715,21 @@ function App() {
                   <Cpu aria-hidden="true"/> Raspberry Pi 4
                 </button>
               </MotionRail>
+              {["c", "python", "rpi"].includes(activeTrack) && (
+                <Tutor
+                  key={"sandbox-" + activeTrack + "-" + (demo?.id ?? "pg")}
+                  lesson={demo && activeTrack === "c" ? demo : null}
+                  track={activeTrack}
+                  tab={demo && activeTrack === "c" ? "lesson" : "sandbox"}
+                  project={
+                    activeTrack === "rpi"
+                      ? "Raspberry Pi 4 Simulator"
+                      : activeTrack === "python"
+                        ? "Python 3 Sandbox"
+                        : "C17 Compiler"
+                  }
+                />
+              )}
               {activeTrack === "rpi" ? (
                 <Suspense fallback={<p role="status">Loading Raspberry Pi 4 simulator…</p>}>
                   <RpiLab key="rpi-pg" exampleName="Traffic light" />
@@ -2726,11 +2758,6 @@ function App() {
                       Back to {demo.title}
                     </button>
                   )}
-                  <Tutor
-                    key={"compiler-" + (demo?.id ?? "sandbox")}
-                    lesson={demo ?? null}
-                    tab={demo ? "lesson" : "sandbox"}
-                  />
                   <Editor
                     key={demo?.id ?? "playground"}
                     full={!demo}

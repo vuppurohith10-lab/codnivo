@@ -1,6 +1,145 @@
-import React, { useEffect, useState } from "react";
-import { Play, RotateCcw, Copy, Check, Terminal, FileText, Cloud, Sun, CloudRain, CloudSun } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Play,
+  RotateCcw,
+  Copy,
+  Check,
+  Download,
+  FileText,
+  Cloud,
+  Sun,
+  CloudRain,
+  CloudSun,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { runPython } from "./python-sim.js";
+import { useNivoEditor } from "../../ai/NivoEditor.jsx";
+import "../../styles/python.css";
+
+const PY_SANDBOX_KEY = "codnivo_py_sandbox_code";
+const PY_SANDBOX_STDIN = "codnivo_py_sandbox_stdin";
+
+const PYTHON_PRESETS = [
+  {
+    id: "hello",
+    label: "Hello & loops",
+    stdin: "",
+    code: `# Python 3 Sandbox — Hello & Loops
+name = "Codnivo"
+for i in range(1, 5):
+    print(f"{i}. Hello from {name}!")`,
+  },
+  {
+    id: "calc",
+    label: "Calculator",
+    stdin: "12\n*\n8\n",
+    code: `# Interactive Calculator (uses stdin below)
+a = float(input("First number: "))
+op = input("Operator (+ - * /): ").strip()
+b = float(input("Second number: "))
+
+if op == "+":
+    print("Result:", a + b)
+elif op == "-":
+    print("Result:", a - b)
+elif op == "*":
+    print("Result:", a * b)
+elif op == "/":
+    print("Result:", "Cannot divide by zero" if b == 0 else a / b)
+else:
+    print("Unknown operator:", op)`,
+  },
+  {
+    id: "oop",
+    label: "OOP sensor logger",
+    stdin: "",
+    code: `# Object-Oriented Sensor Tracker
+class Sensor:
+    def __init__(self, name, unit):
+        self.name = name
+        self.unit = unit
+        self.readings = []
+
+    def add(self, value):
+        self.readings.append(value)
+
+    def average(self):
+        return sum(self.readings) / len(self.readings) if self.readings else 0
+
+temp = Sensor("BME280 Temp", "°C")
+for v in (23.4, 24.1, 24.8, 25.0):
+    temp.add(v)
+print(f"{temp.name}: avg = {temp.average():.2f} {temp.unit}")`,
+  },
+  {
+    id: "files",
+    label: "Virtual file I/O",
+    stdin: "",
+    code: `# Write and read a virtual file
+with open("notes.txt", "w") as f:
+    f.write("Codnivo Python 3\\n")
+    f.write("Zero-install sandbox!\\n")
+
+with open("notes.txt", "r") as f:
+    print(f.read())`,
+  },
+  {
+    id: "pyqt",
+    label: "PyQt5 preview UI",
+    stdin: "",
+    code: `from PyQt5.QtWidgets import QApplication, QMainWindow, QLabel, QPushButton, QVBoxLayout, QWidget
+
+app = QApplication([])
+win = QMainWindow()
+win.setWindowTitle("Codnivo Control Panel")
+root = QWidget()
+layout = QVBoxLayout()
+layout.addWidget(QLabel("Welcome to PyQt5 in browser!"))
+layout.addWidget(QPushButton("Start telemetry"))
+root.setLayout(layout)
+win.setCentralWidget(root)
+win.show()`,
+  },
+];
+
+const PY_KEYWORDS = new Set([
+  "False", "None", "True", "and", "as", "assert", "break", "case", "class",
+  "continue", "def", "del", "elif", "else", "except", "finally", "for", "from",
+  "global", "if", "import", "in", "is", "lambda", "match", "nonlocal", "not",
+  "or", "pass", "raise", "return", "try", "while", "with", "yield",
+]);
+const PY_BUILTINS = new Set([
+  "print", "input", "len", "range", "int", "float", "str", "bool", "list",
+  "dict", "set", "tuple", "sum", "min", "max", "abs", "round", "sorted",
+  "enumerate", "zip", "open", "type", "isinstance", "super", "repr", "format",
+]);
+
+function highlightPython(source) {
+  const tokenRe =
+    /(#[^\n]*|f?(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|@\w+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\s\w]+)/g;
+  const parts = [];
+  let last = 0;
+  let m;
+  let idx = 0;
+  while ((m = tokenRe.exec(source))) {
+    if (m.index > last) parts.push(source.slice(last, m.index));
+    const tok = m[0];
+    let color = "#e6eef9";
+    if (tok.startsWith("#")) color = "#7c8da6";
+    else if (/^f?["']/.test(tok)) color = "#a5e089";
+    else if (tok.startsWith("@")) color = "#fbbf24";
+    else if (/^\d/.test(tok)) color = "#f7a668";
+    else if (PY_KEYWORDS.has(tok)) color = "#c792ea";
+    else if (PY_BUILTINS.has(tok)) color = "#7ecbff";
+    else if (/^[A-Za-z_]\w*$/.test(tok)) color = "#e6eef9";
+    else color = "#89ddff";
+    parts.push(<span key={idx++} style={{ color }}>{tok}</span>);
+    last = tokenRe.lastIndex;
+  }
+  if (last < source.length) parts.push(source.slice(last));
+  return parts;
+}
 
 const SAMPLE_WEATHER = {
   london: { name: "London", temp: 14, desc: "Scattered clouds", icon: "cloud" },
@@ -134,7 +273,6 @@ function InteractiveLayout({ layout, logEvent }) {
   );
 }
 
-// Parse only a safe allowlist of visual CSS properties from QSS strings.
 function parseSafeStyle(css) {
   const out = {};
   if (!css) return out;
@@ -242,77 +380,249 @@ function WeatherPreview() {
 }
 
 export default function PythonLab({ lesson, onCodeChange, full = false }) {
-  const starterCode =
-    lesson?.code ??
-    `# Python 3 Browser Playground\nname = "Codnivo"\nfor i in range(1, 4):\n    print(f"{i}. Hello from {name}!")`;
+  const starterCode = lesson?.code ?? PYTHON_PRESETS[0].code;
   const starterStdin = lesson?.stdin ?? "";
-  const [code, setCode] = useState(starterCode);
-  const [stdin, setStdin] = useState(starterStdin);
+  const [code, setCode] = useState(() => {
+    if (full) {
+      try {
+        return localStorage.getItem(PY_SANDBOX_KEY) || starterCode;
+      } catch {}
+    }
+    return starterCode;
+  });
+  const [stdin, setStdin] = useState(() => {
+    if (full) {
+      try {
+        return localStorage.getItem(PY_SANDBOX_STDIN) ?? starterStdin;
+      } catch {}
+    }
+    return starterStdin;
+  });
   const [result, setResult] = useState(null);
+  const [elapsedMs, setElapsedMs] = useState(null);
   const [copied, setCopied] = useState(false);
   const [uiEvents, setUiEvents] = useState([]);
+  const [aiBanner, setAiBanner] = useState("");
+  const preRef = useRef(null);
+  const numRef = useRef(null);
 
   useEffect(() => {
     onCodeChange?.(code);
-  }, [code, onCodeChange]);
+    if (full) {
+      try {
+        localStorage.setItem(PY_SANDBOX_KEY, code);
+      } catch {}
+    }
+  }, [code, onCodeChange, full]);
+
+  useEffect(() => {
+    if (full) {
+      try {
+        localStorage.setItem(PY_SANDBOX_STDIN, stdin);
+      } catch {}
+    }
+  }, [stdin, full]);
+
+  useNivoEditor(() => ({
+    code,
+    diagnostic: result?.error || "",
+    signals: stdin ? `stdin:\n${stdin}` : "",
+  }));
+
+  // Listen for Nivo AI sandbox project generation events
+  useEffect(() => {
+    if (!full) return;
+    const onApply = (e) => {
+      if (e.detail?.track !== "python" || !e.detail?.project) return;
+      const proj = e.detail.project;
+      setCode(proj.code || starterCode);
+      setStdin(proj.stdin ?? "");
+      setResult(null);
+      setElapsedMs(null);
+      setUiEvents([]);
+      setAiBanner(`Loaded AI project: ${proj.title || "Python project"}`);
+      setTimeout(() => setAiBanner(""), 5000);
+    };
+    window.addEventListener("codnivo:apply-project", onApply);
+    return () => window.removeEventListener("codnivo:apply-project", onApply);
+  }, [full, starterCode]);
+
+  const highlighted = useMemo(() => highlightPython(code + "\n"), [code]);
+  const lineCount = useMemo(() => code.split("\n").length, [code]);
+  const errLine = useMemo(() => {
+    const m = result?.error?.match(/line\s+(\d+)/i);
+    return m ? Number(m[1]) : 0;
+  }, [result?.error]);
 
   function handleRun() {
     setUiEvents([]);
-    setResult(runPython(code, stdin));
+    const t0 = performance.now();
+    const res = runPython(code, stdin);
+    setElapsedMs(Math.max(1, Math.round(performance.now() - t0)));
+    setResult(res);
   }
 
   function handleReset() {
     setCode(starterCode);
     setStdin(starterStdin);
     setResult(null);
+    setElapsedMs(null);
     setUiEvents([]);
+    setAiBanner("");
+    if (full) {
+      try {
+        localStorage.removeItem(PY_SANDBOX_KEY);
+        localStorage.removeItem(PY_SANDBOX_STDIN);
+      } catch {}
+    }
+  }
+
+  function handleDownload() {
+    const blob = new Blob([code], { type: "text/x-python;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "main.py";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied(false), 1600);
     } catch {}
   }
 
+  function onEditorKeyDown(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      handleRun();
+      return;
+    }
+    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    const el = e.currentTarget;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    if (e.key === "Tab" && start === end) {
+      e.preventDefault();
+      const next = code.slice(0, start) + "    " + code.slice(end);
+      setCode(next);
+      requestAnimationFrame(() => {
+        el.selectionStart = el.selectionEnd = start + 4;
+      });
+    } else if (e.key === "Enter" && !e.shiftKey) {
+      const lineStart = code.lastIndexOf("\n", start - 1) + 1;
+      const current = code.slice(lineStart, start);
+      const baseIndent = current.match(/^\s*/)?.[0] || "";
+      const extra = /:\s*$/.test(current.trimEnd()) ? "    " : "";
+      if (baseIndent || extra) {
+        e.preventDefault();
+        const insert = "\n" + baseIndent + extra;
+        const next = code.slice(0, start) + insert + code.slice(end);
+        setCode(next);
+        requestAnimationFrame(() => {
+          el.selectionStart = el.selectionEnd = start + insert.length;
+        });
+      }
+    }
+  }
+
+  const height = full
+    ? 390
+    : Math.max(196, Math.min(410, lineCount * 24 + 34));
   const guiWindow = result?.gui?.[0];
   const logEvent = (msg) => setUiEvents((prev) => [...prev.slice(-4), msg]);
 
   return (
-    <section className={full ? "pythonLab full" : "pythonLab"} aria-label="Python 3 interactive runner">
-      <div className="pyLabToolbar">
-        <div className="pyLabTitle">
-          <Terminal aria-hidden="true" />
-          <span>Python 3 Runner</span>
-          <small>Zero-install · Safe offline sandbox</small>
-        </div>
-        <div className="pyLabActions">
-          <button type="button" className="pyBtn ghost" onClick={handleCopy} aria-label="Copy Python code">
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? "Copied" : "Copy"}
-          </button>
-          <button type="button" className="pyBtn ghost" onClick={handleReset} aria-label="Reset code">
-            <RotateCcw aria-hidden="true" />
-            Reset
-          </button>
-          <button type="button" className="pyBtn primary" onClick={handleRun}>
-            <Play aria-hidden="true" />
-            Run code
-          </button>
-        </div>
+    <section
+      className={full ? "pythonLab pyIde full" : "pythonLab pyIde"}
+      aria-label="Python 3 compiler and runner"
+    >
+      <div className="pyIdeBar">
+        <span className="pyDots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="pyFilename">main.py</span>
+        {full && (
+          <select
+            className="pyPresetSelect"
+            aria-label="Load Python starter preset"
+            defaultValue=""
+            onChange={(e) => {
+              const p = PYTHON_PRESETS.find((x) => x.id === e.target.value);
+              if (!p) return;
+              setCode(p.code);
+              setStdin(p.stdin);
+              setResult(null);
+              setElapsedMs(null);
+              e.target.value = "";
+            }}
+          >
+            <option value="" disabled>Presets…</option>
+            {PYTHON_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>{p.label}</option>
+            ))}
+          </select>
+        )}
+        <div className="grow" />
+        <button type="button" className="pyIdeIconBtn" onClick={handleReset} title="Reset code" aria-label="Reset code">
+          <RotateCcw aria-hidden="true" />
+        </button>
+        <button type="button" className="pyIdeIconBtn" onClick={handleCopy} title="Copy code" aria-label="Copy Python code">
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        </button>
+        <button type="button" className="pyIdeIconBtn" onClick={handleDownload} title="Download main.py" aria-label="Download main.py">
+          <Download aria-hidden="true" />
+        </button>
+        <button type="button" className="pyRunBtn" onClick={handleRun} title="Run code (Ctrl/⌘ + Enter)">
+          <Play aria-hidden="true" fill="currentColor" />
+          Run code
+        </button>
       </div>
 
-      <textarea
-        className="pyCodeEditor"
-        aria-label="Python source code"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        rows={Math.min(20, Math.max(8, code.split("\n").length + 1))}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-      />
+      {aiBanner && (
+        <div className="pyAiBanner" role="status">
+          <Sparkles aria-hidden="true" />
+          <span>{aiBanner}</span>
+        </div>
+      )}
+
+      <div className="pySource" style={{ height }}>
+        <pre ref={numRef} className="pyLines" aria-hidden="true">
+          {Array.from({ length: lineCount }, (_, i) => (
+            <span key={i} className={errLine === i + 1 ? "errLine" : ""}>
+              {i + 1}
+              {"\n"}
+            </span>
+          ))}
+        </pre>
+        <pre ref={preRef} className="pyHighlight" aria-hidden="true">
+          {highlighted}
+        </pre>
+        <textarea
+          id="py-source-code"
+          className="pyTextarea"
+          aria-label="Python source code"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          wrap="off"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={onEditorKeyDown}
+          onScroll={(e) => {
+            if (preRef.current) {
+              preRef.current.scrollTop = e.target.scrollTop;
+              preRef.current.scrollLeft = e.target.scrollLeft;
+            }
+            if (numRef.current) numRef.current.scrollTop = e.target.scrollTop;
+          }}
+        />
+      </div>
 
       <div className="pyLabIo">
         <label className="pyStdinWrap">
@@ -328,13 +638,35 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
         </label>
 
         <div className="pyOutputWrap" aria-live="polite">
-          <span>Console output</span>
+          <div className="pyOutHead">
+            <span>Console output</span>
+            <div className="pyOutMeta">
+              {elapsedMs !== null && (
+                <small className={result?.error ? "err" : "ok"}>
+                  {result?.error ? "exit 1" : "exit 0"} · {elapsedMs} ms
+                </small>
+              )}
+              {result !== null && (
+                <button
+                  type="button"
+                  className="pyClearOutBtn"
+                  onClick={() => { setResult(null); setElapsedMs(null); }}
+                  aria-label="Clear console output"
+                >
+                  <Trash2 aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
           <pre className={result?.error ? "pyOut error" : "pyOut"}>
             {result === null
-              ? "Click “Run code” to execute this Python program."
+              ? "Click “Run code” (or Ctrl/⌘ + Enter) to execute this Python program."
               : result.error
                 ? result.error
-                : result.output || (result.gui?.length ? "PyQt5 preview window rendered below." : "(Program finished with no printed output.)")}
+                : result.output ||
+                  (result.gui?.length
+                    ? "PyQt5 preview window rendered below."
+                    : "(Program finished with no printed output.)")}
           </pre>
         </div>
       </div>

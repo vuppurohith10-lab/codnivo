@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { prepareTutor, studyNotes, matchLesson } from "../src/ai/tutor.js";
 import { snapshotText } from "../src/ai/nivo-client.js";
+import { detectProjectRequest, buildSandboxProject } from "../src/ai/project-builder.js";
+import { createArduinoRuntime } from "../src/simulators/hardware/arduino-sim.js";
+import { runPython } from "../src/courses/python/python-sim.js";
 import { lessons } from "../src/courses/c/catalog.js";
 import { arduinoLessons } from "../src/courses/arduino/arduino-course.js";
 import { esp32Lessons } from "../src/courses/esp32/esp32-course.js";
@@ -55,4 +58,48 @@ assert.ok(!redacted.includes("pass123"), "WiFi secret leaked");
 assert.ok(!redacted.includes("sk-abcdefghijklmnop"), "API key leaked");
 assert.ok(redacted.includes("int x = 1;"));
 
-console.log("Nivo AI tests passed across all 6 modules (C, Python, Arduino, ESP32, Pico, Raspberry Pi 4).");
+// Sandbox AI Project Builder across ALL 6 tracks
+for (const hw of ["arduino", "esp32", "pico"]) {
+  const spec = detectProjectRequest("make a project which consists of tft lcd and potentiometer", hw);
+  assert.ok(spec, `Expected hardware wizard spec on ${hw}`);
+  assert.deepEqual(spec.parts.sort(), ["pot", "tft"]);
+  assert.equal(
+    spec.fields.find((f) => f.key === "potValue").max,
+    hw === "arduino" ? 1023 : 4095,
+    `Wrong ADC max on ${hw}`,
+  );
+  const built = buildSandboxProject(spec, {
+    title: "My TFT Pot Lab",
+    tftTitle: "VOLT METER",
+    tftTheme: "emerald",
+    potValue: hw === "arduino" ? 700 : 2800,
+    potThreshold: hw === "arduino" ? 600 : 2500,
+  });
+  assert.equal(built.parts.length, 2);
+  assert.ok(built.code.includes("VOLT METER"));
+  const rt = createArduinoRuntime({ board: built.board, initialParts: built.parts, speed: 4 });
+  const task = rt.start(built.code);
+  await Promise.race([new Promise((r) => setTimeout(r, 80)), task]);
+  assert.equal(rt.snapshot().running, true, `Generated TFT+Pot sketch failed to run on ${hw}`);
+  rt.stop();
+  await task;
+}
+
+const rpiSpec = detectProjectRequest("make a project with tft lcd, potentiometer and bme280", "rpi");
+assert.ok(rpiSpec && rpiSpec.parts.includes("tft") && rpiSpec.parts.includes("pot") && rpiSpec.parts.includes("bme280"));
+const rpiBuilt = buildSandboxProject(rpiSpec, { title: "Pi Weather TFT", tftTitle: "PI WEATHER" });
+assert.ok(rpiBuilt.code.includes("ili9341") && rpiBuilt.code.includes("spidev") && JSON.parse(rpiBuilt.piJson).parts.length === 3);
+
+const pySpec = detectProjectRequest("make a calculator program", "python");
+assert.ok(pySpec);
+const pyBuilt = buildSandboxProject(pySpec, { title: "My Calc", stdin: "10, *, 6" });
+const pyRes = runPython(pyBuilt.code, pyBuilt.stdin);
+assert.equal(pyRes.error, null, `Generated Python calc errored: ${pyRes.error}`);
+assert.ok(pyRes.output.includes("60"), `Expected 60 in output: ${pyRes.output}`);
+
+const cSpec = detectProjectRequest("build a temperature converter", "c");
+assert.ok(cSpec);
+const cBuilt = buildSandboxProject(cSpec, { title: "Temp Conv", stdin: "32", threshold: 30 });
+assert.ok(cBuilt.code.includes("int main(void)") && cBuilt.code.includes("30.0"));
+
+console.log("Nivo AI tests & Sandbox Project Builder passed across all 6 modules (C, Python, Arduino, ESP32, Pico, Raspberry Pi 4).");
