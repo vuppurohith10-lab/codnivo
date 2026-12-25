@@ -81,6 +81,11 @@ writeFileSync(
   Cache-Control: public, max-age=86400
 
 /pi-lab/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  ! Permissions-Policy
+  ! Cross-Origin-Opener-Policy
+  ! Cross-Origin-Resource-Policy
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
