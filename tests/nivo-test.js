@@ -89,6 +89,8 @@ const rpiSpec = detectProjectRequest("make a project with tft lcd, potentiometer
 assert.ok(rpiSpec && rpiSpec.parts.includes("tft") && rpiSpec.parts.includes("pot") && rpiSpec.parts.includes("bme280"));
 const rpiBuilt = buildSandboxProject(rpiSpec, { title: "Pi Weather TFT", tftTitle: "PI WEATHER" });
 assert.ok(rpiBuilt.code.includes("ili9341") && rpiBuilt.code.includes("spidev") && JSON.parse(rpiBuilt.piJson).parts.length === 3);
+const { parseProject } = await import("../apps/pi-lab/src/circuits.js");
+assert.equal(parseProject(rpiBuilt.piJson).parts.length, 3, "Generated Pi 4 JSON must pass parseProject()");
 
 const pySpec = detectProjectRequest("make a calculator program", "python");
 assert.ok(pySpec);

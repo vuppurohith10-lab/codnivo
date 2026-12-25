@@ -620,17 +620,29 @@ function generateRpiProject(spec, values) {
   const lines = [`# AI-Generated Raspberry Pi 4 Project: ${title}`, "from time import sleep"];
   const jsonParts = [];
 
+  const hasI2c = ["oled", "bme280", "lcd"].some((k) => parts.includes(k));
+  let nextCe = 0;
+  const pickCe = () => {
+    const ce = nextCe;
+    nextCe = nextCe === 0 ? 1 : 0;
+    return ce;
+  };
+  const tftCe = parts.includes("tft") ? pickCe() : null;
+  const adcCe = parts.includes("pot") ? pickCe() : null;
+  const mxCe = parts.includes("max7219") ? pickCe() : null;
+  const btnPin = hasI2c ? 5 : 2;
+
   if (parts.includes("pot")) {
     lines.push("import spidev");
-    jsonParts.push({ kind: "adc", ce: 0 });
+    jsonParts.push({ kind: "adc", ce: adcCe });
   }
   if (parts.includes("max7219")) {
     if (!parts.includes("pot")) lines.push("import spidev");
-    jsonParts.push({ kind: "matrix", ce: parts.includes("pot") ? 1 : 0 });
+    jsonParts.push({ kind: "matrix", ce: mxCe });
   }
   if (parts.includes("tft")) {
     lines.push("import board, digitalio", "from adafruit_rgb_display import ili9341", "from PIL import Image, ImageDraw");
-    jsonParts.push({ kind: "tft", ce: 0, dc: 25, rst: 24 });
+    jsonParts.push({ kind: "tft", ce: tftCe, dc: 25, rst: 24 });
   }
   if (parts.includes("oled")) {
     lines.push("import board, adafruit_ssd1306");
@@ -654,7 +666,7 @@ function generateRpiProject(spec, values) {
   }
   const gzImports = [];
   if (parts.includes("led")) { gzImports.push("LED"); jsonParts.push({ kind: "led", pin: 17, color: "Blue" }); }
-  if (parts.includes("button")) { gzImports.push("Button"); jsonParts.push({ kind: "button", pin: 2 }); }
+  if (parts.includes("button")) { gzImports.push("Button"); jsonParts.push({ kind: "button", pin: btnPin }); }
   if (parts.includes("pir")) { gzImports.push("MotionSensor"); jsonParts.push({ kind: "pir", pin: 16 }); }
   if (parts.includes("relay")) { gzImports.push("OutputDevice"); jsonParts.push({ kind: "relay", pin: 27 }); }
   if (parts.includes("buzzer")) { gzImports.push("Buzzer"); jsonParts.push({ kind: "buzzer", pin: 23 }); }
@@ -664,10 +676,10 @@ function generateRpiProject(spec, values) {
 
   lines.push("");
   if (parts.includes("pot")) {
-    lines.push("adc = spidev.SpiDev(); adc.open(0, 0); adc.max_speed_hz = 1000000");
+    lines.push(`adc = spidev.SpiDev(); adc.open(0, ${adcCe}); adc.max_speed_hz = 1000000`);
   }
   if (parts.includes("tft")) {
-    lines.push("tft = ili9341.ILI9341(board.SPI(), cs=digitalio.DigitalInOut(board.CE0), dc=digitalio.DigitalInOut(board.D25), rst=digitalio.DigitalInOut(board.D24), rotation=90)");
+    lines.push(`tft = ili9341.ILI9341(board.SPI(), cs=digitalio.DigitalInOut(board.CE${tftCe}), dc=digitalio.DigitalInOut(board.D25), rst=digitalio.DigitalInOut(board.D24), rotation=90)`);
   }
   if (parts.includes("oled")) {
     lines.push("oled = adafruit_ssd1306.SSD1306_I2C(128, 64, board.I2C(), addr=0x3C)");

@@ -32,9 +32,20 @@
   display: flex;
   flex-direction: column;
 }
+.rpiLabFrame .pyAiBanner {
+  background: #eff6ff;
+  color: #1e3a8a;
+  border-bottom-color: #bfdbfe;
+}
+[data-theme="dark"] .rpiLabFrame .pyAiBanner {
+  background: rgba(37, 99, 235, 0.24);
+  color: #dbeafe;
+  border-bottom-color: rgba(96, 165, 250, 0.35);
+}
 .rpiLabFrame iframe {
   width: 100%;
-  height: 620px;
+  height: min(740px, calc(100vh - 160px));
+  min-height: 580px;
   border: 0;
   display: block;
   background: #0f172a;
@@ -123,6 +134,7 @@
 }
 @media (max-width: 600px) {
   .rpiLabFrame iframe {
-    height: 480px;
+    height: 520px;
+    min-height: 480px;
   }
 }

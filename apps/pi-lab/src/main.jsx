@@ -29,7 +29,16 @@ import "./studio.css";
 import "./motion.css";
 
 const key = "codnivo:pi4-v2";
+const params =
+  typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+const isEmbedded = params?.get("embed") === "1";
+
 function initial() {
+  const requested = params?.get("example")?.trim().toLowerCase();
+  if (requested) {
+    const match = examples.find((ex) => ex.name.toLowerCase() === requested);
+    if (match) return match;
+  }
   try {
     return parseProject(
       localStorage.getItem(key) ?? localStorage.getItem("codnivo:pi4-v1"),
@@ -144,6 +153,27 @@ function App() {
       window.removeEventListener("keydown", keys, true);
     };
   });
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === "codnivo:pi-load" && typeof e.data.project === "string") {
+        try {
+          const parsed = parseProject(e.data.project);
+          load(parsed);
+          notify(`Loaded: ${e.data.title || "AI project"}`);
+        } catch {
+          notify("Could not load project — check pin assignments.");
+        }
+      } else if (e.data?.type === "codnivo:pi-example" && typeof e.data.name === "string") {
+        const match = examples.find(
+          (ex) => ex.name.toLowerCase() === e.data.name.toLowerCase(),
+        );
+        if (match) load(match);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
   function load(project) {
     setMenu("");
     close();
@@ -181,7 +211,7 @@ function App() {
     }
   }
   return (
-    <div className={"app" + (full ? " expanded" : "")}>
+    <div className={"app" + (full ? " expanded" : "") + (isEmbedded ? " embed" : "")}>
       <header>
         <div className="brand">
           <img src="./mark.svg" alt="" />

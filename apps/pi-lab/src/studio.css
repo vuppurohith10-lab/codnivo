@@ -850,3 +850,17 @@ main {
   background: #e0f7ed;
   color: #116444;
 }
+
+/* Seamless embedded layout inside Codnivo LMS & Simulator tabs */
+.app.embed header .brand,
+.app.embed header .divider,
+.app.embed header h1 {
+  display: none;
+}
+.app.embed header {
+  padding-inline: 10px;
+}
+.app.embed header nav {
+  margin-left: 0;
+  flex: 1;
+}
