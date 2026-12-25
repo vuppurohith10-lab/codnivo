@@ -1,0 +1,189 @@
+/* High-animation macOS frosted-glass login stage with 3D orbital canvas */
+.authPage {
+  position: relative;
+  overflow-x: clip;
+}
+.authCanvas3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.72;
+}
+.authPage > header,
+.authPage > main,
+.authPage > footer {
+  position: relative;
+  z-index: 2;
+}
+.authOrb {
+  position: fixed;
+  border-radius: 999px;
+  filter: blur(72px);
+  opacity: 0.34;
+  pointer-events: none;
+  z-index: 0;
+  animation: authFloat 14s ease-in-out infinite alternate;
+}
+.authOrb.a {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, #3b82f6, transparent 70%);
+  top: -110px;
+  left: -80px;
+}
+.authOrb.b {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, #f59e0b, transparent 70%);
+  bottom: -100px;
+  right: -70px;
+  animation-delay: -6s;
+}
+@keyframes authFloat {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(38px, 26px, 0) scale(1.08); }
+}
+.intro.blueprint .authShowcase {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
+}
+.intro.blueprint .authEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #e0f2fe;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(12px);
+}
+.intro.blueprint .authEyebrow svg {
+  width: 14px;
+  height: 14px;
+}
+.intro.blueprint .authShowcase h2 {
+  display: block;
+  margin: 0;
+  max-width: 15ch;
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+.intro.blueprint .authShowcase h2 span {
+  background: linear-gradient(120deg, #60a5fa, #38bdf8, #fbbf24);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.intro.blueprint .authShowcase p {
+  margin: 0;
+  max-width: 46ch;
+  color: #dbeafe;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+.intro.blueprint .authTrackPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.intro.blueprint .authPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #0f172a;
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.45);
+}
+.intro.blueprint .authPill svg {
+  width: 14px;
+  height: 14px;
+}
+.intro.blueprint .authPill.blue svg { color: #2563eb; }
+.intro.blueprint .authPill.amber svg { color: #d97706; }
+.intro.blueprint .authPill.cyan svg { color: #0284c7; }
+.intro.blueprint .authPill.violet svg { color: #7c3aed; }
+.intro.blueprint .authPill.emerald svg { color: #059669; }
+.intro.blueprint .authPill.rose svg { color: #e11d48; }
+.intro.blueprint .authTrustRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  font-weight: 550;
+}
+.intro.blueprint .authTrustRow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.intro.blueprint .authTrustRow svg {
+  width: 14px;
+  height: 14px;
+  color: #34d399;
+}
+.intro.blueprint .launchActions {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 780px) {
+  .intro.blueprint .studio {
+    position: relative !important;
+    inset: auto !important;
+    right: auto !important;
+    top: auto !important;
+    width: 180px !important;
+    height: 150px !important;
+    margin: 18px auto 0 !important;
+  }
+}
+.authCardGlass {
+  box-sizing: border-box;
+  width: min(100%, 428px);
+  padding: 32px 28px 28px;
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  background: rgba(255, 255, 255, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 24px 60px -24px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  border-radius: 22px !important;
+}
+@media (max-width: 780px) {
+  .authCardGlass {
+    padding: 24px 20px 22px;
+  }
+}
+[data-theme="dark"] .authCardGlass {
+  background: rgba(18, 22, 36, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow:
+    0 28px 64px -22px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .authOrb,
+  .authCanvas3d {
+    animation: none !important;
+    display: none;
+  }
+}

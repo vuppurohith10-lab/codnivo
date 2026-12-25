@@ -1,0 +1,128 @@
+/* Raspberry Pi 4 Course & Integrated Simulator Styles */
+.workspace .hero.rpiHero {
+  --pcb: #9f1239;
+  --pins: #fde68a;
+  background: linear-gradient(135deg, #4c0519 0%, #881337 58%, #065f46 100%);
+  color: #fff;
+}
+.rpiGuide {
+  border-left-color: #be123c !important;
+}
+.rpiGuide strong,
+.rpiGuide summary {
+  color: #9f1239;
+}
+[data-theme="dark"] .rpiGuide strong,
+[data-theme="dark"] .rpiGuide summary {
+  color: #fda4af;
+}
+.rpiLabFrame {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  overflow: hidden;
+  margin: 18px 0;
+  box-shadow: var(--surface-shadow);
+}
+.rpiLabFrame.expanded {
+  position: fixed;
+  inset: 12px;
+  z-index: 60;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rpiLabFrame iframe {
+  width: 100%;
+  height: 620px;
+  border: 0;
+  display: block;
+  background: #0f172a;
+}
+.rpiLabFrame.expanded iframe {
+  flex: 1;
+  height: 100%;
+}
+.rpiLabBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+.rpiLabTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.rpiLabTitle small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rpiLabActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rpiIsoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+}
+.rpiIsoBadge svg {
+  width: 13px;
+  height: 13px;
+}
+.rpiLabGate {
+  padding: 26px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.rpiLabGate p {
+  margin: 0;
+  max-width: 660px;
+  color: var(--muted);
+}
+.rpiStarterCode {
+  width: 100%;
+}
+.rpiStarterCode pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  overflow-x: auto;
+  font: 12.5px/1.55 "JetBrains Mono", ui-monospace, monospace;
+}
+.featuredCard.rpi .featuredProgressBar > div {
+  background: linear-gradient(90deg, #be123c, #059669);
+}
+.hubQuickCard.rpi:hover {
+  border-color: #be123c;
+}
+.hubQuickCard.rpi .hubQuickIcon {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+.celebCard.rpi .celebMedal {
+  background: linear-gradient(135deg, #be123c, #059669);
+}
+@media (max-width: 600px) {
+  .rpiLabFrame iframe {
+    height: 480px;
+  }
+}

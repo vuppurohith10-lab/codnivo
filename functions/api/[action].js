@@ -1,5 +1,5 @@
-import { readPost } from "../../request-policy.js";
-import { accounts } from "../../cloud-accounts.js";
+import { readPost } from "../../server/request-policy.js";
+import { accounts } from "../../server/cloud-accounts.js";
 // Only the account endpoints are handled here. Course assets stay on Pages.
 const routes = new Set([
   "login",

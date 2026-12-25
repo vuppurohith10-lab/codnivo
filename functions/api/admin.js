@@ -1,6 +1,6 @@
-import { readPost } from "../../request-policy.js";
-import { initializeAccounts } from "../../cloud-accounts.js";
-import { adminRequest } from "../../admin-access.js";
+import { readPost } from "../../server/request-policy.js";
+import { initializeAccounts } from "../../server/cloud-accounts.js";
+import { adminRequest } from "../../server/admin-access.js";
 
 export async function onRequest({ request, env }) {
   // Keep the administrative session on the canonical production host.

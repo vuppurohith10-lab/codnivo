@@ -1,5 +1,5 @@
-import { readPost } from "../../request-policy.js";
-import { prepareTutor } from "../../tutor.js";
+import { readPost } from "../../server/request-policy.js";
+import { prepareTutor } from "../../src/ai/tutor.js";
 const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const encoder = new TextEncoder();

@@ -1,0 +1,125 @@
+import { chromium } from "playwright";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+const url = "http://127.0.0.1:3277";
+const server = spawn(process.execPath, ["server/server.js"], {
+  env: {
+    ...process.env,
+    DB_PATH: ":memory:",
+    PORT: "3277",
+    OFFLINE_TUTOR: "true",
+  },
+});
+let browser;
+try {
+  await once(server.stdout, "data");
+  browser = await chromium.launch();
+  for (const [width, motion] of [
+    [1366, "no-preference"],
+    [360, "reduce"],
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 870 },
+      reducedMotion: motion,
+    });
+    p.setDefaultTimeout(10000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.goto(url + "/?page=library");
+    await p.locator(".motionRail[data-placed]").waitFor();
+    assert(
+      await p
+        .locator(".motionRail")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    for (const [name, total] of [
+      ["Hardware labs", 4],
+      ["Software", 2],
+      ["Notes & Labs", 0],
+      ["Contact me", 0],
+      ["All", 6],
+    ]) {
+      const tab = p.getByRole("tab", { name, exact: true });
+      await tab.click();
+      await p.waitForFunction(
+        (title) =>
+          document.querySelector(".motionRail [aria-selected=true]")
+            ?.textContent === title,
+        name,
+      );
+      assert.equal(await p.locator(".featuredCard").count(), total);
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      assert(
+        await tab.evaluate((button) => {
+          const s = button.parentElement.style;
+          return (
+            parseFloat(s.getPropertyValue("--rail-x")) === button.offsetLeft &&
+            parseFloat(s.getPropertyValue("--rail-w")) === button.offsetWidth
+          );
+        }),
+      );
+    }
+    await p
+      .locator(".featuredTabs")
+      .evaluate((element) => (element.scrollLeft = 0));
+    await p.screenshot({
+      path: "/tmp/cdn-panels-" + width + ".png",
+      animations: "disabled",
+    });
+    if (width === 360) {
+      await p.evaluate(() => {
+        localStorage.setItem("codnivo_arduino_progress",
+          JSON.stringify({ current: 2, done: [0, 1, 1, 31] }));
+        localStorage.setItem("codnivo_esp32_progress",
+          JSON.stringify({ current: 0, done: [2, 5] }));
+      });
+      await p.reload();
+      await p.locator(".featuredCard.arduino").waitFor();
+      for (const [track, expected] of [["arduino", "2 of 31"], ["esp32", "2 of 20"]]) {
+        assert.match(
+          await p.locator(".featuredCard." + track + " .featuredProgress").innerText(),
+          new RegExp(expected),
+        );
+      }
+      for (const size of [320, 390, 768, 820, 1024, 1366, 360]) {
+        await p.setViewportSize({ width: size, height: 870 });
+        assert(await p.locator("header nav").evaluate(
+          (nav) => nav.scrollWidth <= nav.clientWidth + 1,
+        ), "Navigation clipped at " + size);
+      }
+      await p.getByLabel("Switch course").selectOption("Arduino");
+      await p.locator(".ardHero .chipArt").waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("lab"), "2");
+      await p.getByRole("button", { name: "Courses", exact: true }).click();
+      await p.locator(".featuredPrimaryBtn").click();
+      await p.locator(".ardHero").waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("lab"), "2");
+    }
+    await p.goto(url + "/?page=compiler&track=c");
+    await p.locator(".compilerSwitch[data-placed]").waitFor();
+    await p.locator(".compilerSwitch").getByText("Arduino Uno R3").click();
+    await p.locator(".benchWorld").waitFor();
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+  const blocked = await browser.newPage();
+  await blocked.route("**/assets/ArduinoCourse-*.js", (route) => route.abort());
+  await blocked.goto(url + "/?page=arduino&lab=0");
+  await blocked.getByText("Reload this page").waitFor({ timeout: 9000 });
+  console.log(
+    "Panel switching, responsive layout, reduced motion and lazy load recovery passed",
+  );
+} finally {
+  await browser?.close();
+  server.kill();
+}

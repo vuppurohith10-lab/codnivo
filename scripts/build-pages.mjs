@@ -1,6 +1,6 @@
 import { checkClient } from "./check-client.mjs";
 import { spawnSync } from "node:child_process";
-import { cpSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
@@ -32,12 +32,26 @@ const build = spawnSync(
 if (build.status !== 0) process.exit(build.status ?? 1);
 
 cpSync(clangSrc, path.join(dist, "clang"), { recursive: true });
+const piLabDir = path.join(root, "apps", "pi-lab");
+const piLabDist = path.join(piLabDir, "dist");
+if (!existsSync(path.join(piLabDist, "index.html")) && existsSync(path.join(piLabDir, "package.json"))) {
+  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+  console.log("Building integrated Raspberry Pi simulator (apps/pi-lab)...");
+  const piInstall = spawnSync(npmCmd, ["ci", "--no-audit", "--no-fund"], { cwd: piLabDir, stdio: "inherit" });
+  if (piInstall.status !== 0) process.exit(piInstall.status ?? 1);
+  const piBuild = spawnSync(npmCmd, ["run", "build"], { cwd: piLabDir, stdio: "inherit" });
+  if (piBuild.status !== 0) process.exit(piBuild.status ?? 1);
+}
+if (existsSync(piLabDist)) {
+  cpSync(piLabDist, path.join(dist, "pi-lab"), { recursive: true });
+  console.log("Bundled integrated Raspberry Pi simulator -> dist/pi-lab/");
+}
 
 writeFileSync(
   path.join(dist, "_headers"),
   `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com https://cloudflareinsights.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://cloudflareinsights.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -65,6 +79,14 @@ writeFileSync(
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=86400
+
+/pi-lab/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
 `,
 );
 

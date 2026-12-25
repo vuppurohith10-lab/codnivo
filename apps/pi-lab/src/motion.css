@@ -1,0 +1,128 @@
+/* Keep feedback fast on frequent actions. Transitions never block simulation. */
+:root {
+  --settle: cubic-bezier(.2,.75,.22,1);
+  --slide: cubic-bezier(.35,0,.15,1);
+}
+header {background:linear-gradient(106deg,#101a2e,#10192a 48%,#111927)}
+button {transition:background-color .14s, border-color .14s, color .14s, box-shadow .14s, transform .13s var(--settle)}
+button:focus-visible, input:focus-visible, select:focus-visible {outline:3px solid #76a6ff;outline-offset:2px}
+nav .run,.parts-title .link:last-child {background-color:#245af1;box-shadow:inset 0 1px #ffffff22, 0 2px 4px #12398123}
+nav .run:hover {background-color:#124be5;box-shadow:0 3px 12px #1c55ff4d}
+nav .stop {background-color:#d92749}
+nav .stop:hover {background-color:#be163b}
+nav .run[data-run="Starting"] {overflow:hidden;position:relative}
+nav .run[data-run="Starting"]::after {content:"";background:linear-gradient(90deg,transparent,#fff,transparent);width:60%;height:3px;position:absolute;bottom:0;left:0;animation:starting 1.15s ease-in-out infinite}
+.state {transition:color .18s,background-color .18s}
+.state.Starting {background:#fff4da;color:#87520a}
+.state.Starting i,.state.Running i,.camera-status.live:before {position:relative}
+.state.Starting i:before,.state.Running i:before {content:"";position:absolute;inset:0;border-radius:100%;background:inherit;animation:status-ring 1.9s ease-out infinite}
+.state.Starting i:before {animation-duration:1s}
+@keyframes status-ring {0%,10% {transform:scale(1);opacity:.54} 80%,100%{transform:scale(2.7);opacity:0}}
+@keyframes starting {from{transform:translateX(-100%)}to{transform:translateX(180%)}}
+
+/* Selection tracks the width of the current button on desktop and mobile. */
+.selection {isolation:isolate}
+.selection:not(.scene-switch) {position:relative}
+.selection:before {content:"";position:absolute;pointer-events:none;z-index:-1;left:0;width:var(--size,0px);transform:translateX(var(--left,0px));transition:transform .26s var(--slide),width .24s var(--slide)}
+.selection button[aria-pressed="true"] {box-shadow:none;background:transparent}
+.view-switch:before {bottom:0;height:3px;background:var(--blue);border-radius:3px 3px 0 0}
+.view-switch button[aria-pressed=true] {background:linear-gradient(0deg,#f0f5ff,transparent 80%)}
+.bus-filter:before {background:white;border-radius:5px;inset-block:3px;box-shadow:0 1px 4px #20447920}
+.scene-switch:before {inset-block:4px;border-radius:7px;background:#1d3559;box-shadow:0 2px 4px #19355821}
+.scene-switch button[aria-pressed=true] {color:white}
+.scene-switch button:not([aria-pressed=true]):hover {background:#eef4fd}
+.view-switch button[aria-pressed=true] svg,.state.Finished i,.bench-result [role=status] svg {animation:settle-in .22s var(--settle)}
+.viewport {
+  background-image:radial-gradient(#8ea6c258 1px,transparent 1.1px),radial-gradient(ellipse at 48% 43%,#fcfdff 2%,#f0f5fa 64%,#e3ebf5);
+  background-size:21px 21px,100% 100%;
+}
+.scene-switch,.signal-control,.camtools {border:1px solid #cbd8e7;border-radius:11px;background:#fffffffa;box-shadow:0 1px 2px #24355008,0 5px 16px #142e500b}
+.signal-control {position:absolute;top:18px;right:20px;gap:8px;font-size:13px;height:40px;padding-inline:12px;color:#364b6a}
+.signal-control>svg {color:#6c809c;width:17px}
+.signal-control i {background:#c2ccda;width:25px;border-radius:20px;padding:2px;transition:background-color .2s}
+.signal-control i:after {content:"";display:block;height:11px;width:11px;border-radius:50%;background:white;box-shadow:0 1px 2px #22365730;transition:transform .21s var(--settle)}
+.signal-control[aria-pressed=true] i {background:#265df2}
+.signal-control[aria-pressed=true] i:after {transform:translateX(10px)}
+.signal-control[aria-pressed=true]>svg {color:#2059ee}
+.signal-control:hover {border-color:#99b4dc}
+.orbit-hint {top:auto;right:auto;bottom:30px;left:102px;font-size:12.5px;color:#506581}
+.camtools button[aria-pressed=true] {background:#eaf0ff;color:#204ecc}
+.camtools .zoom {font-family:var(--mono);font-size:12px}
+.camtools button:hover:not(:disabled) svg,.icon:hover:not(:disabled) svg {transform:scale(1.09)}
+.camtools svg, .icon svg,.catalog button > svg,.soft .lucide-chevron-down, .particon,.symbol {transition:transform .16s var(--settle),filter .18s}
+.soft[aria-expanded=true] .lucide-chevron-down {transform:rotate(180deg)}
+.part {container-type:inline-size;transition:box-shadow .16s,background-color .16s,border-color .16s}
+.part:hover {background:#f8faff;border-color:#9bb5df;box-shadow:inset 0 0 0 1px #c6d6f344}
+.gpio-part.lit {
+  background:color-mix(in srgb,var(--part-color) 7%,white);
+  border-color:color-mix(in srgb,var(--part-color) 55%,white);
+}
+.gpio-part.lit .particon {filter:drop-shadow(0 1px 5px color-mix(in srgb,var(--part-color) 40%,transparent))}
+.gpio-part.lit small {color:color-mix(in srgb,var(--part-color) 62%,#151d29);font-weight:600}
+.partinfo[aria-pressed=true] .particon {transform:translateY(2px) scale(.92)}
+.level-trace {width:clamp(44px,24cqi,76px);flex:none;margin-inline:3px 8px;color:var(--part-color)}
+.part-btn {flex-shrink:0}
+@container (max-width:232px) {.level-trace {display:none}}
+@container (max-width:710px) {.orbit-hint {display:none}}
+@container (max-width:610px) {
+ .signal-control {top:10px;right:11px;height:35px;font-size:12px;gap:5px;padding-inline:9px}
+ .signal-control>svg {width:15px}
+ .scene-switch:before {inset-block:3px}
+}
+@container (max-width:380px) {.signal-control>svg {display:none}}
+
+/* Keep a constant preview area from permission request to the first frame. */
+.camera-frame {margin:14px auto 0;position:relative;overflow:hidden;border-radius:9px;background:#0c1626;display:grid;place-items:center;width:100%;max-width:520px;min-height:110px;aspect-ratio:16/9}
+.camera-frame .preview {width:100%;height:100%;max-width:none;object-fit:contain;position:absolute;inset:0;margin:0;border-radius:0}
+.camera-frame .standby {font:500 13px Figtree,sans-serif;color:#cad7ed;background:transparent;box-shadow:none;align-content:center;gap:10px;margin:0}
+.camera-frame .standby svg {width:28px;height:28px;color:#99b5ed}
+.camera-frame.loading:after {content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,#538af126 50%,transparent 68%);animation:starting 1.65s ease-in-out infinite}
+.camera-frame.ready .preview,.raster {animation:fade-in .18s ease-out}
+.camera-status {min-height:1.45em}
+.vision-results {border-radius:9px;border:1px solid #dbe5f3;padding:11px 13px;gap:10px;background:#f7fafe}
+.vision-results .confidence {display:block;overflow:hidden;border-radius:9px;height:6px;background:#dce5f0;width:39%}
+.vision-results .confidence i {display:block;height:100%;border-radius:inherit;transform-origin:0 50%;background:#0c9772;transition:transform .26s var(--settle)}
+.vision-results .confidence + span {margin-left:0;min-width:33px;text-align:right}
+.vision-results b {font-weight:550}
+.photo {font-size:12.5px}
+.module .sensor input {cursor:pointer}
+.module .sensor-value {font-variant-numeric:tabular-nums}
+.servo-dial i:before {transition:transform .24s var(--slide)}
+.record b {font-variant-numeric:tabular-nums}
+.catalog button:hover .symbol,.package-grid button:hover .symbol {transform:scale(1.07)}
+.catalog button:hover>svg {transform:rotate(90deg)}
+.pinmap button {transition:background-color .12s,border-color .12s}
+.pinmap button.high {background-color:#e9faf3;border-color:#b9ead6}
+.pinmap button.high b {background:#0a8b63}
+.pinmap button.high.selected {border-color:#5284ff}
+.menu,.toast,dialog {box-shadow:0 18px 54px #0d244324,0 2px 8px #0b213411}
+dialog::backdrop {background:#0c193966;backdrop-filter:blur(3px)}
+.modalhead .icon:hover svg {transform:rotate(8deg)}
+.modalbuttons .primary:hover,.parts-title .link:last-child:hover {box-shadow:0 3px 9px #184ee12f}
+.bench-result progress::-webkit-progress-value {transition:width .16s linear}
+
+@media (prefers-reduced-motion:no-preference) {
+ dialog[open] {animation:dialog-in .24s var(--settle)}
+ dialog[open]::backdrop {animation:fade-in .2s ease-out}
+ .menu {transform-origin:90% 0;animation:menu-in .19s var(--settle)}
+ .toast {animation:rise-in .22s var(--settle)}
+ .viewport:not([hidden]),.piscreen-panel,.pinout,.devices,.circuit-preview,.diagram,.properties {animation:fade-in .2s ease-out}
+ .part,.module {animation:rise-in .22s var(--settle) backwards;animation-delay:calc(var(--order,0) * 26ms)}
+ .nodes>div .lead {transform-origin:left;animation:route-in .27s var(--settle)}
+ .nodes>div button,.catalog button,.package-grid button {animation:rise-in .19s var(--settle) backwards}
+ .nodes>div button {animation-delay:.07s}
+ .part:nth-child(2),.catalog button:nth-child(2) {animation-delay:.035s}
+ .part:nth-child(3),.catalog button:nth-child(3) {animation-delay:.07s}
+ .level-trace,.vision-results {animation:fade-in .23s ease-out}
+ .gpio-part.lit .particon {animation:settle-in .2s var(--settle)}
+ .tip {animation:fade-in .1s ease-out}
+}
+@keyframes route-in {from{transform:scaleX(0)}}
+@keyframes dialog-in {from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes menu-in {from{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes rise-in {from {opacity:0;translate:0 6px}}
+@keyframes fade-in {from{opacity:0}}
+@keyframes settle-in {0%{transform:scale(.9)}70%{transform:scale(1.05)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after,dialog::backdrop {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

@@ -1,23 +1,24 @@
-import { picoLessons, picoModules, picoStages } from "../pico-course.js";
+import { picoLessons, picoModules, picoStages } from "../src/courses/pico/pico-course.js";
 import {
   pythonLessons,
   pythonModules,
   pythonStages,
   pythonProjectsCount,
-} from "../python-course.js";
+} from "../src/courses/python/python-course.js";
+import { rpiLessons, rpiModules, rpiStages } from "../src/courses/rpi/rpi-course.js";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { core, modules, stages } from "../catalog.js";
+import { core, modules, stages } from "../src/courses/c/catalog.js";
 import {
   arduinoStages,
   arduinoModules,
   arduinoLessons,
-} from "../arduino-course.js";
+} from "../src/courses/arduino/arduino-course.js";
 import {
   esp32Stages,
   esp32Modules,
   esp32Lessons,
-} from "../esp32-course.js";
+} from "../src/courses/esp32/esp32-course.js";
 
 const site = "https://codnivo.in";
 const esc = (s) =>
@@ -103,6 +104,18 @@ const pyPages = pythonLessons.map((item) => {
 });
 for (const entry of pyPages) entry.urlPath = `/learn/python/${entry.slug}`;
 
+const rpiUsed = new Set();
+const rpiPages = rpiLessons.map((item) => {
+  const mod = rpiModules.find((m) => m.ids.includes(item.id));
+  return {
+    item,
+    mod,
+    slug: slugify(item.title, rpiUsed),
+    urlPath: "",
+  };
+});
+for (const entry of rpiPages) entry.urlPath = `/learn/rpi/${entry.slug}`;
+
 const pageStyle = `
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
@@ -119,6 +132,7 @@ const pageStyle = `
   .badge.ard { color: #0b6e85; background: #e0f5f9; }
   .badge.esp { color: #5b21b6; background: #ede9fe; }
   .badge.py { color: #92400e; background: #fef3c7; }
+  .badge.rpi { color: #9f1239; background: #ffe4e6; }
   h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
   .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
   .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
@@ -126,6 +140,7 @@ const pageStyle = `
   .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
   .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
   .tabs a.active.py { color: #b45309; border-bottom-color: #f59e0b; }
+  .tabs a.active.rpi { color: #be123c; border-bottom-color: #be123c; }
   .tabs a:hover { text-decoration: none; color: #0f172a; }
   .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
   .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
@@ -133,12 +148,14 @@ const pageStyle = `
   .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
   .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
   .trackCard.py:hover { border-color: #f59e0b; box-shadow: 0 14px 32px -18px rgba(245, 158, 11, .28); }
+  .trackCard.rpi:hover { border-color: #be123c; box-shadow: 0 14px 32px -18px rgba(190, 18, 60, .28); }
   .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
   .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
   .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
   .trackCard.ard .go { color: #0b6e85; }
   .trackCard.esp .go { color: #6d28d9; }
   .trackCard.py .go { color: #b45309; }
+  .trackCard.rpi .go { color: #be123c; }
   article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
   pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
   dl { display: grid; gap: 8px; margin: 0; }
@@ -286,6 +303,7 @@ const learnDir = path.join(publicDir, "learn");
 const learnArdDir = path.join(learnDir, "arduino");
 const learnPicoDir = path.join(learnDir, "pico");
 const learnPyDir = path.join(learnDir, "python");
+const learnRpiDir = path.join(learnDir, "rpi");
 const learnEspDir = path.join(learnDir, "esp32");
 const syllabusDir = path.join(publicDir, "syllabus");
 rmSync(learnDir, { recursive: true, force: true });
@@ -293,6 +311,7 @@ rmSync(syllabusDir, { recursive: true, force: true });
 mkdirSync(learnArdDir, { recursive: true });
 mkdirSync(learnPicoDir, { recursive: true });
 mkdirSync(learnPyDir, { recursive: true });
+mkdirSync(learnRpiDir, { recursive: true });
 mkdirSync(learnEspDir, { recursive: true });
 mkdirSync(syllabusDir, { recursive: true });
 
@@ -389,6 +408,25 @@ pyPages.forEach((entry, i) => {
   writeFileSync(path.join(learnPyDir, `${entry.slug}.html`), html);
 });
 
+// Generate Raspberry Pi 4 lab pages
+rpiPages.forEach((entry, i) => {
+  const html = renderLessonPage({
+    title: entry.item.title,
+    badge: `Raspberry Pi 4 · ${entry.mod?.name ?? "Lab"}`,
+    isArduino: true,
+    summary: entry.item.plain || entry.item.detail || "",
+    keywords: entry.item.keywords,
+    code: entry.item.code,
+    runUrl: `/?page=rpi&lesson=${entry.item.id}`,
+    runLabel: "Open in Pi 4 simulator",
+    reference: entry.item.reference,
+    canonicalPath: entry.urlPath,
+    prev: rpiPages[i - 1],
+    next: rpiPages[i + 1],
+  });
+  writeFileSync(path.join(learnRpiDir, `${entry.slug}.html`), html);
+});
+
 // Generate /learn/ index page
 const learnIndex = `<!doctype html>
 <html lang="en">
@@ -450,6 +488,7 @@ const aPageById = new Map(aPages.map((p) => [p.item.id, p]));
 const picoPageById = new Map(picoPages.map((p) => [p.item.id, p]));
 const ePageById = new Map(ePages.map((p) => [p.item.id, p]));
 const pyPageById = new Map(pyPages.map((p) => [p.item.id, p]));
+const rpiPageById = new Map(rpiPages.map((p) => [p.item.id, p]));
 
 const stageSections = stages
   .map(([stageName, summary], stageIdx) => {
@@ -626,6 +665,12 @@ const syllabusHub = `<!doctype html>
           <h2>Python 3 Syllabus</h2>
           <p>${pythonLessons.length} lessons across ${pythonModules.length} modules with ${pythonProjectsCount} projects — variables, games, OOP, files, APIs &amp; PyQt5 desktop apps.</p>
           <span class="go">View Python Syllabus (${pythonModules.length} modules) →</span>
+        </a>
+        <a class="trackCard rpi" href="/syllabus/rpi">
+          <span class="badge rpi">Track 6 · Linux SBC &amp; AI Vision</span>
+          <h2>Raspberry Pi 4 Syllabus</h2>
+          <p>${rpiLessons.length} labs across ${rpiModules.length} modules — GPIO, I²C sensors, SPI TFT LCD, MCP3008, NeoPixels &amp; Pi Camera vision.</p>
+          <span class="go">View Raspberry Pi Syllabus (${rpiModules.length} modules) →</span>
         </a>
       </div>
       ${footerHtml}
@@ -806,6 +851,7 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/arduino`, priority: "0.9" },
   { loc: `${site}/syllabus/esp32`, priority: "0.9" },
   { loc: `${site}/syllabus/pico`, priority: "0.9" },
+  { loc: `${site}/syllabus/rpi`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
   { loc: `${site}/wiring`, priority: "0.7" },
@@ -815,6 +861,7 @@ const sitemapEntries = [
   ...aPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...ePages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
   ...picoPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
+  ...rpiPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -902,6 +949,71 @@ const syllabusPython = `<!doctype html>
 </html>
 `;
 writeFileSync(path.join(syllabusDir, "python.html"), syllabusPython);
+const rpiSections = rpiStages
+  .map(([stageName, summary], stageIdx) => {
+    const stageMods = rpiModules
+      .filter((m) => m.stage === stageIdx)
+      .map((m) => {
+        const items = m.items
+          .map((item) => {
+            const p = rpiPageById.get(item.id);
+            return `<li><a href="/?page=rpi&amp;lesson=${item.id}">${esc(item.title)}</a> · <a href="${p.urlPath}" style="font-size:12.5px;opacity:.8">Notes</a></li>`;
+          })
+          .join("\n            ");
+        return `
+        <section class="mod">
+          <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
+          <p>${esc(m.goal)}</p>
+          <ul class="grid">
+            ${items}
+          </ul>
+        </section>`;
+      })
+      .join("\n");
+    return `
+      <section>
+        <h2>Raspberry Pi Stage ${stageIdx + 1}: ${esc(stageName)}</h2>
+        <p>${esc(summary)}</p>
+        ${stageMods}
+      </section>`;
+  })
+  .join("\n");
+const syllabusRpi = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raspberry Pi 4 Syllabus — Codnivo Embedded &amp; Linux Systems</title>
+    <meta name="description" content="Complete Raspberry Pi 4 syllabus (${rpiModules.length} modules, ${rpiLessons.length} labs) covering GPIO, I2C, SPI TFT LCD, MCP3008, WS2812B & AI Camera vision." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${site}/syllabus/rpi" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <style>${pageStyle}</style>
+    <link rel="stylesheet" href="/system.css" />
+  </head>
+  <body class="reference">
+    <main>
+      ${headerHtml("/?page=rpi&lesson=0", "Open Raspberry Pi Lab")}
+      <nav class="tabs" aria-label="Syllabi">
+        <a href="/syllabus">All Syllabi</a>
+        <a href="/syllabus/c">C Programming (${modules.length})</a>
+        <a href="/syllabus/python">Python (${pythonModules.length})</a>
+        <a href="/syllabus/arduino">Arduino Uno R3 (${arduinoModules.length})</a>
+        <a href="/syllabus/esp32">ESP32 (${esp32Modules.length})</a>
+        <a href="/syllabus/pico">Pico (${picoModules.length})</a>
+        <a class="active rpi" href="/syllabus/rpi">Raspberry Pi 4 (${rpiModules.length})</a>
+        <a href="/contact">Contact me</a>
+      </nav>
+      <span class="badge rpi">Raspberry Pi 4 · Track 6 · Linux SBC &amp; AI Vision</span>
+      <h1>Raspberry Pi 4 Syllabus</h1>
+      <p>${rpiLessons.length} hands-on labs across ${rpiModules.length} modules and ${rpiStages.length} stages paired with Codnivo's integrated 3D Raspberry Pi simulator.</p>
+      ${rpiSections}
+      ${footerHtml}
+    </main>
+  </body>
+</html>
+`;
+writeFileSync(path.join(syllabusDir, "rpi.html"), syllabusRpi);
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + /syllabus/c + /syllabus/python + /syllabus/arduino + /syllabus/esp32 + /syllabus/pico, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + c/python/arduino/esp32/pico/rpi, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length + rpiPages.length} /learn/* pages.`,
 );
