@@ -10,6 +10,14 @@ Visit http://127.0.0.1:3000. Rebuild after frontend changes. The server reads .e
 
 Visitors can study without an account. Guest progress, bookmarks and source edits use this browser's storage. New accounts inherit guest progress. Signed-in progress and bookmarks sync to SQLite. Editor drafts are browser-local and shared across users of the same browser profile. Avoid personal data in examples. The unified course has 139 core lessons, 10 setup guides and 29 alternate examples. Optional local setup uses five shared VS Code guides, then three Windows guides or one macOS or Linux guide. The platform selector is stored on the device. Setup completion is tracked separately and does not affect the core percentage. Edit catalog.js to adjust the order and choose which example leads a topic. Edit notes.js for the simple explanations and keyword definitions, keyed by video timestamp in seconds. Keep the source IDs stable when editing course.js and advanced.js.
 
+## Sandbox projects
+
+Select **Build with Nivo** in a sandbox and try “Make a project with a TFT LCD and potentiometer at 40% threshold 75%”. Review the target board, display, ADC input and timing before choosing **Create & Load Project**. From Python or C, hardware prompts open the selected board. On Pi 4 the ADC channel represents the potentiometer. Use **Start** or **Run** to execute. Switch projects or return to **Default workspace** using the project menu. Each project and its edits stay in this browser profile.
+
+Project setup uses local templates for recognized components and programs, including calculators, temperature converters and grade trackers. Other questions use the tutor. Lessons and assessments have no project creation controls.
+
+The Python sandbox loads CPython via WebAssembly from the bundled Pi Lab assets on demand. Each run starts a fresh worker with temporary files and a 12-second execution limit. Enter input lines before running. Python lessons and PyQt5 previews use the course interpreter. Run `npm run test:sandbox-browser` after building with Playwright Chromium installed to check all six sandboxes.
+
 ## 3D electronics workbench
 
 Open [Arduino Uno R3](/?page=compiler&track=arduino), [ESP32 DevKit V1](/?page=compiler&track=esp32) or [Raspberry Pi Pico](/?page=compiler&track=pico). Each sandbox keeps the original saved sketch and part list. The six starter projects each have separate local drafts. Add or edit parts, start a sketch and drag the dial or hold a pushbutton on the scene. Use the controls beneath the scene for precise readings. Drag the grid to orbit, pinch or scroll to zoom, and press Escape to leave the expanded view.

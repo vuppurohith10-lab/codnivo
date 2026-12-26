@@ -104,4 +104,74 @@ assert.ok(cSpec);
 const cBuilt = buildSandboxProject(cSpec, { title: "Temp Conv", stdin: "32", threshold: 30 });
 assert.ok(cBuilt.code.includes("int main(void)") && cBuilt.code.includes("30.0"));
 
+const dialPrompt = 'make a project which consists of tft lcd and potentiometer at 40% threshold 75% header "DIAL" amber 150 ms';
+for (const track of ["c", "python", "arduino", "esp32", "pico", "rpi"]) {
+  for (const help of ["Explain how to build a TFT LCD and potentiometer", "Why is my project with a servo stuck?", "Help me debug my program", "What is a TFT LCD?"]) {
+    assert.equal(detectProjectRequest(help, track), null);
+  }
+  const spec = detectProjectRequest(dialPrompt, track);
+  assert.deepEqual(spec.parts, ["tft", "pot"]);
+  assert.equal(spec.track, ({ c: "arduino", python: "rpi" })[track] ?? track);
+  const max = ["esp32", "pico"].includes(track) ? 4095 : 1023;
+  const dial = buildSandboxProject(spec);
+  const reading = Math.round(0.4 * max);
+  assert.match(dial.code, /DIAL/);
+  for (const invalid of ["", -1, 0.5, max + 1, Infinity, "not a number"]) {
+    assert.throws(() => buildSandboxProject(spec, { potValue: invalid }));
+  }
+  assert.throws(() => buildSandboxProject(spec, { potPin: "bogus" }));
+  assert.throws(() => buildSandboxProject(spec, { tftTitle: '"); bad();' }));
+  if (spec.track === "rpi") {
+    const pi = parseProject(dial.piJson);
+    assert.equal(pi.settings.adc[0], reading);
+    assert.deepEqual(pi.parts.map(p => p.ce).sort(), [0,1]);
+    assert.match(dial.code, /sleep\(0\.15\)/);
+    continue;
+  }
+  const pot = dial.parts.find(p => p.type === "pot");
+  assert.equal(pot.value, reading);
+  const rt = createArduinoRuntime({ board: dial.board, initialParts: dial.parts, speed: 4 });
+  const task = rt.start(dial.code);
+  const screen = () => rt.snapshot().tft?.ops.map(op => op.t).join(" ") ?? "";
+  try {
+    for (const [level, status] of [[reading, "OK"], [max, "ALERT"], [0, "OK"]]) {
+      rt.setAnalog(pot.pin, level);
+      for (let n = 0; n < 40 && !screen().includes("POT: " + level + " "); n++)
+        await Promise.race([task, new Promise(resolve => setTimeout(resolve, 15))]);
+      assert.ok(screen().includes("POT: " + level + " "), screen());
+      assert.ok(screen().includes("STATUS: " + status), screen());
+    }
+  } finally {
+    rt.stop();
+    await task;
+  }
+}
+for (const track of ["arduino", "esp32", "pico"]) {
+  for (const parts of ["OLED and BME280", "ultrasonic and buzzer", "potentiometer and MAX7219", "servo and button"]) {
+    const seed = buildSandboxProject(detectProjectRequest("build a project with " + parts, track));
+    const runtime = createArduinoRuntime({ board: seed.board, initialParts: seed.parts, speed: 4 });
+    const task = runtime.start(seed.code);
+    try {
+      await Promise.race([task, new Promise(resolve => setTimeout(resolve, 60))]);
+      assert.equal(runtime.snapshot().running, true, track + ": " + parts);
+    } finally {
+      runtime.stop();
+      await task;
+    }
+  }
+}
+assert.throws(() => buildSandboxProject(detectProjectRequest("build TFT, potentiometer and MAX7219", "rpi")), /SPI/);
+for (const track of ["c", "python"]) {
+  for (const type of ["calculator", "temperature converter", "grade tracker", "bank account", "number guessing game", "file logger"]) {
+    const spec = detectProjectRequest("build a " + type, track);
+    const seed = buildSandboxProject(spec);
+    assert.ok(seed.code && seed.title.length > 0);
+    assert.equal(typeof seed.title, "string");
+    if (track === "python") {
+      const result = runPython(seed.code, seed.stdin);
+      assert.equal(result.error, null, type);
+    }
+  }
+}
+
 console.log("Nivo AI tests & Sandbox Project Builder passed across all 6 modules (C, Python, Arduino, ESP32, Pico, Raspberry Pi 4).");

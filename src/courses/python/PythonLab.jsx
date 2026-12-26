@@ -10,15 +10,14 @@ import {
   Sun,
   CloudRain,
   CloudSun,
-  Sparkles,
+  Square,
   Trash2,
 } from "lucide-react";
-import { runPython } from "./python-sim.js";
+import { useSandbox } from "../../ai/SandboxProjects.jsx";
 import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/python.css";
 
-const PY_SANDBOX_KEY = "codnivo_py_sandbox_code";
-const PY_SANDBOX_STDIN = "codnivo_py_sandbox_stdin";
+
 
 const PYTHON_PRESETS = [
   {
@@ -380,12 +379,15 @@ function WeatherPreview() {
 }
 
 export default function PythonLab({ lesson, onCodeChange, full = false }) {
-  const starterCode = lesson?.code ?? PYTHON_PRESETS[0].code;
-  const starterStdin = lesson?.stdin ?? "";
+  const { project } = useSandbox();
+  const codeKey = project?.key ?? "codnivo_py_sandbox_code";
+  const inputKey = project ? "stdin_" + project.key : "codnivo_py_sandbox_stdin";
+  const starterCode = project?.code ?? lesson?.code ?? PYTHON_PRESETS[0].code;
+  const starterStdin = project?.stdin ?? lesson?.stdin ?? "";
   const [code, setCode] = useState(() => {
     if (full) {
       try {
-        return localStorage.getItem(PY_SANDBOX_KEY) || starterCode;
+        return localStorage.getItem(codeKey) ?? starterCode;
       } catch {}
     }
     return starterCode;
@@ -393,7 +395,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
   const [stdin, setStdin] = useState(() => {
     if (full) {
       try {
-        return localStorage.getItem(PY_SANDBOX_STDIN) ?? starterStdin;
+        return localStorage.getItem(inputKey) ?? starterStdin;
       } catch {}
     }
     return starterStdin;
@@ -402,7 +404,11 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
   const [elapsedMs, setElapsedMs] = useState(null);
   const [copied, setCopied] = useState(false);
   const [uiEvents, setUiEvents] = useState([]);
-  const [aiBanner, setAiBanner] = useState("");
+  const [phase, setPhase] = useState("");
+  const active = useRef(null);
+  const source = useRef(null);
+  const preview = !full || /^\s*(?:from|import)\s+PyQt5\b/m.test(code);
+  const engine = preview ? (full ? "PyQt5 preview" : "Course runner") : "CPython 3";
   const preRef = useRef(null);
   const numRef = useRef(null);
 
@@ -410,18 +416,18 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
     onCodeChange?.(code);
     if (full) {
       try {
-        localStorage.setItem(PY_SANDBOX_KEY, code);
+        localStorage.setItem(codeKey, code);
       } catch {}
     }
-  }, [code, onCodeChange, full]);
+  }, [code, onCodeChange, full, codeKey]);
 
   useEffect(() => {
     if (full) {
       try {
-        localStorage.setItem(PY_SANDBOX_STDIN, stdin);
+        localStorage.setItem(inputKey, stdin);
       } catch {}
     }
-  }, [stdin, full]);
+  }, [stdin, full, inputKey]);
 
   useNivoEditor(() => ({
     code,
@@ -429,50 +435,86 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
     signals: stdin ? `stdin:\n${stdin}` : "",
   }));
 
-  // Listen for Nivo AI sandbox project generation events
-  useEffect(() => {
-    if (!full) return;
-    const onApply = (e) => {
-      if (e.detail?.track !== "python" || !e.detail?.project) return;
-      const proj = e.detail.project;
-      setCode(proj.code || starterCode);
-      setStdin(proj.stdin ?? "");
-      setResult(null);
-      setElapsedMs(null);
-      setUiEvents([]);
-      setAiBanner(`Loaded AI project: ${proj.title || "Python project"}`);
-      setTimeout(() => setAiBanner(""), 5000);
-    };
-    window.addEventListener("codnivo:apply-project", onApply);
-    return () => window.removeEventListener("codnivo:apply-project", onApply);
-  }, [full, starterCode]);
+  useEffect(() => () => cancelRun(), []);
+
+  function cancelRun() {
+    const run = active.current;
+    if (!run) return;
+    active.current = null;
+    clearTimeout(run.timer);
+    run.worker.terminate();
+  }
+
+  function clearOutput() {
+    cancelRun();
+    setPhase("");
+    setResult(null);
+    setElapsedMs(null);
+    setUiEvents([]);
+  }
 
   const highlighted = useMemo(() => highlightPython(code + "\n"), [code]);
   const lineCount = useMemo(() => code.split("\n").length, [code]);
   const errLine = useMemo(() => {
     const m = result?.error?.match(/line\s+(\d+)/i);
-    return m ? Number(m[1]) : 0;
-  }, [result?.error]);
+    return result?.line || (m ? Number(m[1]) : 0);
+  }, [result]);
+
+  function jumpToError() {
+    const editor = source.current;
+    const lines = code.split("\n");
+    const start = lines.slice(0, errLine - 1).join("\n").length + (errLine > 1 ? 1 : 0);
+    editor.focus();
+    editor.setSelectionRange(start, start + (lines[errLine - 1]?.length || 0));
+    editor.scrollTop = (errLine - 3) * parseFloat(getComputedStyle(editor).lineHeight);
+  }
 
   function handleRun() {
-    setUiEvents([]);
-    const t0 = performance.now();
-    const res = runPython(code, stdin);
-    setElapsedMs(Math.max(1, Math.round(performance.now() - t0)));
-    setResult(res);
+    if (active.current) {
+      clearOutput();
+      setResult({ output: "Stopped." });
+      return;
+    }
+    clearOutput();
+    let worker;
+    try {
+      worker = new Worker(new URL("./python.worker.js", import.meta.url), { type: "module" });
+    } catch {
+      setResult({ error: "Could not start the Python worker. Reload and try again." });
+      return;
+    }
+    const run = { worker, start: performance.now() };
+    active.current = run;
+    setPhase(preview ? "Starting preview…" : "Loading CPython 3…");
+    function finish(data) {
+      if (active.current !== run) return;
+      cancelRun();
+      setPhase("");
+      setElapsedMs(Math.max(1, Math.round(performance.now() - run.start)));
+      setResult(data);
+    }
+    run.timer = setTimeout(() => finish({ error: "Python took too long to load. Check your connection." }), 90000);
+    worker.onerror = () => finish({ error: "Could not load the Python worker. Try again." });
+    worker.onmessage = ({ data }) => {
+      if (active.current !== run) return;
+      if (data.ready) {
+        clearTimeout(run.timer);
+        run.start = performance.now();
+        run.timer = setTimeout(() => finish({ error: "Time limit reached (12 seconds)." }), 12000);
+        setPhase("Running…");
+      } else if (data.result) finish(data.result);
+    };
+    worker.postMessage({ code, stdin, preview });
   }
 
   function handleReset() {
     setCode(starterCode);
     setStdin(starterStdin);
-    setResult(null);
-    setElapsedMs(null);
-    setUiEvents([]);
-    setAiBanner("");
+    clearOutput();
     if (full) {
       try {
-        localStorage.removeItem(PY_SANDBOX_KEY);
-        localStorage.removeItem(PY_SANDBOX_STDIN);
+        localStorage.removeItem(codeKey);
+        localStorage.removeItem(inputKey);
       } catch {}
     }
   }
@@ -501,13 +543,14 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
       handleRun();
       return;
     }
-    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (phase || e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.currentTarget;
     const start = el.selectionStart;
     const end = el.selectionEnd;
     if (e.key === "Tab" && start === end) {
       e.preventDefault();
       const next = code.slice(0, start) + "    " + code.slice(end);
+      clearOutput();
       setCode(next);
       requestAnimationFrame(() => {
         el.selectionStart = el.selectionEnd = start + 4;
@@ -521,6 +564,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
         e.preventDefault();
         const insert = "\n" + baseIndent + extra;
         const next = code.slice(0, start) + insert + code.slice(end);
+        clearOutput();
         setCode(next);
         requestAnimationFrame(() => {
           el.selectionStart = el.selectionEnd = start + insert.length;
@@ -547,6 +591,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
           <i />
         </span>
         <span className="pyFilename">main.py</span>
+        {full && <span className="pyEngine">{engine}</span>}
         {full && (
           <select
             className="pyPresetSelect"
@@ -557,8 +602,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
               if (!p) return;
               setCode(p.code);
               setStdin(p.stdin);
-              setResult(null);
-              setElapsedMs(null);
+              clearOutput();
               e.target.value = "";
             }}
           >
@@ -578,18 +622,11 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
         <button type="button" className="pyIdeIconBtn" onClick={handleDownload} title="Download main.py" aria-label="Download main.py">
           <Download aria-hidden="true" />
         </button>
-        <button type="button" className="pyRunBtn" onClick={handleRun} title="Run code (Ctrl/⌘ + Enter)">
-          <Play aria-hidden="true" fill="currentColor" />
-          Run code
+        <button type="button" className="pyRunBtn" onClick={handleRun} title={phase ? "Stop" : "Run code (Ctrl/⌘ + Enter)"}>
+          {phase ? <Square aria-hidden="true" fill="currentColor" /> : <Play aria-hidden="true" fill="currentColor" />}
+          {phase ? "Stop" : "Run code"}
         </button>
       </div>
-
-      {aiBanner && (
-        <div className="pyAiBanner" role="status">
-          <Sparkles aria-hidden="true" />
-          <span>{aiBanner}</span>
-        </div>
-      )}
 
       <div className="pySource" style={{ height }}>
         <pre ref={numRef} className="pyLines" aria-hidden="true">
@@ -605,6 +642,8 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
         </pre>
         <textarea
           id="py-source-code"
+          readOnly={!!phase}
+          ref={source}
           className="pyTextarea"
           aria-label="Python source code"
           spellCheck={false}
@@ -612,7 +651,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
           autoComplete="off"
           wrap="off"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => { clearOutput(); setCode(e.target.value); }}
           onKeyDown={onEditorKeyDown}
           onScroll={(e) => {
             if (preRef.current) {
@@ -633,7 +672,8 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
             spellCheck={false}
             placeholder="Optional input lines..."
             value={stdin}
-            onChange={(e) => setStdin(e.target.value)}
+            readOnly={!!phase}
+            onChange={(e) => { clearOutput(); setStdin(e.target.value); }}
           />
         </label>
 
@@ -641,6 +681,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
           <div className="pyOutHead">
             <span>Console output</span>
             <div className="pyOutMeta">
+              {errLine > 0 && <button type="button" className="pyJump" onClick={jumpToError}>Line {errLine}</button>}
               {elapsedMs !== null && (
                 <small className={result?.error ? "err" : "ok"}>
                   {result?.error ? "exit 1" : "exit 0"} · {elapsedMs} ms
@@ -659,14 +700,14 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
             </div>
           </div>
           <pre className={result?.error ? "pyOut error" : "pyOut"}>
-            {result === null
+            {phase || (result === null
               ? "Click “Run code” (or Ctrl/⌘ + Enter) to execute this Python program."
               : result.error
-                ? result.error
+                ? [result.output, result.error].filter(Boolean).join("\n")
                 : result.output ||
                   (result.gui?.length
                     ? "PyQt5 preview window rendered below."
-                    : "(Program finished with no printed output.)")}
+                    : "(Program finished with no printed output.)"))}
           </pre>
         </div>
       </div>
@@ -709,7 +750,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
         </div>
       )}
 
-      {result && Object.keys(result.files || {}).length > 0 && code.includes("open(") && (
+      {result && Object.keys(result.files || {}).length > 0 && (!preview || code.includes("open(")) && (
         <details className="pyFilesDrawer">
           <summary>
             <FileText aria-hidden="true" />

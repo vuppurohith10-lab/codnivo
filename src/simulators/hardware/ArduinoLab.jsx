@@ -33,7 +33,7 @@ import {
   Moon,
   Download,
 } from "lucide-react";
-import Tutor from "../../ai/Tutor.jsx";
+import { useSandbox } from "../../ai/SandboxProjects.jsx";
 import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import { boards, projects, makeProject, signals } from "./boards.js";
 import { onboard, protection, wiring } from "./circuit.js";
@@ -1168,15 +1168,16 @@ function Session({
 }) {
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
+  const { project } = useSandbox();
   const activeLesson =
-    lesson ??
+    lesson ?? project ??
     template ??
     (isPico
       ? picoLessons[12]
       : isEsp32
         ? esp32PlaygroundLesson
         : playgroundLesson);
-  const storageKey = template
+  const storageKey = project ? project.key : template
     ? "lab_" + board + "_" + preset
     : isPico
       ? lesson
@@ -1711,7 +1712,7 @@ function Session({
     setSerial([]);
     const rt = makeRuntime();
     for (const p of parts) {
-      if (p.type === "pot") rt.setAnalog(p.pin, snap.analog[p.pin]);
+      if (p.type === "pot" || p.type === "ldr") rt.setAnalog(p.pin, snap.analog[p.pin]);
       if (p.type === "touch") rt.setTouch(p.pin, snap.touch[p.pin]);
     }
     for (const [key, val] of Object.entries(snap.sensors))
@@ -1752,48 +1753,6 @@ function Session({
     setSerial((prev) => [...prev.slice(-149), "> " + txText]);
     setTxText("");
   }
-
-  useEffect(() => {
-    if (lesson) return;
-    const myTrack = board === "uno" ? "arduino" : board;
-    const onApply = (e) => {
-      if (e.detail?.track !== myTrack || !e.detail?.project) return;
-      const proj = e.detail.project;
-      stopSim();
-      setDraft(null);
-      setEditingId(null);
-      setPickerOpen(false);
-      setFocus(null);
-      setError("");
-      setSerial([]);
-      const nextParts = Array.isArray(proj.parts) ? proj.parts : [];
-      const nextCode = proj.code || code;
-      setParts(nextParts);
-      setCode(nextCode);
-      onCodeChange?.(nextCode);
-      setEditorTab("sketch");
-      const rt = makeRuntime(nextParts);
-      if (proj.analog && typeof proj.analog === "object") {
-        for (const [pin, val] of Object.entries(proj.analog)) {
-          rt.setAnalog(Number.isNaN(Number(pin)) ? pin : Number(pin), Number(val));
-        }
-      }
-      if (proj.sensors && typeof proj.sensors === "object") {
-        for (const [k, val] of Object.entries(proj.sensors)) {
-          rt.setSensor(k, Number(val));
-        }
-      }
-      setSnap(rt.snapshot());
-      try {
-        localStorage.setItem(partsKey, JSON.stringify(nextParts));
-        localStorage.setItem(storageKey, nextCode);
-      } catch {}
-      setStatus(`AI project loaded: ${proj.title || "Custom project"} — press Start to simulate!`);
-      requestAnimationFrame(() => benchRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
-    };
-    window.addEventListener("codnivo:apply-project", onApply);
-    return () => window.removeEventListener("codnivo:apply-project", onApply);
-  }, [lesson, board, partsKey, storageKey]);
 
   const activePins = Object.entries(snap.pins).filter(
     ([k, p]) =>
@@ -2021,14 +1980,6 @@ function Session({
     " connections";
   return (
     <>
-      {!lesson && (
-        <Tutor
-          track={isPico ? "pico" : isEsp32 ? "esp32" : "arduino"}
-          lesson={null}
-          tab="sandbox"
-          project={template?.title}
-        />
-      )}
       <section
         ref={benchRef}
         className={"bench" + (draft ? " building" : "")}
@@ -2097,7 +2048,7 @@ function Session({
             </>
           ) : (
             <>
-              {!lesson && (
+              {!lesson && !project && (
                 <select
                   aria-label="Project"
                   value={preset}

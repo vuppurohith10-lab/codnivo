@@ -37,6 +37,7 @@ import "./styles/style.css";
 import "./styles/welcome.css";
 import Studio from "./components/Studio.jsx";
 import Tutor from "./ai/Tutor.jsx";
+import SandboxProjects, { useSandbox } from "./ai/SandboxProjects.jsx";
 import { NivoWorkspace, useNivoEditor } from "./ai/NivoEditor.jsx";
 import StudyNotes from "./components/StudyNotes.jsx";
 import Celebration from "./components/Celebration.jsx";
@@ -738,10 +739,13 @@ function highlight(s) {
   });
 }
 function Editor({ lesson, full, onGrade, onEdit, onError }) {
-  const key = full ? "playground" : "code" + lesson.id;
+  const { project } = useSandbox();
+  const key = project?.key ?? (full ? "playground" : "code" + lesson.id);
+  const starter = project?.code ?? lesson.code;
+  const sample = project?.stdin ?? lesson.input;
   const inputKey = "stdin_" + key;
-  const [code, C] = state(() => storageGet(key, lesson.code)),
-    [input, I] = state(() => storageGet(inputKey, lesson.input)),
+  const [code, C] = state(() => storageGet(key, starter)),
+    [input, I] = state(() => storageGet(inputKey, sample)),
     [busy, B] = state(false),
     [out, O] = state(""),
     [copied, P] = state(false);
@@ -749,23 +753,6 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     code,
     diagnostic: out?.match(/^.*(?:error:|warning:).*$/gmi)?.slice(0, 3).join("\n"),
   }));
-  effect(() => {
-    if (!full) return;
-    const onApply = (e) => {
-      if (e.detail?.track !== "c" || !e.detail?.project) return;
-      const proj = e.detail.project;
-      stop();
-      const nextCode = proj.code || lesson.code;
-      const nextIn = proj.stdin ?? "";
-      C(nextCode);
-      I(nextIn);
-      O(`AI project loaded: ${proj.title || "C17 project"} — click Run code.`);
-      storageSet(key, nextCode);
-      storageSet(inputKey, nextIn);
-    };
-    window.addEventListener("codnivo:apply-project", onApply);
-    return () => window.removeEventListener("codnivo:apply-project", onApply);
-  }, [full, key, inputKey, lesson.code]);
   const worker = useRef(),
     timer = useRef(),
     pre = useRef(),
@@ -846,8 +833,8 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
           disabled={busy}
           onClick={() => {
             onEdit?.();
-            C(lesson.code);
-            I(lesson.input);
+            C(starter);
+            I(sample);
             O("");
             storageRemove(key);
             storageRemove(inputKey);
@@ -2715,7 +2702,13 @@ function App() {
                   <Cpu aria-hidden="true"/> Raspberry Pi 4
                 </button>
               </MotionRail>
-              {["c", "python", "rpi"].includes(activeTrack) && (
+              <SandboxProjects key={activeTrack + (demo?.id ?? "")} track={activeTrack}
+                disabled={activeTrack === "c" && !!demo}
+                onTrack={(track) => {
+                  setDemo(null);
+                  setActiveTrack(track);
+                  syncUrl("Compiler", 0, "lesson", false, track);
+                }}>
                 <Tutor
                   key={"sandbox-" + activeTrack + "-" + (demo?.id ?? "pg")}
                   lesson={demo && activeTrack === "c" ? demo : null}
@@ -2726,10 +2719,9 @@ function App() {
                       ? "Raspberry Pi 4 Simulator"
                       : activeTrack === "python"
                         ? "Python 3 Sandbox"
-                        : "C17 Compiler"
+                        : activeTrack === "c" ? "C17 Compiler" : "3D sandbox"
                   }
                 />
-              )}
               {activeTrack === "rpi" ? (
                 <Suspense fallback={<p role="status">Loading Raspberry Pi 4 simulator…</p>}>
                   <RpiLab key="rpi-pg" exampleName="Traffic light" />
@@ -2765,6 +2757,7 @@ function App() {
                   />
                 </>
               )}
+              </SandboxProjects>
             </>
           ) : saved.length || pySaved.length || rpiSaved.length || ardSaved.length || espSaved.length || picoSaved.length ? (
             <>

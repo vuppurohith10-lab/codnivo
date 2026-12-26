@@ -28,12 +28,32 @@ import "./lab.css";
 import "./studio.css";
 import "./motion.css";
 
-const key = "codnivo:pi4-v2";
 const params =
   typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
 const isEmbedded = params?.get("embed") === "1";
 
+function savedWorkspace(id) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) return null;
+  const prefix = "codnivo:project:" + id;
+  try {
+    const seed = JSON.parse(localStorage.getItem(prefix));
+    const starter = parseProject(seed.piJson);
+    return { key: prefix + ":draft", starter };
+  } catch {
+    return null;
+  }
+}
+const workspace = savedWorkspace(params?.get("workspace"));
+const key = workspace?.key ?? "codnivo:pi4-v2";
+
 function initial() {
+  if (workspace) {
+    try {
+      return parseProject(localStorage.getItem(key));
+    } catch {
+      return workspace.starter;
+    }
+  }
   const requested = params?.get("example")?.trim().toLowerCase();
   if (requested) {
     const match = examples.find((ex) => ex.name.toLowerCase() === requested);
@@ -117,7 +137,8 @@ function App() {
         );
       }
     };
-    const sync = setTimeout(persist, 150);
+    if (workspace) persist();
+    const sync = workspace ? null : setTimeout(persist, 150);
     window.addEventListener("pagehide", persist);
     return () => {
       clearTimeout(sync);
@@ -155,7 +176,7 @@ function App() {
   });
   useEffect(() => {
     const onMessage = (e) => {
-      if (e.origin !== window.location.origin) return;
+      if (workspace || e.source !== window.parent || e.origin !== window.location.origin) return;
       if (e.data?.type === "codnivo:pi-load" && typeof e.data.project === "string") {
         try {
           const parsed = parseProject(e.data.project);

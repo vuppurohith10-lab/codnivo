@@ -17,7 +17,7 @@ const HARDWARE_PATTERNS = [
   ["pir", /\b(pir|hc-?sr501|motion\s*sensor)\b/i],
   ["relay", /\b(relay|lamp\s*switch|mains\s*switch)\b/i],
   ["neopixel", /\b(neopixel|ws2812b?|rgb\s*(?:strip|ring|bar)|pixel\s*(?:strip|ring))\b/i],
-  ["max7219", /\b(max\s*7219|dot\s*matrix|8\s*[x×]\s*8\s*(?:matrix|led))\b/i],
+  ["max7219", /\b(max\s*7219|dot\s*matrix|led\s*matrix|8\s*[x×]\s*8\s*(?:matrix|led))\b/i],
   ["servo", /\b(servo|sg90|motor\s*arm)\b/i],
   ["buzzer", /\b(buzzer|piezo|beeper|alarm\s*tone|horn)\b/i],
   ["rgb", /\b(rgb\s*led|tri-?color\s*led)\b/i],
@@ -26,7 +26,7 @@ const HARDWARE_PATTERNS = [
   ["led", /\b(?<!rgb\s)(?<!8\s*[x×]\s*8\s)(?<!neo\s?pixel\s)\bleds?\b/i],
 ];
 
-const PART_NAMES = {
+export const PART_NAMES = {
   tft: "ILI9341 TFT LCD (SPI)",
   oled: "SSD1306 OLED (I²C)",
   lcd: "LCD1602 (I²C)",
@@ -47,109 +47,59 @@ const PART_NAMES = {
   led: "LED",
 };
 
-const CREATE_INTENT =
-  /\b(make|build|create|design|generate|wire|assemble|construct|new\s+project|project|give\s+me\s+a\s+project|want\s+a\s+project|consists?\s+of|combining|using|with)\b/i;
+const CREATE_INTENT = /\b(make|build|create|design|generate|wire up|assemble|construct|write|develop|set up|new project|i (?:want|need)|give me)\b/i;
+const BOARD_HINTS = [
+  ["pico", /\b(pico|rp2040)\b/i],
+  ["esp32", /\besp[ -]?32\b/i],
+  ["rpi", /\b(?:raspberry\s*)?pi\s*4\b|\brpi\b/i],
+  ["arduino", /\b(arduino|uno)\b/i],
+];
 
 export function detectProjectRequest(question, track) {
   const q = String(question || "").trim();
-  if (!q) return null;
-  const hasCreate = CREATE_INTENT.test(q);
-  const isHw = ["arduino", "esp32", "pico", "rpi"].includes(track);
-
-  if (isHw) {
-    let found = HARDWARE_PATTERNS.filter(([, re]) => re.test(q)).map(([id]) => id);
-    // Avoid double-matching LCD when user specifically asked only for "tft lcd"
-    if (found.includes("tft") && found.includes("lcd") && !/\b1602|16\s*[x×]\s*2|character\b/i.test(q)) {
-      found = found.filter((x) => x !== "lcd");
-    }
-    if (track !== "esp32") found = found.filter((x) => x !== "touch");
-    if (track === "rpi" && found.includes("pot")) {
-      // Pi 4 uses MCP3008 SPI ADC for potentiometers
-    }
-    if (!found.length) return null;
-    if (!hasCreate && found.length < 2) return null;
-    // Cap to a sensible conflict-free workbench set
-    const parts = [...new Set(found)].slice(0, 7);
-    const title =
-      parts
-        .slice(0, 3)
-        .map((p) => PART_NAMES[p].split(" (")[0])
-        .join(" + ") + " Project";
-    return buildWizardSpec(track, title, parts);
+  if (!q || !["c","python","arduino","esp32","pico","rpi"].includes(track)) return null;
+  // Explanations, reviews and debugging stay in the normal tutor flow.
+  if (/^(?:please\s+)?(?:how|what|when|where|why|which|explain|help me debug|debug|review|fix|check|compare|can i|do not|don't)\b/i.test(q)) return null;
+  const create = CREATE_INTENT.test(q) || /^(?:a\s+)?(?:project|circuit|wire|connect)\b/i.test(q);
+  const found = HARDWARE_PATTERNS.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
+  if (!create && !(found.length > 1 && !q.includes("?") && /^(tft|led|potentiometer|oled|servo|lcd|dht22|bme280|esp32|arduino|pico)\b/i.test(q))) return null;
+  if (found.length) {
+    const parts = found.filter(id => id !== "lcd" || !found.includes("tft") || /1602|16\s*[x×]\s*2|character/i.test(q));
+    const board = BOARD_HINTS.find(([, re]) => re.test(q))?.[0] ??
+      (track === "python" ? "rpi" : track === "c" ? "arduino" : track);
+    const title = parts.slice(0, 3).map(id => PART_NAMES[id].split(" (")[0]).join(" + ").slice(0, 60);
+    return buildWizardSpec(board, title, parts, q);
   }
-
-  // Software tracks: C17 & Python 3
-  if (!hasCreate) return null;
-  const kind =
-    /\b(calc|calculator|math|arithmetic)\b/i.test(q)
-      ? "calculator"
-      : /\b(pyqt|gui|window|desktop|app|stopwatch|clock)\b/i.test(q) && track === "python"
-        ? "gui"
-        : /\b(bank|account|balance|wallet|atm)\b/i.test(q)
-          ? "banking"
-          : /\b(grade|student|marks?|score|inventory|struct|tracker|record)\b/i.test(q)
-            ? "tracker"
-            : /\b(temp\w*|celsius|fahrenheit|convert\w*|weight|unit)\b/i.test(q)
-              ? "converter"
-              : /\b(file|log|notes?|csv|save)\b/i.test(q)
-                ? "logger"
-                : /\b(password|cipher|encrypt|random|guess|game|quiz)\b/i.test(q)
-                  ? "game"
-                  : /\b(sensor|temp|pot|led|tft|lcd|oled|servo|ultrasonic)\b/i.test(q)
-                    ? "telemetry"
-                    : "custom";
-
-  const titleMap = {
-    calculator: "Interactive Calculator",
-    gui: "PyQt5 Control Panel",
-    banking: "Mini Banking Program",
-    tracker: track === "c" ? "Student Grade Struct Tracker" : "Student Grade Tracker",
-    converter: "Temperature & Unit Converter",
-    logger: "File Data Logger",
-    game: "Number Guessing Game",
-    telemetry: "Sensor Readout Simulator",
-    custom: track === "c" ? "Custom C17 Project" : "Custom Python 3 Project",
-  };
-  return buildSoftwareWizardSpec(track, titleMap[kind], kind, q);
+  if (track !== "c" && track !== "python") return null;
+  const templates = [
+    ["calculator", /\b(calc|calculator|arithmetic)\b/i, "Interactive Calculator", "18\n*\n4"],
+    ["converter", /\b(temp(?:erature)?|celsius|fahrenheit)\b/i, "Temperature Converter", "28"],
+    ["banking", /\b(bank\w*|account|balance|wallet|atm)\b/i, "Mini Banking Program", "1000\n250"],
+    ["tracker", /\b(grade\w*|student|marks?|scores?)\b/i, "Student Grade Tracker", "88\n92\n79"],
+    ["game", /\b(guess\w*|number game)\b/i, "Number Guessing Game", "5\n7"],
+    ["logger", /\b(log|logger|logging|notes?)\b/i, "File Data Logger", ""],
+    ["gui", /\b(pyqt5?|gui|control panel)\b/i, "PyQt5 Control Panel", ""],
+  ];
+  const template = templates.find(([, re]) => re.test(q));
+  if (!template || (template[0] === "gui" && track !== "python")) return null;
+  const [kind, , title, stdin] = template;
+  const fields = [{ key: "title", label: "Project title", type: "text", value: title }];
+  if (stdin) fields.push({ key: "stdin", label: "Sample input (one value per line)", type: "textarea", value: stdin });
+  if (kind === "converter" || kind === "logger") fields.push({
+    key: "threshold", label: "Alert threshold (°C)", type: "number", min: -100, max: 500, value: 30,
+  });
+  if (kind === "game") fields.push({ key: "target", label: "Number to guess", type: "number", min: 1, max: 100, value: 7 });
+  return { track, kind, title, fields, parts: [] };
 }
 
-function buildSoftwareWizardSpec(track, defaultTitle, kind, rawPrompt) {
-  const defaultInput =
-    kind === "calculator"
-      ? "18\n*\n4\n"
-      : kind === "converter"
-        ? "28\n"
-        : kind === "banking"
-          ? "1000\n250\n"
-          : kind === "game"
-            ? "5\n7\n"
-            : kind === "tracker"
-              ? "88\n92\n79\n"
-              : "Codnivo\n";
-  return {
-    track,
-    kind,
-    title: defaultTitle,
-    prompt: rawPrompt,
-    parts: [],
-    fields: [
-      { key: "title", label: "Project title", type: "text", value: defaultTitle },
-      {
-        key: "stdin",
-        label: "Sample input (one value per line)",
-        type: "text",
-        value: defaultInput.replace(/\n/g, ", "),
-      },
-      {
-        key: "threshold",
-        label: kind === "converter" ? "Alert threshold (°C)" : "Item count / threshold",
-        type: "number",
-        min: 1,
-        max: 500,
-        value: kind === "converter" ? 30 : 3,
-      },
-    ],
-  };
+export function fieldError(field, raw) {
+  if (raw == null || !String(raw).trim()) return "Enter a value.";
+  if (field.type === "number" && (!Number.isInteger(Number(raw)) || Number(raw) < field.min || Number(raw) > field.max))
+    return "Enter a whole number from " + field.min + " to " + field.max + ".";
+  if (field.type === "select" && !field.options.some(([id]) => id === raw)) return "Choose an available option.";
+  if (field.type === "text" && (String(raw).length > (field.maxLength || 60) || /["'\\;\r\n]|[*/]\/|\/\*/.test(raw)))
+    return "Use a shorter label without quotes, comments, backslashes or semicolons.";
+  return "";
 }
 
 function safeColorToRgb565(color) {
@@ -174,7 +124,7 @@ function cleanText(val, max = 18, fallback = "CODNIVO") {
   return s || fallback;
 }
 
-function buildWizardSpec(track, title, parts) {
+export function buildWizardSpec(track, title, parts, prompt = "") {
   const maxAdc =
     track === "uno" || track === "arduino" || track === "rpi" ? 1023 : 4095;
   const fields = [{ key: "title", label: "Project title", type: "text", value: title }];
@@ -200,6 +150,17 @@ function buildWizardSpec(track, title, parts) {
     fields.push({ key: "lcdTitle", label: "LCD1602 row 1 text", type: "text", value: "Codnivo Lab" });
   }
   if (parts.includes("pot")) {
+    const pi = track === "rpi";
+    const board = pi ? null : boards[track === "arduino" ? "uno" : track];
+    const hasI2c = parts.some(id => ["lcd", "oled", "bme280"].includes(id));
+    const inputs = pi ? Array.from({ length: 8 }, (_, i) => i)
+      : board.adc.filter(pin => (!hasI2c || !board.i2c.includes(pin)) && (track !== "esp32" || pin >= 32));
+    const options = inputs.map(pin => [String(pin), pi ? "MCP3008 · CH" + pin : (typeof pin === "number" ? board.prefix : "") + pin]);
+    const requested = prompt.match(/\b(?:potentiometer|pot|dial)\s+(?:on|pin)\s*(?:gpio|gp|ch)?\s*(A?\d+)\b/i)?.[1]?.toUpperCase();
+    fields.push({
+      key: "potPin", label: pi ? "ADC channel" : "Potentiometer signal pin", type: "select",
+      options, value: options.find(([id]) => id === requested)?.[0] ?? options[0][0],
+    });
     fields.push({
       key: "potValue",
       label: `Potentiometer start value (0–${maxAdc})`,
@@ -228,7 +189,7 @@ function buildWizardSpec(track, title, parts) {
     });
   }
   if (parts.includes("bme280") || parts.includes("dht22")) {
-    fields.push({ key: "tempValue", label: "Start temperature (°C)", type: "number", min: -20, max: 60, value: 26 });
+    fields.push({ key: "tempValue", label: "Start temperature (°C)", type: "number", min: track === "rpi" ? -20 : -10, max: 60, value: 26 });
     fields.push({ key: "humValue", label: "Start humidity (%)", type: "number", min: 0, max: 100, value: 55 });
     fields.push({ key: "tempLimit", label: "High-temp alert (°C)", type: "number", min: 0, max: 60, value: 30 });
   }
@@ -253,7 +214,7 @@ function buildWizardSpec(track, title, parts) {
       ],
     });
   }
-  if (parts.includes("buzzer")) {
+  if (parts.includes("buzzer") && track !== "rpi") {
     fields.push({ key: "buzzerFreq", label: "Buzzer tone (Hz)", type: "number", min: 200, max: 4000, value: 880 });
   }
   if (parts.includes("max7219")) {
@@ -268,7 +229,24 @@ function buildWizardSpec(track, title, parts) {
       ],
     });
   }
-  return { track, kind: "hardware", title, parts, fields };
+  fields.push({ key: "interval", label: "Refresh interval (ms)", type: "number", min: 100, max: 5000, value: 350 });
+  const initial = prompt.match(/\b(?:pot(?:entiometer)?|knob|dial)\s*(?:start(?:s|ing)?(?: value)?|value|set)?\s*(?:of|at|to|is|=|:)?\s*(-?\d+)(?:\s*(%)|(?!\w|\s*(?:ms|kΩ|ohms?)))/i);
+  const limit = prompt.match(/\b(?:alert(?: threshold)?|threshold)\s*(?:of|at|above|to|is|=|:)?\s*(-?\d+)\s*(%?)(?!\w)/i);
+  const delay = prompt.match(/(\d+)\s*ms\b/i);
+  const header = prompt.match(/(?:header|tft title|display text)\s*(?:is|=|:)?\s*["']([^"']+)["']/i);
+  const theme = prompt.match(/\b(amber|emerald|green|rose|red|blue)\b/i)?.[1].toLowerCase();
+  const reading = match => match?.[2] ? Math.round(maxAdc * Number(match[1]) / 100) : Number(match[1]);
+  for (const field of fields) {
+    if (field.key === "potValue" && initial) field.value = reading(initial);
+    if (field.key === "potThreshold" && limit) field.value = reading(limit);
+    if (field.key === "interval" && delay) field.value = Number(delay[1]);
+    if (field.key === "tftTitle" && header) field.value = header[1];
+    if (field.key === "tftTheme" && theme) field.value = ({ red: "rose", green: "emerald" })[theme] || theme;
+    if (field.key === "ledColor" && theme) field.value = ({ rose: "red", amber: "yellow", emerald: "green" })[theme] || theme;
+    if (field.key === "tftTitle") field.maxLength = 18;
+    if (["oledTitle", "lcdTitle"].includes(field.key)) field.maxLength = 16;
+  }
+  return { track, kind: "hardware", title, parts, fields, prompt };
 }
 
 function allocateBoardParts(board, reqTypes, values) {
@@ -293,8 +271,8 @@ function allocateBoardParts(board, reqTypes, values) {
     reserve(free);
     return free;
   };
-  const pickAdc = () => {
-    const free = board.adc.find((p) => !used.has(String(p)));
+  const pickAdc = (preferred) => {
+    const free = board.adc.find((p) => !used.has(String(p)) && (preferred === undefined || String(p) === preferred));
     if (free === undefined) throw Error("Not enough free analog pins on " + board.name);
     reserve(free);
     return free;
@@ -328,17 +306,17 @@ function allocateBoardParts(board, reqTypes, values) {
     } else if (type === "lcd") {
       parts.push({ type: "lcd", id: "lcd_ai", label: `LCD1602 I2C (${board.i2c.join("/")})` });
     } else if (type === "bme280") {
-      parts.push({ type: "bme280", id: "bme_ai", label: `BME280 I2C (${board.i2c.join("/")})` });
+      parts.push({ type: "bme280", id: "bme_ai", temp: values.tempValue, humidity: values.humValue, label: `BME280 I2C (${board.i2c.join("/")})` });
     } else if (type === "pot") {
-      const pin = pickAdc();
-      parts.push({ type: "pot", id: "pot_ai", pin, label: `Potentiometer (${labelPin(pin)})` });
+      const pin = pickAdc(values.potPin);
+      parts.push({ type: "pot", id: "pot_ai", pin, value: values.potValue, label: `Potentiometer (${labelPin(pin)})` });
     } else if (type === "ldr") {
       const pin = pickAdc();
-      parts.push({ type: "ldr", id: "ldr_ai", pin, label: `LDR (${labelPin(pin)})` });
+      parts.push({ type: "ldr", id: "ldr_ai", pin, value: values.ldrValue, label: `LDR (${labelPin(pin)})` });
     } else if (type === "ultrasonic") {
       const trig = pickOut();
       const echo = pickOut();
-      parts.push({ type: "ultrasonic", id: "us_ai", trig, echo, label: `HC-SR04 (${labelPin(trig)}/${labelPin(echo)})` });
+      parts.push({ type: "ultrasonic", id: "us_ai", trigPin: trig, echoPin: echo, distance: values.distanceValue, label: `HC-SR04 (${labelPin(trig)}/${labelPin(echo)})` });
     } else if (type === "rgb") {
       const pins = [pickOut(), pickOut(), pickOut()];
       parts.push({ type: "rgb", id: "rgb_ai", pins, label: `RGB (${pins.map(labelPin).join("/")})` });
@@ -349,11 +327,13 @@ function allocateBoardParts(board, reqTypes, values) {
       const pin = pickOut();
       parts.push({ type: "button", id: "btn_ai", pin, color: "blue", label: `Button (${labelPin(pin)})` });
     } else if (type === "touch") {
-      const pin = pickAdc();
+      const pin = [4, 12, 13, 14, 15, 27, 32, 33].find(p => !used.has(String(p)));
+      if (pin === undefined) throw Error("No free touch pin.");
+      reserve(pin);
       parts.push({ type: "touch", id: "touch_ai", pin, value: 68, label: `Touch (${labelPin(pin)})` });
     } else if (type === "dht22") {
       const pin = pickOut();
-      parts.push({ type: "dht22", id: "dht_ai", pin, label: `DHT22 (${labelPin(pin)})` });
+      parts.push({ type: "dht22", id: "dht_ai", temp: values.tempValue, humidity: values.humValue, pin, label: `DHT22 (${labelPin(pin)})` });
     } else if (type === "pir") {
       const pin = pickOut();
       parts.push({ type: "pir", id: "pir_ai", pin, label: `PIR (${labelPin(pin)})` });
@@ -417,13 +397,13 @@ function generateArduinoCode(board, parts, values) {
     includes.add("SPI");
     includes.add("Adafruit_ILI9341");
     globals.push(`Adafruit_ILI9341 tft(${tft.csPin}, ${tft.dcPin}, ${tft.rstPin});`);
-    setup.push("tft.begin();", "tft.setRotation(1);");
+    setup.push("SPI.begin();", "tft.begin();", "tft.setRotation(1);");
   }
   if (oled) {
     includes.add("Wire");
     includes.add("Adafruit_SSD1306");
-    globals.push("Adafruit_SSD1306 display(128, 64, &Wire, -1);");
-    setup.push("Wire.begin();", "display.begin(SSD1306_SWITCHCAPVCC, 0x3C);");
+    globals.push("Adafruit_SSD1306 display(128, 64);");
+    setup.push("Wire.begin();", "display.begin();");
   }
   if (lcd) {
     includes.add("Wire");
@@ -449,12 +429,10 @@ function generateArduinoCode(board, parts, values) {
   }
   if (mx) {
     includes.add("SPI");
-    includes.add("MAX7219");
-    globals.push(`MAX7219 matrix(${mx.csPin});`);
-    setup.push("matrix.begin();");
+    setup.push("SPI.begin();", "pinMode(" + mx.csPin + ", OUTPUT);");
   }
   if (servo) {
-    includes.add("Servo");
+    includes.add(board.id === "esp32" ? "ESP32Servo" : "Servo");
     globals.push("Servo motor;");
     setup.push(`motor.attach(${servo.pin});`, `motor.write(${startAngle});`);
   }
@@ -464,7 +442,7 @@ function generateArduinoCode(board, parts, values) {
   if (relay) setup.push(`pinMode(${relay.pin}, OUTPUT);`);
   if (buzzer) setup.push(`pinMode(${buzzer.pin}, OUTPUT);`);
   if (rgb) rgb.pins.forEach((p) => setup.push(`pinMode(${p}, OUTPUT);`));
-  if (us) setup.push(`pinMode(${us.trig}, OUTPUT);`, `pinMode(${us.echo}, INPUT);`);
+  if (us) setup.push(`pinMode(${us.trigPin}, OUTPUT);`, `pinMode(${us.echoPin}, INPUT);`);
 
   // Loop reads sensors first
   if (pot) {
@@ -489,10 +467,10 @@ function generateArduinoCode(board, parts, values) {
   }
   if (us) {
     loop.push(
-      `digitalWrite(${us.trig}, LOW); delayMicroseconds(2);`,
-      `digitalWrite(${us.trig}, HIGH); delayMicroseconds(10);`,
-      `digitalWrite(${us.trig}, LOW);`,
-      `long distCm = pulseIn(${us.echo}, HIGH) * 0.034 / 2;`,
+      `digitalWrite(${us.trigPin}, LOW); delayMicroseconds(2);`,
+      `digitalWrite(${us.trigPin}, HIGH); delayMicroseconds(10);`,
+      `digitalWrite(${us.trigPin}, LOW);`,
+      `long distCm = pulseIn(${us.echoPin}, HIGH) * 0.034 / 2;`,
       'Serial.print("DIST cm = "); Serial.println(distCm);',
     );
   }
@@ -500,10 +478,17 @@ function generateArduinoCode(board, parts, values) {
   // Unified alert flag combining whatever input/sensor exists
   const conds = [];
   if (pot) conds.push(`potRaw >= ${potThresh}`);
+  if (ldr) conds.push("lightRaw < " + Math.round(maxAdc / 2));
+  if (touch) conds.push("touchVal < 35");
   if (pir) conds.push("motion == HIGH");
   if (bme || dht) conds.push(`tempC >= ${tempLimit}`);
   if (us) conds.push(`distCm < ${distLimit}`);
   if (btn) conds.push("pressed");
+  if (!conds.length && (led || buzzer || relay || rgb)) {
+    globals.push("bool pulse = false;");
+    loop.push("pulse = !pulse;");
+    conds.push("pulse");
+  }
   const alertExpr = conds.length ? conds.join(" || ") : "false";
   loop.push(`bool alert = (${alertExpr});`);
 
@@ -583,19 +568,22 @@ function generateArduinoCode(board, parts, values) {
     );
   }
   if (mx) {
-    if (values.matrixMode === "heart") {
-      loop.push("for (int r = 0; r < 8; r++) matrix.setRow(r, r % 2 ? 0xAA : 0x55);");
-    } else if (pot) {
-      loop.push(`int rows = map(potRaw, 0, ${maxAdc}, 0, 8);`, "for (int r = 0; r < 8; r++) matrix.setRow(r, r < rows ? 0xFF : 0x00);");
-    } else {
-      loop.push("for (int r = 0; r < 8; r++) matrix.setRow(r, alert ? 0xFF : (1 << r));");
-    }
+    if (pot) loop.push("int rows = map(potRaw, 0, " + maxAdc + ", 0, 8);");
+    const pattern = values.matrixMode === "heart" ? "r % 2 ? 0xAA : 0x55" : pot ? "r < rows ? 0xFF : 0x00" : "alert ? 0xFF : (1 << r)";
+    loop.push(
+      "for (int r = 0; r < 8; r++) {",
+      "  digitalWrite(" + mx.csPin + ", LOW);",
+      "  SPI.transfer(r + 1);",
+      "  SPI.transfer(" + pattern + ");",
+      "  digitalWrite(" + mx.csPin + ", HIGH);",
+      "}",
+    );
   }
-  loop.push("delay(350);");
+  loop.push("delay(" + values.interval + ");");
 
   const headerLines = [...includes].map((inc) => `#include <${inc}.h>`);
   return [
-    `// AI-Generated Project: ${cleanText(values.title, 40, "Custom Project")} (${board.name})`,
+    `// AI-Generated Project: ${cleanText(values.title, 60, "Custom Project")} (${board.name})`,
     ...headerLines,
     ...globals,
     "",
@@ -611,7 +599,21 @@ function generateArduinoCode(board, parts, values) {
 
 function generateRpiProject(spec, values) {
   const parts = spec.parts;
-  const title = cleanText(values.title, 40, spec.title);
+  if (parts.includes("rgb") || parts.includes("ldr"))
+    throw Error("For RGB LEDs or LDRs, select Arduino, Pico or ESP32.");
+  if (parts.includes("tft") && parts.includes("pot") && parts.includes("max7219"))
+    throw Error("The Pi has two SPI chip selects. Remove the TFT, matrix or potentiometer ADC.");
+  const settings = {};
+  const channel = Number(values.potPin);
+  if (parts.includes("pot")) {
+    settings.adc = [];
+    settings.adc[channel] = values.potValue;
+  }
+  if (parts.includes("dht22")) settings.dht = [values.tempValue, values.humValue];
+  if (parts.includes("bme280")) settings.bme = [values.tempValue, values.humValue];
+  if (parts.includes("ultrasonic")) settings.ultrasonic = [values.distanceValue];
+  const accent = { blue: "#0057cf", rose: "#c62742", emerald: "#047857", amber: "#b45309" }[values.tftTheme];
+  const title = cleanText(values.title, 60, spec.title);
   const tftHeader = cleanText(values.tftTitle, 18, "PI 4 MONITOR");
   const oledHeader = cleanText(values.oledTitle, 16, "CODNIVO PI 4");
   const potThresh = Math.max(0, Math.min(1023, Number(values.potThreshold ?? 700)));
@@ -665,7 +667,7 @@ function generateRpiProject(spec, values) {
     jsonParts.push({ kind: "ring", pin: 18 });
   }
   const gzImports = [];
-  if (parts.includes("led")) { gzImports.push("LED"); jsonParts.push({ kind: "led", pin: 17, color: "Blue" }); }
+  if (parts.includes("led")) { gzImports.push("LED"); jsonParts.push({ kind: "led", pin: 17, color: values.ledColor[0].toUpperCase() + values.ledColor.slice(1) }); }
   if (parts.includes("button")) { gzImports.push("Button"); jsonParts.push({ kind: "button", pin: btnPin }); }
   if (parts.includes("pir")) { gzImports.push("MotionSensor"); jsonParts.push({ kind: "pir", pin: 16 }); }
   if (parts.includes("relay")) { gzImports.push("OutputDevice"); jsonParts.push({ kind: "relay", pin: 27 }); }
@@ -694,19 +696,50 @@ function generateRpiProject(spec, values) {
   if (parts.includes("relay")) lines.push("relay = OutputDevice(27, active_high=True)");
   if (parts.includes("buzzer")) lines.push("alarm = Buzzer(23)");
 
-  lines.push("", "while True:");
+  if (parts.includes("button")) lines.push(`button = Button(${btnPin})`);
+  if (parts.includes("servo")) lines.push("motor = AngularServo(22, min_angle=-90, max_angle=90)", `motor.angle = ${values.servoAngle - 90}`);
+  if (parts.includes("ultrasonic")) lines.push("sonar = DistanceSensor(echo=19, trigger=26, max_distance=4)");
+  if (parts.includes("lcd")) lines.push('lcd = CharLCD("PCF8574", 0x27, cols=16, rows=2)', `lcd.write_string("${cleanText(values.lcdTitle, 16)}")`);
+  if (parts.includes("max7219")) lines.push("matrix = spidev.SpiDev()", `matrix.open(0, ${mxCe})`, "matrix.max_speed_hz = 1000000", "matrix.xfer2([0x0C, 1])", "matrix.xfer2([0x0B, 7])");
+  lines.push("", "alert = False", "while True:");
   if (parts.includes("pot")) {
-    lines.push("    raw = adc.xfer2([1, 0x80, 0])", "    pot_val = ((raw[1] & 3) << 8) | raw[2]", '    print("Potentiometer:", pot_val)');
+    lines.push("    raw = adc.xfer2([1, 0x80 | (" + channel + " << 4), 0])", "    pot_val = ((raw[1] & 3) << 8) | raw[2]", '    print("Potentiometer:", pot_val)');
   }
   if (parts.includes("bme280")) {
     lines.push('    print(f"Temp: {bme.temperature:.1f} C | RH: {bme.humidity:.0f}%")');
   } else if (parts.includes("dht22")) {
     lines.push('    print(f"Temp: {dht.temperature:.1f} C | RH: {dht.humidity:.0f}%")');
   }
+  const conditions = [];
+  if (parts.includes("pot")) conditions.push(`pot_val >= ${potThresh}`);
+  if (parts.includes("bme280")) conditions.push(`bme.temperature >= ${tempLimit}`);
+  if (parts.includes("dht22")) conditions.push(`dht.temperature >= ${tempLimit}`);
+  if (parts.includes("ultrasonic")) {
+    lines.push("    cm = round(sonar.distance * 100)", '    print("Distance:", cm)');
+    conditions.push(`cm < ${values.distanceLimit}`);
+  }
+  if (parts.includes("button")) conditions.push("button.is_pressed");
+  if (parts.includes("pir")) conditions.push("pir.motion_detected");
+  const fallback = parts.some(id => ["led", "relay", "buzzer"].includes(id)) ? "not alert" : "False";
+  lines.push("    alert = " + (conditions.join(" or ") || fallback));
+  if (conditions.length) lines.push('    print("ALERT" if alert else "OK")');
   if (parts.includes("tft")) {
-    lines.push('    img = Image.new("RGB", (320, 240), "#081226")', "    draw = ImageDraw.Draw(img)", `    draw.rectangle((10, 10, 310, 56), fill="#0047ff")`, `    draw.text((22, 24), "${tftHeader}", fill="white")`);
-    if (parts.includes("pot")) lines.push('    draw.text((22, 86), f"POT: {pot_val} / 1023", fill="#38bdf8")', '    draw.rectangle((22, 128, 22 + int(276 * pot_val / 1023), 160), fill="#10b981")');
-    lines.push("    tft.image(img)");
+    lines.push(
+      '    img = Image.new("RGB", (320, 240), "#081226")',
+      "    draw = ImageDraw.Draw(img)",
+      `    draw.rectangle((10, 10, 310, 56), fill="${accent}")`,
+      `    draw.text((22, 20), "${tftHeader}", fill="white", font_size=22)`,
+    );
+    if (parts.includes("pot")) lines.push(
+      '    draw.text((22, 76), f"POT: {pot_val} / 1023", fill="white", font_size=25)',
+      '    draw.rectangle((22, 124, 298, 152), fill="#203149")',
+      `    draw.rectangle((22, 124, 22 + int(276 * pot_val / 1023), 152), fill="#ef4444" if alert else "${accent}")`,
+    );
+    else if (parts.includes("bme280") || parts.includes("dht22")) {
+      const sensor = parts.includes("bme280") ? "bme" : "dht";
+      lines.push(`    draw.text((22, 78), f"{${sensor}.temperature:.1f} C / {${sensor}.humidity:.0f}% RH", fill="white", font_size=23)`);
+    }
+    lines.push('    draw.text((22, 180), "ALERT" if alert else "OK", fill="white", font_size=20)', "    tft.image(img)");
   }
   if (parts.includes("oled")) {
     lines.push("    oled.fill(0)", `    oled.text("${oledHeader}", 4, 4, 1)`);
@@ -717,27 +750,81 @@ function generateRpiProject(spec, values) {
   if (parts.includes("neopixel")) {
     lines.push(`    pixels.fill((${nr}, ${ng}, ${nb}))`, "    pixels.show()");
   }
-  if (parts.includes("led") && parts.includes("pot")) lines.push(`    led.value = 1 if pot_val >= ${potThresh} else 0`);
-  if (parts.includes("relay") && parts.includes("pir")) lines.push("    relay.value = 1 if pir.motion_detected else 0");
-  if (parts.includes("buzzer") && parts.includes("bme280")) lines.push(`    alarm.value = 1 if bme.temperature >= ${tempLimit} else 0`);
-  lines.push("    sleep(0.5)");
+  if (parts.includes("led")) lines.push("    led.value = int(alert)");
+  if (parts.includes("relay")) lines.push("    relay.value = int(alert)");
+  if (parts.includes("buzzer")) lines.push("    alarm.value = int(alert)");
+  if (parts.includes("servo")) lines.push(parts.includes("pot") ? "    motor.angle = round(180 * pot_val / 1023) - 90" : `    motor.angle = 90 if alert else ${values.servoAngle - 90}`);
+  if (parts.includes("lcd")) lines.push("    lcd.cursor_pos = (1, 0)", parts.includes("pot") ? '    lcd.write_string(f"POT: {pot_val:<5}")' : '    lcd.write_string("ALERT" if alert else "OK   ")');
+  if (parts.includes("max7219")) {
+    const pattern = values.matrixMode === "heart" ? "0xaa if row % 2 else 0x55" : parts.includes("pot") ? "255 if row < round(pot_val * 8 / 1023) else 0" : "1 << row";
+    lines.push("    for row in range(8):", `        matrix.xfer2([row + 1, ${pattern}])`);
+  }
+  lines.push(`    sleep(${values.interval / 1000})`);
 
   const code = lines.join("\n");
   return {
     title,
     code,
-    simExample: parts.includes("tft") ? "Climate display" : parts.includes("oled") ? "Weather station" : "Full workbench",
-    piJson: JSON.stringify({ code, parts: jsonParts, settings: {} }, null, 2),
+    piJson: JSON.stringify({ code, parts: jsonParts, settings }, null, 2),
   };
 }
 
 function generateSoftwareProject(spec, values) {
-  const title = cleanText(values.title, 40, spec.title);
+  const title = cleanText(values.title, 60, spec.title);
   const stdin = String(values.stdin ?? "")
     .split(/,\s*|\r?\n/)
     .filter(Boolean)
     .join("\n");
-  const thresh = Number(values.threshold ?? 30);
+  const samples = stdin.split("\n");
+  if (spec.kind === "tracker" && (samples.length > 50 || samples.some(v => !Number.isFinite(Number(v))))) {
+    throw Error("Enter up to 50 numeric scores, one per line.");
+  }
+  const thresh = spec.kind === "tracker" ? samples.length : values.threshold;
+  if (spec.kind === "game") {
+    if (samples.length > 50 || samples.some(v => !Number.isInteger(Number(v)) || +v < 1 || +v > 100)) {
+      throw Error("Enter up to 50 whole numbers from 1 to 100.");
+    }
+    const code = spec.track === "python" ? `# ${title}
+target = ${values.target}
+for attempt in range(${samples.length}):
+    guess = int(input("Your guess: "))
+    if guess == target:
+        print("Correct!")
+        break
+    print("Higher" if guess < target else "Lower")
+` : `/* ${title} */
+#include <stdio.h>
+
+int main(void) {
+    const int target = ${values.target};
+    int guess;
+    while (scanf("%d", &guess) == 1) {
+        if (guess == target) {
+            puts("Correct!");
+            break;
+        }
+        puts(guess < target ? "Higher" : "Lower");
+    }
+    return 0;
+}`;
+    return { title, code, stdin: stdin + "\n" };
+  }
+  if (spec.kind === "logger" && spec.track === "c") {
+    const code = `/* ${title} */
+#include <stdio.h>
+
+int main(void) {
+    FILE *log = fopen("log.txt", "w+");
+    if (!log) return 1;
+    fprintf(log, "Threshold: %d\\n", ${thresh});
+    rewind(log);
+    char line[64];
+    while (fgets(line, sizeof line, log)) printf("%s", line);
+    fclose(log);
+    return 0;
+}`;
+    return { title, code, stdin: "" };
+  }
 
   if (spec.track === "python") {
     const code =
@@ -748,12 +835,12 @@ function generateSoftwareProject(spec, values) {
           : spec.kind === "banking"
             ? `# ${title}\nbalance = float(input("Starting balance: "))\nwithdraw = float(input("Withdraw amount: "))\nif withdraw > balance:\n    print("Insufficient funds")\nelse:\n    balance -= withdraw\n    print(f"Remaining balance: {balance:.2f}")`
             : spec.kind === "tracker"
-              ? `# ${title}\nscores = [float(input(f"Score {i+1}: ")) for i in range(${Math.max(1, Math.min(10, Math.round(thresh)))})]\nprint("Average:", round(sum(scores) / len(scores), 2))\nprint("Highest:", max(scores))`
+              ? `# ${title}\nscores = [float(input(f"Score {i+1}: ")) for i in range(${thresh})]\nprint("Average:", round(sum(scores) / len(scores), 2))\nprint("Highest:", max(scores))`
               : spec.kind === "gui"
                 ? `from PyQt5.QtWidgets import QApplication, QMainWindow, QLabel, QPushButton, QVBoxLayout, QWidget\n\napp = QApplication([])\nwin = QMainWindow()\nwin.setWindowTitle("${title}")\nroot = QWidget()\nlayout = QVBoxLayout()\nlayout.addWidget(QLabel("${title} ready!"))\nlayout.addWidget(QPushButton("Run action"))\nroot.setLayout(layout)\nwin.setCentralWidget(root)\nwin.show()`
                 : spec.kind === "logger"
                   ? `# ${title}\nwith open("log.txt", "w") as f:\n    f.write("${title}\\n")\n    f.write("Threshold: ${thresh}\\n")\nwith open("log.txt", "r") as f:\n    print(f.read())`
-                  : `# ${title}\nname = input("Your name: ") or "Maker"\nfor i in range(1, ${Math.max(2, Math.min(8, Math.round(thresh)))} + 1):\n    print(f"[{i}] ${title} — hello, {name}!")`;
+                  : null;
     return { title, code, stdin: stdin ? stdin + "\n" : "" };
   }
 
@@ -764,15 +851,24 @@ function generateSoftwareProject(spec, values) {
       : spec.kind === "converter"
         ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    double c = 0;\n    if (scanf("%lf", &c) != 1) return 1;\n    printf("%.1f C = %.1f F\\n", c, c * 9.0 / 5.0 + 32.0);\n    if (c >= ${thresh}.0) printf("Status: HIGH ALERT\\n");\n    return 0;\n}`
         : spec.kind === "tracker"
-          ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    int n = ${Math.max(1, Math.min(10, Math.round(thresh)))};\n    double sum = 0, x = 0;\n    for (int i = 0; i < n; i++) {\n        if (scanf("%lf", &x) != 1) break;\n        sum += x;\n    }\n    printf("Average: %.2f\\n", sum / n);\n    return 0;\n}`
+          ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    int n = ${thresh};\n    double sum = 0, x = 0;\n    for (int i = 0; i < n; i++) {\n        if (scanf("%lf", &x) != 1) return 1;\n        sum += x;\n    }\n    printf("Average: %.2f\\n", sum / n);\n    return 0;\n}`
           : spec.kind === "banking"
             ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    double bal = 0, amt = 0;\n    if (scanf("%lf %lf", &bal, &amt) != 2) return 1;\n    if (amt > bal) printf("Insufficient funds\\n");\n    else printf("Remaining: %.2f\\n", bal - amt);\n    return 0;\n}`
-            : `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    int n = ${Math.max(1, Math.min(10, Math.round(thresh)))};\n    for (int i = 1; i <= n; i++) {\n        printf("[%d] ${title}\\n", i);\n    }\n    return 0;\n}`;
+            : null;
   return { title, code, stdin: stdin ? stdin + "\n" : "" };
 }
 
 export function buildSandboxProject(spec, values = {}) {
+  const checked = {};
+  for (const field of spec.fields) {
+    const raw = values[field.key] ?? field.value;
+    const error = fieldError(field, raw);
+    if (error) throw Error(field.label + " — " + error);
+    checked[field.key] = field.type === "number" ? Number(raw) : raw;
+  }
+  values = checked;
   if (spec.kind !== "hardware") return generateSoftwareProject(spec, values);
+  if (spec.track !== "esp32" && spec.parts.includes("touch")) throw Error("Choose ESP32 for a touch sensor.");
   if (spec.track === "rpi") return generateRpiProject(spec, values);
   const boardId = spec.track === "esp32" ? "esp32" : spec.track === "pico" ? "pico" : "uno";
   const board = boards[boardId];
@@ -782,21 +878,10 @@ export function buildSandboxProject(spec, values = {}) {
     throw Error("Pin conflict detected: " + check.issues.join(", "));
   }
   const code = generateArduinoCode(board, parts, values);
-  const analog = {};
-  const sensors = {};
-  for (const p of parts) {
-    if (p.type === "pot" && values.potValue !== undefined) analog[p.pin] = Number(values.potValue);
-    if (p.type === "ldr" && values.ldrValue !== undefined) analog[p.pin] = Number(values.ldrValue);
-  }
-  if (values.tempValue !== undefined) sensors.temp = Number(values.tempValue);
-  if (values.humValue !== undefined) sensors.humidity = Number(values.humValue);
-  if (values.distanceValue !== undefined) sensors.distance = Number(values.distanceValue);
   return {
-    title: cleanText(values.title, 40, spec.title),
+    title: cleanText(values.title, 60, spec.title),
     board: boardId,
     parts,
     code,
-    analog,
-    sensors,
   };
 }

@@ -20,7 +20,8 @@ import {
 import { reference } from "../courses/c/catalog.js";
 import { useCurrentEditor } from "./NivoEditor.jsx";
 import { streamAnswer } from "./nivo-client.js";
-import { detectProjectRequest, buildSandboxProject } from "./project-builder.js";
+import { useSandbox } from "./SandboxProjects.jsx";
+import { detectProjectRequest, buildSandboxProject, buildWizardSpec, PART_NAMES, fieldError } from "./project-builder.js";
 import "./nivo.css";
 const isMac =
   typeof navigator !== "undefined" &&
@@ -111,75 +112,92 @@ function Resource({ item }) {
     </a>
   );
 }
-function ProjectWizard({ spec, onCreate, onCancel }) {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(spec.fields.map((f) => [f.key, f.value])),
-  );
+function ProjectWizard({ spec: initial, onCancel }) {
+  const { create } = useSandbox();
+  const [spec, setSpec] = useState(initial);
+  const defaults = (next) => Object.fromEntries(next.fields.map(f => [f.key, f.value]));
+  const [values, setValues] = useState(() => defaults(initial));
+  const [touched, setTouched] = useState({});
   const [err, setErr] = useState("");
-  function update(key, val) {
-    setValues((prev) => ({ ...prev, [key]: val }));
+  const root = useRef(null);
+  const hardware = spec.kind === "hardware";
+  const invalid = spec.fields.find(f => fieldError(f, values[f.key]));
+  useEffect(() => {
+    root.current?.querySelector("select, input")?.focus({ preventScroll: true });
+    root.current?.scrollIntoView({ block: "start" });
+  }, []);
+  function switchBoard(track) {
+    const next = buildWizardSpec(track, spec.title, spec.parts, spec.prompt);
+    const updated = defaults(next);
+    for (const f of spec.fields) {
+      if (f.key === "potPin" || !(f.key in updated) || values[f.key] === f.value) continue;
+      const other = next.fields.find(x => x.key === f.key);
+      updated[f.key] = f.max !== other.max && f.min === 0 && !fieldError(f, values[f.key])
+        ? Math.round(values[f.key] * other.max / f.max) : values[f.key];
+    }
+    setSpec(next);
+    setValues(updated);
     setErr("");
+    setTouched({});
   }
-  function submit(e) {
-    e?.preventDefault?.();
+  function submit() {
+    if (invalid) {
+      setTouched(Object.fromEntries(spec.fields.map(f => [f.key, true])));
+      const control = root.current.querySelector('[name="' + invalid.key + '"]');
+      control?.focus();
+      control?.scrollIntoView({ block: "center" });
+      return;
+    }
     try {
-      const project = buildSandboxProject(spec, values);
-      onCreate(project, values);
+      create(spec.track, buildSandboxProject(spec, values));
     } catch (error) {
-      setErr(error?.message || "Could not create project with those values.");
+      setErr(error.message || "Could not create this project.");
     }
   }
   return (
-    <div className="nivoWizard" role="region" aria-label="Configure AI project">
+    <div ref={root} className="nivoWizard" role="region" aria-label="Configure AI project">
       <div className="nivoWizardHead">
         <Sparkles aria-hidden="true" />
-        <strong>Configure {names[spec.track]} Project</strong>
+        <strong>{hardware ? "Configure circuit" : names[spec.track] + " project"}</strong>
       </div>
-      {spec.parts?.length > 0 && (
+      <p className="nivoWizardHint">Check the values below. Your new project will be saved separately on this device.</p>
+      {hardware && <>
+        <label className="nivoWizardField">
+          <span>Simulator</span>
+          <select value={spec.track} onChange={e => switchBoard(e.target.value)}>
+            {["arduino","esp32","pico","rpi"].map(id => <option key={id} value={id}>{names[id]}</option>)}
+          </select>
+        </label>
         <div className="nivoWizardParts">
-          {spec.parts.map((p) => (
-            <span key={p}>{p.toUpperCase()}</span>
-          ))}
+          {spec.parts.map(p => <span key={p}>{p === "pot" && spec.track === "rpi" ? "Potentiometer · MCP3008" : PART_NAMES[p]}</span>)}
         </div>
-      )}
-      <p className="nivoWizardHint">
-        Enter your preferred component values below, then create and load the project directly into your sandbox.
-      </p>
+      </>}
       <div className="nivoWizardFields">
-        {spec.fields.map((f) => (
-          <label key={f.key} className="nivoWizardField">
+        {spec.fields.map(f => {
+          const message = touched[f.key] && fieldError(f, values[f.key]);
+          const props = {
+            name: f.key, value: values[f.key], "aria-invalid": !!message,
+            onChange: e => {
+              setValues({ ...values, [f.key]: e.target.value });
+              setErr("");
+            },
+            onBlur: () => setTouched(prev => ({ ...prev, [f.key]: true })),
+          };
+          return <label key={f.key} className="nivoWizardField">
             <span>{f.label}</span>
-            {f.type === "select" ? (
-              <select
-                value={values[f.key]}
-                onChange={(e) => update(f.key, e.target.value)}
-              >
-                {f.options.map(([val, lbl]) => (
-                  <option key={val} value={val}>{lbl}</option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type={f.type}
-                min={f.min}
-                max={f.max}
-                value={values[f.key]}
-                onChange={(e) =>
-                  update(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)
-                }
-              />
-            )}
-          </label>
-        ))}
+            {f.type === "select" ? <select {...props}>
+              {f.options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
+            </select> : f.type === "textarea" ? <textarea {...props} rows={3} maxLength={500} /> :
+              <input {...props} type={f.type} min={f.min} max={f.max} maxLength={f.maxLength || 60} />}
+            {message && <small role="alert" className="nivoWizardErr">{message}</small>}
+          </label>;
+        })}
       </div>
       {err && <p className="nivoWizardErr" role="alert">{err}</p>}
       <div className="nivoWizardActions">
-        <button type="button" className="nivoWizardCancel" onClick={onCancel}>
-          Cancel
-        </button>
+        <button type="button" className="nivoWizardCancel" onClick={onCancel}>Cancel</button>
         <button type="button" className="nivoWizardCreate" onClick={submit}>
-          <Sparkles aria-hidden="true" />
-          Create &amp; Load Project
+          <Sparkles aria-hidden="true" /> Create &amp; Load Project
         </button>
       </div>
     </div>
@@ -248,9 +266,10 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     button = useRef(),
     request = useRef(),
     pinned = useRef(true);
-  const sandbox = tab === "sandbox";
+  const workspace = useSandbox();
+  const sandbox = tab === "sandbox" && !!workspace.create;
   const title =
-    lesson?.title || project || (track === "c" ? "Compiler" : "3D sandbox");
+    lesson?.title || workspace.project?.title || project || (track === "c" ? "Compiler" : "3D sandbox");
   const canAttach = !!editor;
   const graded = tab === "coding" || tab === "quiz";
   function close() {
@@ -328,9 +347,9 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
       if (spec) {
         type("");
         notify("");
-        pinned.current = true;
+        pinned.current = false;
         save((prev) => [
-          ...prev.slice(-37),
+          ...prev.filter(m => m.from !== "wizard").slice(-37),
           { from: "student", text: question },
           { from: "wizard", spec },
         ]);
@@ -340,7 +359,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
 
     const snapshot = attachment?.trim() || "";
     const previous = history
-      .filter((m) => m.from !== "notes" && !m.private)
+      .filter((m) => m.from !== "notes" && typeof m.text === "string" && !m.private)
       .slice(-4)
       .map(({ from, text }) => ({ from, text: text.slice(0, 650) }));
     const payload = {
@@ -548,7 +567,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                 {graded
                   ? "I can help you reason through the problem one hint at a time."
                   : sandbox
-                    ? "Share a question or attach a snapshot to check your work."
+                    ? "Describe a circuit or program. Review the values, then create a separate project."
                     : "Ask about C, Python, Arduino, ESP32, Pico, Pi 4, SPI, I²C or TFT LCD."}
               </p>
               {quick.map(([Icon, q], i) => (
@@ -568,41 +587,18 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               if (msg.from === "wizard") {
                 return (
                   <ProjectWizard
-                    key={"wiz-" + i}
+                    key={"wiz-" + i + msg.spec.track + msg.spec.title + msg.spec.prompt}
                     spec={msg.spec}
-                    onCancel={() =>
+                    onCancel={() => {
+                      pinned.current = true;
                       save((prev) =>
                         prev.map((m, idx) =>
                           idx === i
                             ? { from: "notes", reason: "Project builder", text: "Canceled — ask anytime to build another project." }
                             : m,
                         ),
-                      )
-                    }
-                    onCreate={(project) => {
-                      window.dispatchEvent(
-                        new CustomEvent("codnivo:apply-project", {
-                          detail: { track, project },
-                        }),
                       );
-                      const summaryLines = [
-                        `**Created & loaded: ${project.title}**`,
-                        project.parts?.length
-                          ? `Components wired (${project.parts.length}): ${project.parts.map((p) => `\`${p.label}\``).join(", ")}`
-                          : "",
-                        track === "rpi"
-                          ? "Click **Download .json** in the Raspberry Pi panel to import straight into `/pi-lab/`, or copy the starter code."
-                          : "Your code is loaded in the sandbox — click **Start** / **Run code** to test it live!",
-                      ]
-                        .filter(Boolean)
-                        .join("\n\n");
-                      save((prev) =>
-                        prev.map((m, idx) =>
-                          idx === i
-                            ? { from: "assistant", text: summaryLines }
-                            : m,
-                        ),
-                      );
+                      requestAnimationFrame(() => field.current?.focus());
                     }}
                   />
                 );
@@ -714,7 +710,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
             {notice}
           </div>
         )}
-        <form
+        {last?.from !== "wizard" && <form
           onSubmit={(e) => {
             e.preventDefault();
             send(draft);
@@ -777,10 +773,10 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               <ArrowUp />
             </button>
           )}
-        </form>
+        </form>}
         <div className="nivoFooterMeta">
           <small>
-            Replies use live AI when configured, or built-in course guides.{" "}
+            {last?.from === "wizard" ? "Nivo builds supported projects locally. Review the code before running it." : "Replies use live AI when configured, or built-in course guides."}{" "}
             {lesson && (
               <a
                 href={

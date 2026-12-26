@@ -34,18 +34,19 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 cpSync(clangSrc, path.join(dist, "clang"), { recursive: true });
 const piLabDir = path.join(root, "apps", "pi-lab");
 const piLabDist = path.join(piLabDir, "dist");
-if (!existsSync(path.join(piLabDist, "index.html")) && existsSync(path.join(piLabDir, "package.json"))) {
-  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-  console.log("Building integrated Raspberry Pi simulator (apps/pi-lab)...");
-  const piInstall = spawnSync(npmCmd, ["ci", "--no-audit", "--no-fund"], { cwd: piLabDir, stdio: "inherit" });
-  if (piInstall.status !== 0) process.exit(piInstall.status ?? 1);
-  const piBuild = spawnSync(npmCmd, ["run", "build"], { cwd: piLabDir, stdio: "inherit" });
-  if (piBuild.status !== 0) process.exit(piBuild.status ?? 1);
+// Both the Python sandbox and Pi 4 use this local CPython distribution.
+// Always rebuild the embedded UI so cached dist folders cannot ship stale code.
+const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+function runPi(args) {
+  const result = spawnSync(npmCmd, args, { cwd: piLabDir, stdio: "inherit" });
+  if (result.status !== 0) process.exit(result.status ?? 1);
 }
-if (existsSync(piLabDist)) {
-  cpSync(piLabDist, path.join(dist, "pi-lab"), { recursive: true });
-  console.log("Bundled integrated Raspberry Pi simulator -> dist/pi-lab/");
+if (!existsSync(path.join(piLabDir, "node_modules", "pyodide", "pyodide.mjs"))) {
+  runPi(["ci", "--no-audit", "--no-fund"]);
 }
+runPi(["run", "build", "--", "--configLoader", "native"]);
+cpSync(piLabDist, path.join(dist, "pi-lab"), { recursive: true });
+console.log("Bundled Raspberry Pi simulator and CPython -> dist/pi-lab/");
 
 writeFileSync(
   path.join(dist, "_headers"),
