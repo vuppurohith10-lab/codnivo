@@ -1235,23 +1235,72 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     raf = 0,
     disposed = false,
     previousState;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let flight = null;
+
   function invalidate() {
     if (raf || disposed || !visible || document.hidden) return;
-    raf = requestAnimationFrame(() => {
+    raf = requestAnimationFrame((now) => {
+      if (!visible || disposed || document.hidden) {
+        raf = 0;
+        return;
+      }
+      // OrbitControls emits change on update. Leave this frame marked as
+      // pending until the pose has been applied, avoiding a second render.
+      if (flight) advance(now);
       raf = 0;
-      if (!visible || disposed || document.hidden) return;
       renderer.render(scene, camera);
       canvas.dataset.ready = "true";
       canvas.dataset.draws = String(renderer.info.render.calls);
+      if (flight) invalidate();
     });
   }
-  function view(top = false) {
-    camera.zoom = 1;
-    camera.position.set(top ? 0 : -3, 18, top ? 0.1 : 10);
-    controls.target.set(0, 0.64, 0);
+
+  function setPose(target, offset, zoom) {
+    controls.target.copy(target);
+    camera.position.copy(target).add(offset);
+    camera.zoom = zoom;
     controls.update();
     camera.updateProjectionMatrix();
     invalidate();
+  }
+
+  function advance(now) {
+    const { start, from, to, a, b, zoom, endZoom } = flight;
+    const progress = reduced.matches ? 1 : T.MathUtils.clamp((now - start) / 285, 0, 1);
+    const t = 1 - (1 - progress) ** 3;
+    const lerp = (x, y) => T.MathUtils.lerp(x, y, t);
+    const offset = new T.Vector3().setFromSphericalCoords(
+      lerp(a.radius, b.radius), lerp(a.phi, b.phi), lerp(a.theta, b.theta),
+    );
+    setPose(from.clone().lerp(to, t), offset, lerp(zoom, endZoom));
+    if (progress === 1) flight = null;
+  }
+
+  function cancelFlight() {
+    flight = null;
+  }
+
+  function travel(to, offset, endZoom) {
+    const from = controls.target.clone();
+    const current = camera.position.clone().sub(from);
+    cancelFlight();
+    if (reduced.matches || !visible || document.hidden ||
+        (from.equals(to) && current.distanceToSquared(offset) < 0.0001 && camera.zoom === endZoom)) {
+      setPose(to, offset, endZoom);
+      return;
+    }
+    // Interpolate around the workbench, taking the shorter arc across ±π.
+    const a = new T.Spherical().setFromVector3(current);
+    const b = new T.Spherical().setFromVector3(offset);
+    const angle = b.theta - a.theta;
+    b.theta = a.theta + Math.atan2(Math.sin(angle), Math.cos(angle));
+    flight = { start: performance.now(), from, to, a, b, zoom: camera.zoom, endZoom };
+    invalidate();
+  }
+
+  function view(top = false) {
+    travel(new T.Vector3(0, 0.64, 0), new T.Vector3(top ? 0 : -3, 17.36, top ? 0.1 : 10), 1);
   }
   view();
   function resize() {
@@ -1289,10 +1338,12 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   size.observe(canvas);
   visibility.observe(canvas);
   controls.addEventListener("change", invalidate);
+  controls.addEventListener("start", cancelFlight);
   document.addEventListener("visibilitychange", invalidate);
   const ray = new T.Raycaster();
   let drag;
   function down(event) {
+    cancelFlight();
     if (!event.isPrimary || event.button !== 0) return;
     const b = canvas.getBoundingClientRect();
     ray.setFromCamera(
@@ -1354,22 +1405,19 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       canvas.dataset.focus = id;
       selection.scale.set(hit.w + 0.19, hit.d + 0.19, 1);
       selection.position.set(hit.x, 0.064, hit.z);
-      camera.position.set(hit.x - 5, 15, hit.z + 11);
-      controls.target.set(hit.x, 0.72, hit.z);
-      camera.zoom = Math.min(
+      const zoom = Math.min(
         controls.maxZoom,
         camera.right / (hit.w * 0.81),
         (camera.top - camera.bottom) / 5.4,
       );
-      controls.update();
-      camera.updateProjectionMatrix();
-      invalidate();
+      travel(new T.Vector3(hit.x, 0.72, hit.z), new T.Vector3(-5, 14.28, 11), zoom);
     },
     night(active) {
       grid.material.opacity = active ? 0.16 : 0.52;
       invalidate();
     },
     zoom(factor) {
+      cancelFlight();
       camera.zoom = T.MathUtils.clamp(
         camera.zoom * factor,
         controls.minZoom,
@@ -1407,6 +1455,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       cancelAnimationFrame(raf);
       size.disconnect();
       visibility.disconnect();
+      controls.removeEventListener("start", cancelFlight);
+      controls.removeEventListener("change", invalidate);
       controls.dispose();
       document.removeEventListener("visibilitychange", invalidate);
       for (const [name, fn] of Object.entries(events))

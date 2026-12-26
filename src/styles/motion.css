@@ -1,5 +1,4 @@
-/* Mac-style smooth spring motion, Featured Course Hub, Notes tab, and Arduino code explainer.
-   Strictly GPU-composited properties (transform / opacity) for smooth 60 FPS on every laptop. */
+/* Course hub, lesson content, and completion feedback. */
 
 :root {
   --ease-mac: cubic-bezier(0.22, 1, 0.36, 1);
@@ -158,8 +157,10 @@ main.featuredHub {
   display: block;
   transition: transform 0.55s var(--ease-mac);
 }
-.featuredCard:hover .featuredCardMedia img {
-  transform: scale(1.045);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .featuredCard:hover .featuredCardMedia img {
+    transform: perspective(780px) scale(1.09) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+  }
 }
 .featuredCardSheen {
   position: absolute;
@@ -684,7 +685,7 @@ main.featuredHub {
   inset: 0;
   border-radius: 999px;
   border: 2px solid #f59e0b;
-  animation: celebPulse 1.8s var(--ease-mac) infinite;
+  animation: celebPulse 1.5s var(--ease-mac) 2;
 }
 .celebRing.r2 {
   animation-delay: 0.9s;

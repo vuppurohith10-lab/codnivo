@@ -1846,7 +1846,7 @@ function Session({
       )}
       <div className="netPreview">
         {wiring(boards[board], candidate).map((w) => (
-          <span key={w.terminal}>
+          <span key={w.terminal + ":" + w.name}>
             <i
               style={{
                 backgroundColor: "#" + w.color.toString(16).padStart(6, "0"),

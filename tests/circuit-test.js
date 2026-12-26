@@ -8,7 +8,7 @@ let labs = 0;
 const types = new Set();
 for (const b of Object.values(boards)) {
   const track = b.id === "uno" ? "arduino" : b.id;
-  const course = (await import("./" + track + "-course.js"))[track + "Lessons"];
+  const course = (await import("../src/courses/" + track + "/" + track + "-course.js"))[track + "Lessons"];
   for (const l of [
     ...course,
     ...Object.keys(projects).map((id) => makeProject(b, id)),
@@ -60,8 +60,8 @@ for (const b of Object.values(boards)) {
     labs++;
   }
 }
-assert.equal(types.size, 10);
-console.log(labs, "circuits passed, including all ten component families");
+assert.equal(types.size, 18);
+console.log(labs, "circuits passed, including all 18 component families");
 const urls = [
   ...read("dist/sitemap.xml", "utf8").matchAll(/<loc>(.*?)<\/loc>/g),
 ].map((m) => m[1]);

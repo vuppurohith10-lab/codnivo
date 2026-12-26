@@ -45,9 +45,11 @@ import "./styles/refresh.css";
 import "./styles/arduino.css";
 import "./styles/motion.css";
 import { RecoveryBoundary, changeCategory, MotionRail, CourseCard } from "./components/Panels.jsx";
-import { AuthBackdrop3D, AuthHeroShowcase } from "./components/AuthStage.jsx";
+import Signals from "./components/Signals.jsx";
+import { AuthHeroShowcase } from "./components/AuthStage.jsx";
 import "./styles/auth-stage.css";
 import "./styles/interface.css";
+import "./styles/interactions.css";
 const ArduinoCourse = lazy(() => import("./courses/arduino/ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./courses/pico/PicoCourse.jsx"));
 const PythonCourse = lazy(() => import("./courses/python/PythonCourse.jsx"));
@@ -486,9 +488,6 @@ function Auth({ config, login, guest, dark, toggle }) {
   };
   return (
     <div className="launch authPage">
-      <AuthBackdrop3D />
-      <span className="authOrb a" aria-hidden="true" />
-      <span className="authOrb b" aria-hidden="true" />
       <header>
         <div className="wrap">
           <a className="brand" href="/"><img alt="" src="/mark.svg" />Codnivo</a>
@@ -514,6 +513,7 @@ function Auth({ config, login, guest, dark, toggle }) {
           <Studio />
         </section>
         <section className="entry">
+          <Signals />
         <div className="credentials authCardGlass" data-nosnippet="">
           <h2>{titles[mode]}</h2>
           <p>{descriptions[mode]}</p>
@@ -1523,7 +1523,7 @@ function App() {
             <img alt="" src="/mark.svg" />
             Codnivo
           </button>
-          <nav aria-label="Learning workspace">
+          <MotionRail as="nav" selected={page} aria-label="Learning workspace">
             {nav.map(([name, Icon, text]) => (
               <button
                 key={name}
@@ -1546,7 +1546,7 @@ function App() {
                 <option key={name} value={name}>{text}</option>
               ))}
             </select>
-          </nav>
+          </MotionRail>
           <div className="account">
             <button
               title="Toggle theme"
@@ -2160,7 +2160,7 @@ function App() {
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <div style={{ width: percent + "%" }} />
+                <div style={{ transform: "scaleX(" + percent / 100 + ")" }} />
               </div>
               <small>
                 {completedModules} of {modules.length} modules complete

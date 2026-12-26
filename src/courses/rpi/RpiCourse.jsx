@@ -409,7 +409,7 @@ export default function RpiCourse({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div style={{ width: percent + "%", background: "#be123c" }} />
+            <div style={{ transform: "scaleX(" + percent / 100 + ")", background: "#be123c" }} />
           </div>
           <small>
             Beginner to advanced · {rpiModules.length} modules · {rpiLessons.length} labs

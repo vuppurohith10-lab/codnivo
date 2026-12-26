@@ -220,9 +220,6 @@ header button[title="Toggle theme"] {
   pointer-events: none;
   opacity: 0.85;
 }
-.workspace .orbit {
-  display: none;
-}
 .workspace .studio {
   pointer-events: none;
 }

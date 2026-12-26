@@ -296,13 +296,13 @@ export default function PythonCourse({
             <span>{percent}%</span>
           </div>
           <div
-            className="bar"
+            className="meter"
             role="progressbar"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div style={{ width: percent + "%" }} />
+            <div style={{ transform: "scaleX(" + percent / 100 + ")" }} />
           </div>
           <input
             type="search"

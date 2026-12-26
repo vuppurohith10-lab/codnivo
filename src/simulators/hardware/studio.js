@@ -269,6 +269,7 @@ export function mount(canvas) {
     last = -100,
     blinking = false,
     start = performance.now(),
+    awakeUntil = start + 3800,
     running = true;
   function resize() {
     const w = canvas.clientWidth,
@@ -285,34 +286,44 @@ export function mount(canvas) {
     draw(performance.now(), true);
   }
   function draw(ms, force = false) {
-    const t = reduced.matches ? 0 : (ms - start) * 0.001;
+    // Wind down after the greeting. Pointer movement only wakes the tilt.
+    const t = reduced.matches ? 0 : Math.min(3.75, (ms - start) * 0.001);
+    const envelope = Math.max(0, Math.min(1, 3.75 - t));
     if (!force && ms - last < 1000 / (canvas.clientWidth < 600 ? 30 : 60) - 1) return;
+    const ease = force ? 1 : 1 - Math.exp(-Math.min(ms - last, 50) / 98);
     last = ms;
     group.rotation.y +=
-      (-0.34 + tx * 0.35 + Math.sin(t * 0.7) * 0.052 - group.rotation.y) *
-      (force ? 1 : 0.105);
+      (-0.34 + tx * 0.35 + Math.sin(t * 0.7) * 0.068 * envelope - group.rotation.y) *
+      ease;
     group.rotation.x +=
-      (0.05 + ty * 0.19 - group.rotation.x) * (force ? 1 : 0.105);
-    group.position.y = 0.04 + Math.sin(t * 1.48) * 0.086;
+      (0.05 + ty * 0.19 - group.rotation.x) * ease;
+    group.position.y = 0.04 + Math.sin(t * 1.75) * 0.105 * envelope;
     tokens.forEach(({ g, y, angle }, i) => {
-      g.position.y = y + Math.sin(t * 1.5 + i) * 0.14;
-      g.rotation.z = angle + 0.08 * Math.sin(t + i);
+      g.position.y = y + Math.sin(t * 1.5 + i) * 0.14 * envelope;
+      g.rotation.z = angle + 0.08 * Math.sin(t + i) * envelope;
     });
-    if (blinking !== t % 4.9 > 4.74) {
-      blinking = !blinking;
+    const blink = t > 1.6 && t < 1.76;
+    if (blinking !== blink) {
+      blinking = blink;
       face(blinking);
     }
     renderer.render(scene, camera);
     if (!canvas.dataset.drawn) canvas.dataset.drawn = "true";
   }
   function frame(t) {
+    raf = 0;
     if (!running || !active || document.hidden || reduced.matches) return;
     draw(t);
-    raf = requestAnimationFrame(frame);
+    if (t < awakeUntil) raf = requestAnimationFrame(frame);
   }
   function resume() {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(frame);
+    if (!running || !active || document.hidden) return;
+    if (reduced.matches) {
+      tx = ty = 0;
+      draw(performance.now(), true);
+      return;
+    }
+    if (!raf) raf = requestAnimationFrame(frame);
   }
   const view = new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
@@ -322,16 +333,25 @@ export function mount(canvas) {
   view.observe(canvas);
   size.observe(canvas);
   function move(e) {
-    if (reduced.matches) return;
+    if (reduced.matches || e.pointerType === "touch") return;
     const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     tx = ((e.clientX - r.left) / r.width) * 2 - 1;
     ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+    wake();
+  }
+  function wake() {
+    awakeUntil = Math.max(awakeUntil, performance.now() + 650);
+    resume();
   }
   function leave() {
+    if (!tx && !ty) return;
     tx = ty = 0;
+    wake();
   }
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerleave", leave);
+  canvas.addEventListener("pointercancel", leave);
   document.addEventListener("visibilitychange", resume);
   reduced.addEventListener("change", resume);
   resize();
@@ -344,6 +364,7 @@ export function mount(canvas) {
     reduced.removeEventListener("change", resume);
     canvas.removeEventListener("pointermove", move);
     canvas.removeEventListener("pointerleave", leave);
+    canvas.removeEventListener("pointercancel", leave);
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.map?.dispose();

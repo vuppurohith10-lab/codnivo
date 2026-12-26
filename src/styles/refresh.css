@@ -92,37 +92,6 @@ button:active:not(:disabled) {
   filter: blur(15px);
   border-radius: 100%;
 }
-.orbit {
-  width: 94%;
-  height: 52%;
-  position: absolute;
-  transform: rotate(-16deg);
-  border-radius: 50%;
-  border: 1px solid #fff3;
-  z-index: -1;
-}
-.orbit.tilt {
-  transform: rotate(19deg);
-  border-color: #ffa9834d;
-}
-.orbit:before,
-.orbit:after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 100%;
-  position: absolute;
-  top: 49%;
-  background: #ffca96;
-  box-shadow: 0 0 16px #ffb598;
-}
-.orbit:before {
-  left: -4px;
-}
-.orbit:after {
-  right: -4px;
-  background: #c8baff;
-}
 .courseBanner .studio {
   height: 98%;
   width: 48%;
@@ -134,12 +103,6 @@ button:active:not(:disabled) {
 }
 .hero .studio img {
   right: auto;
-  animation: float 5.4s ease-in-out infinite;
-}
-@keyframes float {
-  50% {
-    transform: translateY(-5px) rotate(-1.5deg);
-  }
 }
 .credentials {
   max-width: 100%;

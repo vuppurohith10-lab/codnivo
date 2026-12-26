@@ -258,7 +258,7 @@ export default function Esp32Course({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div style={{ width: percent + "%", background: "#7c3aed" }} />
+            <div style={{ transform: "scaleX(" + percent / 100 + ")", background: "#7c3aed" }} />
           </div>
           <small>
             Wi-Fi &amp; IoT · {esp32Modules.length} modules · {esp32Lessons.length} labs

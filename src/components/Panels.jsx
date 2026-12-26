@@ -35,32 +35,56 @@ export function changeCategory(update) {
 }
 
 // The indicator follows both width and position, including wrapped rows on phones.
-export function MotionRail({ selected, children, className, ...props }) {
+export function MotionRail({
+  selected,
+  children,
+  className,
+  as: Tag = "div",
+  ...props
+}) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const active = el.querySelector(
-      '[aria-selected="true"],[aria-pressed="true"]',
+      '[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]',
     );
     if (!active) return;
     const position = () => {
-      el.style.setProperty("--rail-x", active.offsetLeft + "px");
-      el.style.setProperty("--rail-y", active.offsetTop + "px");
-      el.style.setProperty("--rail-w", active.offsetWidth + "px");
-      el.style.setProperty("--rail-h", active.offsetHeight + "px");
+      const target = active.offsetWidth ? active : el.querySelector("select");
+      if (!target?.offsetWidth) {
+        delete el.dataset.placed;
+        return;
+      }
+      const {
+        offsetLeft: x,
+        offsetTop: y,
+        offsetWidth: w,
+        offsetHeight: h,
+      } = target;
+      el.style.setProperty("--rail-x", x + "px");
+      el.style.setProperty("--rail-y", y + "px");
+      el.style.setProperty("--rail-w", w + "px");
+      el.style.setProperty("--rail-h", h + "px");
+      el.style.setProperty("--rail-scale-x", w / 100);
+      el.style.setProperty("--rail-scale-y", h / 40);
       el.dataset.placed = "true";
     };
     position();
+    if (!window.ResizeObserver) return;
     const observer = new ResizeObserver(position);
     observer.observe(el);
-    for (const button of el.querySelectorAll("button"))
+    for (const button of el.querySelectorAll("button, select"))
       observer.observe(button);
     return () => observer.disconnect();
   }, [selected]);
   return (
-    <div {...props} ref={ref} className={className + " motionRail"}>
+    <Tag
+      {...props}
+      ref={ref}
+      className={Tag === "nav" ? "workspaceNav" : className + " motionRail"}
+    >
       {children}
-    </div>
+    </Tag>
   );
 }
 
@@ -87,17 +111,15 @@ export function CourseCard(props) {
         y = (clientY - r.top) / r.height;
       card.style.setProperty("--mx", x * 100 + "%");
       card.style.setProperty("--my", y * 100 + "%");
-      card.style.transform =
-        "perspective(1000px) rotateX(" +
-        (0.5 - y) * 6 +
-        "deg) rotateY(" +
-        (x - 0.5) * 8 +
-        "deg) translateY(-4px)";
+      // Keep the hit target and course title stationary.
+      card.style.setProperty("--lean-x", (0.5 - y) * 6 + "deg");
+      card.style.setProperty("--lean-y", (x - 0.5) * 8 + "deg");
     });
   }
   function leave(e) {
     reset();
-    e.currentTarget.style.transform = "";
+    for (const prop of ["--lean-x", "--lean-y", "--mx", "--my"])
+      e.currentTarget.style.removeProperty(prop);
   }
   return (
     <button
@@ -105,6 +127,7 @@ export function CourseCard(props) {
       onPointerMove={move}
       onPointerLeave={leave}
       onPointerCancel={leave}
+      onLostPointerCapture={leave}
     />
   );
 }

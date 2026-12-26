@@ -192,3 +192,72 @@ body:is(.reference, .guide) {
     transform: none;
   }
 }
+
+/* Public reading pages and the separate owner console share the same cadence. */
+.reference .chooser .trackCard:hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reference .trackCard::before {
+    transition: transform 240ms cubic-bezier(0.2, 0.78, 0.18, 1);
+  }
+  .reference .trackCard:is(:hover, :focus-visible)::before {
+    transform: scale(1.035);
+  }
+  .reference .trackCard .go,
+  .guide .brand img,
+  .owner button,
+  .securityPage button {
+    transition:
+      color 140ms ease-out,
+      background-color 140ms ease-out,
+      transform 180ms ease-out;
+  }
+  .reference .trackCard:is(:hover, :focus-visible) .go {
+    transform: translateX(3px);
+  }
+  .guide .brand:hover img {
+    transform: rotate(-8deg);
+  }
+  .owner .stats article,
+  .owner .halo,
+  .securityPage .shield,
+  .reference .trackCard::before,
+  .guide aside {
+    animation: surface-enter 280ms cubic-bezier(0.2, 0.78, 0.18, 1) backwards;
+  }
+  .owner .stats article:nth-child(2),
+  .reference .trackCard:nth-child(2)::before {
+    animation-delay: 45ms;
+  }
+  .owner .stats article:nth-child(3),
+  .reference .trackCard:nth-child(n + 3)::before {
+    animation-delay: 90ms;
+  }
+  .owner .actions button:disabled svg {
+    animation: refresh-once 430ms ease-in-out;
+  }
+  .securityPage .badge[data-status]::before,
+  .securityPage #score[data-status]::before {
+    animation: result-dot 270ms ease-out;
+  }
+}
+@keyframes surface-enter {
+  from {
+    opacity: 0.6;
+    translate: 0 6px;
+  }
+}
+@keyframes refresh-once {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes result-dot {
+  from {
+    transform: scale(0.75);
+  }
+  65% {
+    transform: scale(1.25);
+  }
+}

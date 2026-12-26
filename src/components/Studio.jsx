@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import Signals from "./Signals.jsx";
 export default function Studio({ small = false }) {
   const ref = useRef();
   useEffect(() => {
@@ -38,8 +39,7 @@ export default function Studio({ small = false }) {
   }, [small]);
   return (
     <div className="studio" aria-hidden="true">
-      <div className="orbit" />
-      <div className="orbit tilt" />
+      <Signals />
       <img alt="" src="/nivo.webp" />
       <canvas ref={ref} />
     </div>

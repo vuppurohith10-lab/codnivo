@@ -428,7 +428,7 @@ export default function PicoCourse({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div style={{ width: percent + "%", background: "#059669" }} />
+            <div style={{ transform: "scaleX(" + percent / 100 + ")", background: "#059669" }} />
           </div>
           <small>
             RP2040 · {picoModules.length} modules · {picoLessons.length} labs

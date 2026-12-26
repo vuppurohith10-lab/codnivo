@@ -248,7 +248,7 @@ export default function ArduinoCourse({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div style={{ width: percent + "%", background: "#0ea5e9" }} />
+            <div style={{ transform: "scaleX(" + percent / 100 + ")", background: "#0ea5e9" }} />
           </div>
           <small>
             Beginner to advanced · {arduinoModules.length} modules · {arduinoLessons.length} labs
