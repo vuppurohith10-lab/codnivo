@@ -138,9 +138,51 @@ export const boards = {
     ],
     docs: "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
   },
+  stm32: {
+    id: "stm32",
+    name: "STM32 Nucleo-F401RE",
+    chip: "STM32F401RE",
+    volts: 3.3,
+    max: 4095,
+    led: 5,
+    digital: [0, 2, 3, 5, 8, 9, 10, 16, 20, 21, 22, 24, 25, 26, 29, 30, 31, 32, 33, 39, 45],
+    adc: [0],
+    i2c: [25, 24],
+    spi: { mosi: 31, miso: 30, sck: 29, cs: 10, dc: 9, rst: 8 },
+    outputs: [8, 9, 22, 26, 10, 32, 33],
+    prefix: "P",
+    pinNames: {
+      0: "PA0",
+      2: "PA2",
+      3: "PA3",
+      5: "PA5",
+      8: "PA8",
+      9: "PA9",
+      10: "PA10",
+      16: "PB0",
+      20: "PB4",
+      21: "PB5",
+      22: "PB6",
+      24: "PB8",
+      25: "PB9",
+      26: "PB10",
+      29: "PB13",
+      30: "PB14",
+      31: "PB15",
+      32: "PC0",
+      33: "PC1",
+      39: "PC7",
+      45: "PC13",
+    },
+    headers: [
+      [24, 25, "GND", 5, 29, 30, 31, 10, 9, 8, 39, 22, 21, 20, 2, 3],
+      ["3V3", "5V", "GND", "GND", 0, 32, 33, 16, 26, 45],
+    ],
+    docs: "https://www.st.com/en/evaluation-tools/nucleo-f401re.html",
+  },
 };
 export const pinName = (board, pin) =>
-  typeof pin === "number" ? board.prefix + pin : pin;
+  typeof pin === "number" ? (board.pinNames?.[pin] ?? board.prefix + pin) : pin;
 export function signals(board, p) {
   if (p.type === "lcd" || p.type === "oled" || p.type === "bme280")
     return { SDA: board.i2c[0], SCL: board.i2c[1] };

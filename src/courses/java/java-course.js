@@ -1,3 +1,4 @@
+import { prediction } from "./predictions.js";
 // Java Beginner-to-Advanced Curriculum (exact 71 timestamped lessons & ⭐ projects)
 // Source sequence: https://www.youtube.com/watch?v=xTtL8E4LzTQ
 
@@ -106,9 +107,22 @@ const cap = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 export const javaLessons = catalog.map(([rawTitle, time, sec, isProject, customCode], id) => {
   const title = (isProject ? "⭐ " : "") + cap(rawTitle);
   const clean = cap(rawTitle);
-  const code =
-    customCode ||
-    `public class Main {\n  public static void main(String[] args) {\n    String topic = "${clean}";\n    System.out.println("Java Lab #${id + 1}: " + topic);\n    for (int i = 1; i <= 3; i++) {\n      System.out.println("Step " + i + " complete!");\n    }\n  }\n}`;
+  const { source, snippet, q } = prediction(id);
+  const module = javaModuleDefs.findIndex(m => m.ids.includes(id));
+  // The browser runs a limited subset. For JDK-only APIs, give learners a
+  // separate, editable answer checker rather than interpreting unsupported code.
+  const code = customCode || [
+    "import java.util.Scanner;",
+    "public class Main {",
+    "  public static void main(String[] args) {",
+    "    // Predict the output of the JDK example above. Enter it in stdin.",
+    "    Scanner sc = new Scanner(System.in);",
+    "    String guess = sc.nextLine();",
+    "    String expected = " + JSON.stringify(q[1]) + ";",
+    '    System.out.println(guess.equals(expected));',
+    "  }",
+    "}",
+  ].join("\n");
   return {
     id,
     title,
@@ -117,29 +131,23 @@ export const javaLessons = catalog.map(([rawTitle, time, sec, isProject, customC
     time,
     videoUrl: YT(sec),
     example: `Lesson ${id + 1} · ${time}`,
-    detail: isProject
-      ? `Hands-on milestone project applying core Java concepts to build ${clean}.`
-      : `Core Java topic covering ${rawTitle} with runnable browser examples.`,
-    plain: isProject
-      ? `${clean} brings together variables, control flow, and clean formatting so you ship a working Java program inside Codnivo's browser runner.`
-      : `In this lesson you learn how ${rawTitle} works in modern Java (JDK 21), why developers rely on it in real backend and Android apps, and how to test variations immediately below.`,
+    module,
+    source,
+    snippet,
+    checker: !customCode,
+    detail: javaModuleDefs[module].name,
+    plain: q[4],
     keywords: {
-      [clean]: `Central concept practiced in Java lesson ${id + 1}.`,
-      "main()": "JVM entry method inside Main.java where execution starts.",
-      "System.out": "Standard output stream printing lines or formatted text.",
+      [clean]: q[4],
+      "main()": "The JVM starts this program by calling Main.main with its command line arguments.",
+      "System.out.println": "Evaluate the expression inside the parentheses and print the result on a line.",
     },
     code,
-    stdin: id === 2 ? "Rohith" : "",
-    expected: `Click Run to execute Main.java in Codnivo's safe zero-eval Java runner.`,
-    exercise: `Modify the output message or numbers in ${clean} and click Run to verify.`,
-    reference: JDOC("API Reference"),
-    q: [
-      `Which lesson topic is covered in Java Lesson #${id + 1}?`,
-      clean,
-      "Assembly register paging",
-      "BIOS boot sector formatting",
-      `Java Lesson #${id + 1} (${time}) teaches ${clean}.`,
-    ],
+    stdin: id === 2 ? "Rohith" : customCode ? "" : q[2],
+    expected: "The JDK example prints " + q[1] + ".",
+    exercise: "Predict the output before running the JDK example. Change one input and explain how the answer changes.",
+    reference: JDOC("API Reference", "docs/api/"),
+    q,
   };
 });
 

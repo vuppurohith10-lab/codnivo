@@ -1,3 +1,4 @@
+import { useSandbox } from "../../ai/SandboxProjects.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { Play, RotateCcw, Terminal, GitBranch, FolderOpen, Cloud } from "lucide-react";
 import { createGitState, runGitCommand } from "./git-sim.js";
@@ -6,19 +7,33 @@ import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/git.css";
 
 export default function GitLab({ starter = "git init\ngit status", title = "Git Sandbox" }) {
+  const { project } = useSandbox();
+  if (project) {
+    title = project.title;
+    starter = project.code;
+  }
   const [state, setState] = useState(() => createGitState());
-  const [script, setScript] = useState(starter);
+  const [script, setScript] = useState(() => {
+    try { return project ? localStorage.getItem(project.key) ?? starter : starter; }
+    catch { return starter; }
+  });
   const [cmd, setCmd] = useState("");
   const [logs, setLogs] = useState([{ kind: "info", text: "Virtual Git terminal ready. Click Run lesson script or type a command below." }]);
   const termRef = useRef(null);
 
   useEffect(() => {
-    setScript(starter);
+    if (!project) setScript(starter);
   }, [starter]);
 
   useEffect(() => {
     termRef.current?.scrollTo({ top: termRef.current.scrollHeight });
   }, [logs]);
+
+  useEffect(() => {
+    if (project) {
+      try { localStorage.setItem(project.key, script); } catch {}
+    }
+  }, [project, script]);
 
   useNivoEditor(() => ({
     code: script,

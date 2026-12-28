@@ -16,6 +16,10 @@ for (const [idx, l] of javaLessons.entries()) {
   const res = runJavaProgram(l.code, l.stdin);
   assert.equal(res.ok, true, `Java lesson ${idx} (${l.title}) failed: ${res.output}`);
   assert.ok(res.output.length > 0);
+  if (l.checker) {
+    assert.equal(res.output.trim(), "false", l.title);
+    assert.equal(runJavaProgram(l.code, l.q[1]).output.trim(), "true", l.title);
+  }
 }
 
 // Verify Scanner, printf, math, loops

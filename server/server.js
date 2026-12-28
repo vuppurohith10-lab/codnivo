@@ -173,8 +173,9 @@ app.use(
 app.use((req, res, next) => {
   res.set(
     "Permissions-Policy",
-    "accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), midi=(), serial=(), hid=(), clipboard-read=()",
+    "accelerometer=(), autoplay=(self), camera=(self), clipboard-read=(), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), usb=(), xr-spatial-tracking=()",
   );
+  res.set("Origin-Agent-Cluster", "?1");
   res.set("X-DNS-Prefetch-Control", "off");
   res.set("X-Permitted-Cross-Domain-Policies", "none");
   res.set("X-Download-Options", "noopen");
@@ -199,17 +200,31 @@ app.use("/pi-lab", (req, res, next) => {
   res.set("Cross-Origin-Embedder-Policy", "require-corp");
   res.set("Cross-Origin-Resource-Policy", "same-origin");
   res.set("X-Frame-Options", "SAMEORIGIN");
-  res.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+  res.set("Permissions-Policy", "camera=(self), autoplay=(self), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), serial=(), hid=(), clipboard-read=()");
   res.set(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'",
   );
+  if (/^\/assets\/python\.worker-[\w-]+\.js$/.test(req.path))
+    res.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; connect-src 'self' blob:; worker-src 'none'");
+  next();
+});
+app.use("/security", (_req, res, next) => {
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=()");
   next();
 });
 app.use(express.static("dist", { extensions: ["html"], redirect: false }));
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "private, no-store, no-transform");
   res.set("X-Robots-Tag", "noindex, nofollow");
+  res.set(
+    "Permissions-Policy",
+    "accelerometer=(), camera=(), clipboard-read=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()",
+  );
+  res.set("Cross-Origin-Opener-Policy", "same-origin");
+  res.set("Cross-Origin-Resource-Policy", "same-origin");
+  res.set("Origin-Agent-Cluster", "?1");
   res.set(
     "Content-Security-Policy",
     "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

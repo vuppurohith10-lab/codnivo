@@ -21,6 +21,9 @@ const { rows, bank } = catalog({
   },
 });
 assert.equal(rows.length, 461);
+assert.equal(paths.length, 8);
+assert.equal(tracks.length, 9);
+for (const row of rows) assert.ok(row.topic && Number.isInteger(row.module), row.key);
 assert.equal(bank.length, 400);
 assert.equal(new Set(bank.map((q) => q.id)).size, bank.length);
 for (const [id] of tracks)
@@ -69,5 +72,5 @@ assert.equal(next.reviews["pico:2"].due, monday + 2);
 assert.equal(weekStats(next, monday + 1).reached, true);
 assert.equal(weekStats(next, monday + 7).count, 0);
 console.log(
-  `All ${rows.length} catalog entries, ${bank.length} practice questions, five paths, local-week boundaries and review intervals passed.`,
+  `All ${rows.length} catalog entries, ${bank.length} practice questions, ${paths.length} paths, local-week boundaries and review intervals passed.`,
 );

@@ -48,6 +48,7 @@ try {
     ["arduino", 1440],
     ["esp32", 1090],
     ["pico", 390],
+    ["stm32", 1280],
   ]) {
     if (process.env.TEST_BOARD && process.env.TEST_BOARD !== track) continue;
     await page.setViewportSize({ width, height: 960 });

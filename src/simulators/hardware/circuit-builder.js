@@ -1,8 +1,8 @@
-import { signals } from "./boards.js";
+import { signals, pinName } from "./boards.js";
 import { onboard, wiring } from "./circuit.js";
 
 export function inspectCircuit(board, parts) {
-  const pins = new Set(),
+  const pins = new Map(),
     issues = [];
   const i2cPins = new Set((board.i2c || []).map(String));
   const spiShared = board.spi ? new Set([String(board.spi.mosi), String(board.spi.sck)]) : new Set();
@@ -13,15 +13,16 @@ export function inspectCircuit(board, parts) {
   for (const part of parts) {
     const internal = onboard(board, part);
     for (const [sigName, pin] of Object.entries(signals(board, part))) {
+      const key = String(pin);
+      const label = pinName(board, pin);
       if (!internal && !board.headers.some((row) => row.includes(pin)))
-        issues.push("Unavailable pin " + pin);
-      const busShared =
-        (isI2cPart(part) && i2cPins.has(String(pin))) ||
-        (isSpiPart(part) && (sigName === "MOSI" || sigName === "DIN" || sigName === "SCK") && spiShared.has(String(pin)));
-      if (!busShared) {
-        if (pins.has(String(pin))) issues.push("Shared signal pin " + pin);
-        pins.add(String(pin));
-      }
+        issues.push("Unavailable pin " + label);
+      const bus = isI2cPart(part) && i2cPins.has(key) ? "I2C" :
+        isSpiPart(part) && ["MOSI", "DIN", "SCK"].includes(sigName) && spiShared.has(key) ? "SPI" : null;
+      // Bus devices share clock/data only with other users of that bus.
+      if (pins.has(key) && (!bus || pins.get(key) !== bus))
+        issues.push("Shared signal pin " + label);
+      pins.set(key, bus);
     }
     for (const wire of wiring(board, part)) {
       links++;

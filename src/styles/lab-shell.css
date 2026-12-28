@@ -1,0 +1,141 @@
+/* The bench and sign-in desk share the same horizon. */
+.launch.authPage {
+  --night: #060f24;
+  background: radial-gradient(ellipse at 31% 56%, #103984 0%, #0a214b 31%, transparent 62%), var(--night);
+  color: #fff;
+  min-height: 100svh;
+}
+#root .authPage > header {
+  background: #060f24;
+  border-color: #97c7ff26;
+}
+#root .authPage > header :is(.brand, button, a) {color:#edf6ff}
+#root .authPage .brand img {filter:brightness(2.6) saturate(.65)}
+#root .authPage .launchLinks button:first-of-type {color:#75f6dc}
+#root .authPage header :is(button, a):hover {background:#ffffff12}
+.authPage .launchGrid {
+  max-width: 1280px;
+  min-height: calc(100svh - 80px);
+  padding-block: clamp(18px, 3vh, 36px);
+  gap: 3%;
+  grid-template-columns: 1.32fr 1fr;
+}
+.launch.authPage .intro.blueprint {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 18px 2% 0;
+  overflow: visible;
+  box-shadow: none;
+}
+.launch.authPage .intro.blueprint::before {
+  inset: -3% -12% 0;
+  opacity: .74;
+  mask-image: radial-gradient(ellipse, black 12%, transparent 72%);
+  background: radial-gradient(#8fcaff65 1px, transparent 1.4px) 0 0/22px 22px;
+}
+.authPage .authShowcase {position:relative;z-index:1}
+.labKicker,.authBadge {
+  display:flex; align-items:center; gap:9px;
+  font: 600 11px "JetBrains Mono",monospace;
+  text-transform:uppercase;letter-spacing:.12em;
+  color:#8eeedf; margin-bottom:18px;
+}
+.labKicker svg, .authBadge svg {width:17px;height:17px}
+.launch.authPage .authShowcase h1 {font-size:clamp(53px,5.5vw,82px);line-height:.99;letter-spacing:-.063em}
+.launch.authPage .authShowcase h1 span {color:#7bffde}
+.launch.authPage .authShowcase p {max-width:46ch; margin:18px 0 0;color:#cfddf4;line-height:1.55}
+.launch.authPage .launchActions {margin-top:22px}
+.authPage .launchActions button {background:#93ffe3;color:#042542}
+.authPage .launchActions a {background:#08163394;border-color:#a6c9ff80}
+.holoDeck {
+  position:relative;flex:1;isolation:isolate;
+  min-height:clamp(260px,37vh,420px);
+  max-height:480px;
+  margin:0 -4%;
+}
+.launch.authPage .holoDeck .studio {
+  position:absolute;inset:0 0 6%;margin:0;width:auto;height:auto;
+  max-height:none;min-height:0;transform:none;
+}
+.holoDeck .studio .signals {opacity:.56;left:-13%;width:126%;height:72%;top:18%}
+.holoDeck .studio:before {width:38%;height:9%;background:#00083e80;bottom:1%}
+.deckBase {
+  position:absolute;inset:10% 0 -4%;
+  perspective:390px;overflow:hidden;pointer-events:none;
+  mask-image:linear-gradient(transparent,#000 35%,#000 86%,transparent);
+}
+.deckBase:before {
+  content:"";position:absolute;inset:-50% -40% -110%;
+  background:linear-gradient(#439fff55 1px,transparent 1px) 50%/46px 46px,
+             linear-gradient(90deg,#439fff55 1px,transparent 1px) 50%/46px 46px;
+  transform:rotateX(67deg);
+  mask-image:radial-gradient(ellipse at center,#000 4%,transparent 52%);
+}
+.deckBase i {
+  position:absolute;left:18%;width:64%;bottom:7%;height:25%;
+  border-radius:50%;border:1px solid #7fffea7a;box-shadow:0 4px 18px #09cbff38;
+}
+.deckBase i:nth-child(2) {left:22%;width:56%;bottom:9%;height:21%;border:2px solid #69f7ff;box-shadow:0 0 28px #10cfff99,inset 0 -5px 14px #42ecff66;background:#0a2f7490}
+.deckBase i:nth-child(3) {left:25%;width:50%;bottom:11%;height:17%;border-style:dashed}
+.launch.authPage .entry {padding:0 3%;color:var(--ink)}
+.authPage .entry > .signals {display:none}
+.launch.authPage .authCardGlass {
+  background:var(--panel);color:var(--ink);max-width:450px;
+  border:1px solid #a4c4ff42;
+  box-shadow:0 26px 80px #02061466,0 0 60px #335dff24;
+}
+.authBadge {color:var(--accent);margin-bottom:13px;font-size:10px}
+.authPage .launchFooter {color:#c4d5f5;border-color:#8daee53b;background:transparent}
+.authPage .launchFooter .authTracks {display:flex;flex-wrap:wrap;gap:8px}
+.authPage .launchFooter a {color:#d7e7ff}
+.authPage .authTracks a {font-size:12px;padding:7px 9px;min-height:36px}
+.authPage .authTracks a:last-child svg:last-child,.authPage .authTracks a svg:last-child {display:none}
+.routeLoading {display:flex;align-items:center;justify-content:center;gap:8px;min-height:60svh;color:var(--muted)}
+.routeLoading img {width:28px}
+#root > header nav.workspaceNav {gap:6px}
+#root > header nav.workspaceNav .trackSelect {
+  display:block; position:relative; font:inherit;font-size:14px;
+  color:var(--text);font-weight:550;min-height:40px;border:0;
+  padding:6px 9px;border-radius:9px;cursor:pointer;text-align:center;
+}
+.trackSelect option,.trackSelect optgroup {background:var(--panel);color:var(--ink)}
+#root > header nav.workspaceNav .trackSelect[aria-current] {color:var(--accent)}
+#root > header nav.workspaceNav button {padding:10px 14px;font-size:14px;gap:7px}
+@media(min-width:881px) {
+  #root > header .wrap {flex-wrap:nowrap;padding:0;min-height:70px}
+  #root > header nav.workspaceNav {display:flex;order:initial;flex:0 1 auto}
+  #root > header nav.workspaceNav :is(button,select) {width:auto}
+}
+@media(max-width:880px) {
+  #root > header nav.workspaceNav {gap:2px;grid-template-columns:1fr 1.12fr 1.12fr .88fr}
+  #root > header nav.workspaceNav :is(button,.trackSelect) {font-size:clamp(12px,3.5vw,14px);padding:6px 1px}
+  #root > header nav.workspaceNav button svg {display:none}
+}
+@media(max-width:800px) {
+  .authPage .launchGrid {display:flex;flex-direction:column;gap:22px;min-height:auto;max-width:520px}
+  .launch.authPage .intro.blueprint {padding:4px 2% 0}
+  .launch.authPage .authShowcase h1 {font-size:clamp(26px,7.2vw,42px);line-height:1.05}
+  .authPage .labKicker {font-size:9px;letter-spacing:.06em;margin-bottom:10px;gap:5px}
+  .authPage .labKicker svg {width:14px}
+  .launch.authPage .authShowcase p {display:none}
+  .launch.authPage .launchActions {margin-top:15px;gap:9px}
+  .launch.authPage .launchActions > * {font-size:12px;min-height:38px;padding:8px 10px}
+  .authPage .holoDeck {position:absolute;right:-2%;top:-10px;width:42%;height:calc(100% - 30px);min-height:0; margin:0}
+  .authPage .holoDeck .studio .signals {display:none}
+  .launch.authPage .entry {padding:0}
+  .authPage .authBadge {display:none}
+}
+@media(max-width:720px) {
+  .featuredHub .featuredTabs.motionRail {width:100%;display:flex;flex-wrap:wrap;gap:3px;overflow:visible}
+  .featuredHub .featuredTabs.motionRail button {padding:8px 6px;flex:1 0 auto;font-size:12px;min-height:39px}
+  .featuredHub .featuredHead .studio {width:30%;height:76%;right:1%}
+  .featuredHub .featuredHead p {max-width:70%;overflow-wrap:anywhere}
+  .labPage .compilerSwitch.motionRail {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}
+  .labPage .compilerSwitch.motionRail button {width:100%;min-width:0;font-size:12px;padding:6px 2px;min-height:42px;white-space:normal;line-height:1.25}
+  .labPage .compilerSwitch.motionRail button svg {display:none}
+  .courseCrumb .moduleTabs button {padding:8px;gap:4px}
+  .courseCrumb .moduleTabs button svg {display:none}
+}

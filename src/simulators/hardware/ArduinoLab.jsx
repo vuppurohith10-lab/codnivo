@@ -41,6 +41,7 @@ import { buildCircuitDiagram } from "../../courses/arduino/arduino-course.js";
 import PicoBoard from "../../courses/pico/PicoBoard.jsx";
 import { picoLessons, buildPicoCircuitDiagram } from "../../courses/pico/pico-course.js";
 import { buildEsp32CircuitDiagram } from "../../courses/esp32/esp32-course.js";
+import { stm32Lessons, buildStm32CircuitDiagram } from "../../courses/stm32/stm32-course.js";
 import { inspectCircuit, starterSketch } from "./circuit-builder.js";
 import "../../styles/builder.css";
 import { createArduinoRuntime } from "./arduino-sim.js";
@@ -318,6 +319,8 @@ const ConnectionList = React.memo(function ConnectionList({ board, parts }) {
   );
 });
 
+const STM32_PINS = [8, 9, 10, 5, 16, 20, 21, 22, 24, 25, 26, 32, 33, 39, 45];
+const STM32_NAMES = boards.stm32.pinNames;
 const PICO_GPIO = [...Array.from({ length: 23 }, (_, n) => n), 26, 27, 28];
 const UNO_DIGITAL_PINS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const UNO_PWM_PINS = new Set([3, 5, 6, 9, 10, 11]);
@@ -363,14 +366,16 @@ const PART_TYPES = [
 const VALID_PART_TYPES = new Set(PART_TYPES.map((p) => p.type));
 const COLOR_OPTIONS = ["red", "green", "yellow", "blue"];
 
-function pinName(pin, isEsp32, isPico) {
+function pinName(pin, isEsp32, isPico, isStm32 = false) {
+  if (isStm32) return STM32_NAMES[pin] ?? String(pin);
   if (isPico) return "GP" + pin;
   if (String(pin).startsWith("A")) return String(pin);
   if (isEsp32) return `GPIO ${pin}`;
   return UNO_PWM_PINS.has(Number(pin)) ? `~D${pin}` : `D${pin}`;
 }
 
-function getPinOptions(type, isEsp32, isPico) {
+function getPinOptions(type, isEsp32, isPico, isStm32 = false) {
+  if (isStm32) return type === "pot" || type === "ldr" ? [0] : STM32_PINS;
   if (isPico) return type === "pot" || type === "ldr" ? [26, 27, 28] : PICO_GPIO;
   if (type === "pot" || type === "ldr") return isEsp32 ? ESP_ANALOG_PINS : UNO_ANALOG_PINS;
   if (type === "touch") return ESP_TOUCH_PINS;
@@ -396,63 +401,68 @@ function pickFreePin(options, used, fallback) {
   return fallback ?? options[0];
 }
 
-function buildAutoLabel(part, isEsp32, isPico) {
+function buildAutoLabel(part, isEsp32, isPico, isStm32 = false) {
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   if (part.type === "led")
-    return `${cap(part.color || "red")} LED (${pinName(part.pin, isEsp32, isPico)})`;
+    return `${cap(part.color || "red")} LED (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "rgb")
-    return `RGB LED (${part.pins.map((p) => (isPico ? "GP" + p : isEsp32 ? p : `D${p}`)).join("/")})`;
+    return `RGB LED (${part.pins.map((p) => pinName(p, isEsp32, isPico, isStm32)).join("/")})`;
   if (part.type === "button")
-    return `Button (${pinName(part.pin, isEsp32, isPico)})`;
+    return `Button (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "pot")
-    return isPico
-      ? "ADC Dial (GP" + part.pin + ")"
-      : isEsp32
-        ? `ADC Dial (GPIO ${part.pin})`
-        : `Potentiometer (${part.pin})`;
+    return isStm32
+      ? `Potentiometer (${pinName(part.pin, false, false, true)})`
+      : isPico
+        ? "ADC Dial (GP" + part.pin + ")"
+        : isEsp32
+          ? `ADC Dial (GPIO ${part.pin})`
+          : `Potentiometer (${part.pin})`;
   if (part.type === "servo")
-    return `Servo (${pinName(part.pin, isEsp32, isPico)})`;
+    return `Servo (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "buzzer")
-    return `Buzzer (${pinName(part.pin, isEsp32, isPico)})`;
+    return `Buzzer (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "lcd")
-    return isPico
-      ? "LCD1602 I2C (GP4/GP5)"
-      : isEsp32
-        ? "LCD1602 I2C (21/22)"
-        : "LCD1602 I2C (A4/A5)";
+    return isStm32
+      ? "LCD1602 I2C (PB8/PB9)"
+      : isPico
+        ? "LCD1602 I2C (GP4/GP5)"
+        : isEsp32
+          ? "LCD1602 I2C (21/22)"
+          : "LCD1602 I2C (A4/A5)";
   if (part.type === "ultrasonic")
-    return `HC-SR04 (${part.trigPin}/${part.echoPin})`;
+    return `HC-SR04 (${pinName(part.trigPin, isEsp32, isPico, isStm32)}/${pinName(part.echoPin, isEsp32, isPico, isStm32)})`;
   if (part.type === "dht22")
-    return `DHT22 (${pinName(part.pin, isEsp32, isPico)})`;
+    return `DHT22 (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "tft")
-    return `ILI9341 TFT (SPI CS ${part.csPin ?? (isPico ? 17 : isEsp32 ? 5 : 10)})`;
+    return `ILI9341 TFT (SPI CS ${isStm32 ? STM32_NAMES[part.csPin ?? 10] : part.csPin ?? (isPico ? 17 : isEsp32 ? 5 : 10)})`;
   if (part.type === "oled")
     return `SSD1306 OLED (I2C)`;
   if (part.type === "bme280")
     return `BME280 (I2C 0x76)`;
   if (part.type === "pir")
-    return `PIR Motion (${pinName(part.pin, isEsp32, isPico)})`;
+    return `PIR Motion (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "relay")
-    return `Relay (${pinName(part.pin, isEsp32, isPico)})`;
+    return `Relay (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "ldr")
-    return `LDR Light (${pinName(part.pin, isEsp32, isPico)})`;
+    return `LDR Light (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "neopixel")
-    return `NeoPixel 8 (${pinName(part.pin, isEsp32, isPico)})`;
+    return `NeoPixel 8 (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   if (part.type === "max7219")
     return `MAX7219 8x8 (SPI)`;
   if (part.type === "touch")
-    return `Touch (${pinName(part.pin, isEsp32, isPico)})`;
+    return `Touch (${pinName(part.pin, isEsp32, isPico, isStm32)})`;
   return "Component";
 }
 
-function loadSavedParts(key, fallback) {
+function loadSavedParts(key, fallback, board) {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || "null");
     if (
       Array.isArray(raw) &&
       raw.every(
         (p) => p && typeof p.id === "string" && VALID_PART_TYPES.has(p.type),
-      )
+      ) && new Set(raw.map(p => p.id)).size === raw.length &&
+      !inspectCircuit(board, raw).issues.length
     ) {
       return raw;
     }
@@ -463,6 +473,7 @@ function loadSavedParts(key, fallback) {
 function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
+  const isStm32 = board === "stm32";
   const [editing, setEditing] = useState(false);
   const actions = (
     <div className="ardPartActions">
@@ -499,7 +510,7 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
             onChange={(e) => {
               const color = e.target.value;
               const next = { ...part, color };
-              next.label = buildAutoLabel(next, isEsp32, isPico);
+              next.label = buildAutoLabel(next, isEsp32, isPico, isStm32);
               onEdit?.(next);
             }}
           >
@@ -513,7 +524,7 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
       )}
       {part.type !== "rgb" &&
         part.type !== "ultrasonic" &&
-        part.type !== "lcd" && (
+        !["lcd","oled","bme280","tft","max7219"].includes(part.type) && (
           <label>
             Pin
             <select
@@ -523,16 +534,16 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
                 const val = e.target.value;
                 const pin = /^A\d$/.test(val) ? val : Number(val);
                 const next = { ...part, pin };
-                next.label = buildAutoLabel(next, isEsp32, isPico);
+                next.label = buildAutoLabel(next, isEsp32, isPico, isStm32);
                 onEdit?.(next);
               }}
             >
               {isPico && part.pin === 25 && (
                 <option value="25">GP25 (onboard)</option>
               )}
-              {getPinOptions(part.type, isEsp32, isPico).map((p) => (
+              {getPinOptions(part.type, isEsp32, isPico, isStm32).map((p) => (
                 <option key={p} value={String(p)}>
-                  {pinName(p, isEsp32, isPico)}
+                  {pinName(p, isEsp32, isPico, isStm32)}
                 </option>
               ))}
             </select>
@@ -547,18 +558,18 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
               aria-label={`${part.label} TRIG pin`}
               onChange={(e) => {
                 const next = { ...part, trigPin: Number(e.target.value) };
-                next.label = buildAutoLabel(next, isEsp32, isPico);
+                next.label = buildAutoLabel(next, isEsp32, isPico, isStm32);
                 onEdit?.(next);
               }}
             >
-              {(isPico
+              {(isStm32 ? STM32_PINS : isPico
                 ? PICO_GPIO
                 : isEsp32
                   ? ESP_OUTPUT_PINS
                   : UNO_DIGITAL_PINS
               ).map((p) => (
                 <option key={p} value={String(p)}>
-                  {pinName(p, isEsp32, isPico)}
+                  {pinName(p, isEsp32, isPico, isStm32)}
                 </option>
               ))}
             </select>
@@ -570,18 +581,18 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
               aria-label={`${part.label} ECHO pin`}
               onChange={(e) => {
                 const next = { ...part, echoPin: Number(e.target.value) };
-                next.label = buildAutoLabel(next, isEsp32, isPico);
+                next.label = buildAutoLabel(next, isEsp32, isPico, isStm32);
                 onEdit?.(next);
               }}
             >
-              {(isPico
+              {(isStm32 ? STM32_PINS : isPico
                 ? PICO_GPIO
                 : isEsp32
                   ? ESP_INPUT_PINS
                   : UNO_DIGITAL_PINS
               ).map((p) => (
                 <option key={p} value={String(p)}>
-                  {pinName(p, isEsp32, isPico)}
+                  {pinName(p, isEsp32, isPico, isStm32)}
                 </option>
               ))}
             </select>
@@ -599,18 +610,18 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
                 const pins = [...part.pins];
                 pins[idx] = Number(e.target.value);
                 const next = { ...part, pins };
-                next.label = buildAutoLabel(next, isEsp32, isPico);
+                next.label = buildAutoLabel(next, isEsp32, isPico, isStm32);
                 onEdit?.(next);
               }}
             >
-              {(isPico
+              {(isStm32 ? STM32_PINS : isPico
                 ? PICO_GPIO
                 : isEsp32
                   ? ESP_OUTPUT_PINS
                   : UNO_DIGITAL_PINS
               ).map((p) => (
                 <option key={p} value={String(p)}>
-                  {pinName(p, isEsp32, isPico)}
+                  {pinName(p, isEsp32, isPico, isStm32)}
                 </option>
               ))}
             </select>
@@ -698,8 +709,8 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
     );
   }
   if (part.type === "pot") {
-    const maxVal = isEsp32 || isPico ? 4095 : 1023;
-    const refV = isEsp32 || isPico ? 3.3 : 5;
+    const maxVal = isEsp32 || isPico || isStm32 ? 4095 : 1023;
+    const refV = isEsp32 || isPico || isStm32 ? 3.3 : 5;
     const val = snap.analog[part.pin] ?? part.value ?? Math.round(maxVal / 2);
     const volts = ((val * refV) / maxVal).toFixed(2);
     return wrap(
@@ -791,11 +802,13 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
         <div className="ardPartMeta">
           <b>{part.label}</b>
           <small>
-            {isPico
-              ? "I2C 0x27 · SDA=GP4, SCL=GP5"
-              : isEsp32
-                ? "I2C 0x27 · SDA=GPIO21, SCL=GPIO22"
-                : "I2C 0x27 · SDA=A4, SCL=A5"}
+            {isStm32
+              ? "I2C1 0x27 · SCL=PB8, SDA=PB9"
+              : isPico
+                ? "I2C 0x27 · SDA=GP4, SCL=GP5"
+                : isEsp32
+                  ? "I2C 0x27 · SDA=GPIO21, SCL=GPIO22"
+                  : "I2C 0x27 · SDA=A4, SCL=A5"}
           </small>
         </div>
       </div>,
@@ -1168,27 +1181,34 @@ function Session({
 }) {
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
+  const isStm32 = board === "stm32";
   const { project } = useSandbox();
   const activeLesson =
     lesson ?? project ??
     template ??
-    (isPico
-      ? picoLessons[12]
-      : isEsp32
-        ? esp32PlaygroundLesson
-        : playgroundLesson);
+    (isStm32
+      ? stm32Lessons[19]
+      : isPico
+        ? picoLessons[12]
+        : isEsp32
+          ? esp32PlaygroundLesson
+          : playgroundLesson);
   const storageKey = project ? project.key : template
     ? "lab_" + board + "_" + preset
-    : isPico
+    : isStm32
       ? lesson
-        ? "pico_code_" + lesson.id
-        : "pico_playground"
-      : activeLesson.id === "playground" ||
-          activeLesson.id === "esp32-playground"
-        ? isEsp32
-          ? "esp32_playground"
-          : "ard_playground"
-        : (isEsp32 ? "esp32_code_" : "ard_code_") + activeLesson.id;
+        ? "stm32_code_" + lesson.id
+        : "stm32_playground"
+      : isPico
+        ? lesson
+          ? "pico_code_" + lesson.id
+          : "pico_playground"
+        : activeLesson.id === "playground" ||
+            activeLesson.id === "esp32-playground"
+          ? isEsp32
+            ? "esp32_playground"
+            : "ard_playground"
+          : (isEsp32 ? "esp32_code_" : "ard_code_") + activeLesson.id;
   const [code, setCode] = useState(() => {
     try {
       return localStorage.getItem(storageKey) ?? activeLesson.code;
@@ -1198,7 +1218,7 @@ function Session({
   });
   const partsKey = storageKey + "_parts";
   const [parts, setParts] = useState(() =>
-    loadSavedParts(partsKey, activeLesson.parts || []),
+    loadSavedParts(partsKey, activeLesson.parts || [], boards[board]),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -1217,7 +1237,7 @@ function Session({
   const [draftPin, setDraftPin] = useState(() =>
     String(
       pickFreePin(
-        getPinOptions("led", isEsp32, isPico),
+        getPinOptions("led", isEsp32, isPico, isStm32),
         collectUsedPins(parts),
         isEsp32 ? 26 : 11,
       ),
@@ -1247,15 +1267,17 @@ function Session({
   const diagramJson = useMemo(() => {
     const withParts = { ...activeLesson, parts };
     return JSON.stringify(
-      isPico
-        ? buildPicoCircuitDiagram(withParts)
-        : isEsp32
-          ? buildEsp32CircuitDiagram(withParts)
-          : buildCircuitDiagram(withParts),
+      isStm32
+        ? buildStm32CircuitDiagram(withParts)
+        : isPico
+          ? buildPicoCircuitDiagram(withParts)
+          : isEsp32
+            ? buildEsp32CircuitDiagram(withParts)
+            : buildCircuitDiagram(withParts),
       null,
       2,
     );
-  }, [activeLesson, isPico, isEsp32, parts]);
+  }, [activeLesson, isStm32, isPico, isEsp32, parts]);
 
   const [snap, setSnap] = useState(() => {
     const temp = createArduinoRuntime({ board, initialParts: parts });
@@ -1353,11 +1375,11 @@ function Session({
       ),
     );
 
-    const opts = getPinOptions(nextType, isEsp32, isPico);
+    const opts = getPinOptions(nextType, isEsp32, isPico, isStm32);
     const p1 = pickFreePin(opts, used, opts[0]);
     setDraftPin(String(p1));
     if (nextType === "ultrasonic") {
-      const echoOpts = isPico
+      const echoOpts = isStm32 ? STM32_PINS : isPico
         ? PICO_GPIO
         : isEsp32
           ? ESP_INPUT_PINS
@@ -1382,18 +1404,8 @@ function Session({
       .flatMap((p) => Object.values(signals(boards[board], p)).map(String)),
   );
 
-  const selectedPins =
-    draftType === "lcd"
-      ? boards[board].i2c.map(String)
-      : draftType === "ultrasonic"
-        ? [draftPin, draftPin2]
-        : draftType === "rgb"
-          ? draftRgb
-          : [draftPin];
-  const pinConflict =
-    selectedPins.some((pin) => hardwarePins.has(pin)) ||
-    new Set(selectedPins).size !== selectedPins.length ||
-    (draftType === "rgb" && selectedPins.length !== 3);
+  const fixedBus = ["lcd", "bme280", "oled"].includes(draftType) ? "I²C" :
+    ["max7219", "tft"].includes(draftType) ? "SPI" : "";
   function makeDraftPart(id) {
     const parsedPin = /^A\d$/.test(draftPin) ? draftPin : Number(draftPin);
     let nextPart;
@@ -1410,7 +1422,7 @@ function Session({
         type: "pot",
         id,
         pin: parsedPin,
-        value: isEsp32 || isPico ? 2048 : 512,
+        value: isEsp32 || isPico || isStm32 ? 2048 : 512,
       };
     } else if (draftType === "touch") {
       nextPart = { type: "touch", id, pin: Number(draftPin), value: 68 };
@@ -1447,7 +1459,7 @@ function Session({
     } else if (draftType === "relay") {
       nextPart = { type: "relay", id, pin: Number(draftPin) };
     } else if (draftType === "ldr") {
-      nextPart = { type: "ldr", id, pin: parsedPin, value: isEsp32 || isPico ? 2048 : 512 };
+      nextPart = { type: "ldr", id, pin: parsedPin, value: isEsp32 || isPico || isStm32 ? 2048 : 512 };
     } else if (draftType === "neopixel") {
       nextPart = { type: "neopixel", id, pin: Number(draftPin) };
     } else if (draftType === "max7219") {
@@ -1455,10 +1467,13 @@ function Session({
     }
     if (!nextPart) return;
     nextPart.label =
-      draftLabel.trim() || buildAutoLabel(nextPart, isEsp32, isPico);
+      draftLabel.trim() || buildAutoLabel(nextPart, isEsp32, isPico, isStm32);
     return nextPart;
   }
   const candidate = (draft || pickerOpen) && makeDraftPart("preview");
+  const selectedPins = candidate ? Object.values(signals(boards[board], candidate)).map(String) : [];
+  const pinConflict = candidate && inspectCircuit(boards[board],
+    [...parts.filter(p => p.id !== editingId), candidate]).issues.join(" · ");
   function editConnection(part) {
     selectDraftType(part.type);
     setEditingId(part.id);
@@ -1469,7 +1484,7 @@ function Session({
       setDraftPin2(String(part.echoPin));
     } else setDraftPin(String(part.pin));
     if (part.color) setDraftColor(part.color);
-    if (part.label !== buildAutoLabel(part, isEsp32, isPico))
+    if (part.label !== buildAutoLabel(part, isEsp32, isPico, isStm32))
       setDraftLabel(part.label || "");
     benchRef.current
       ?.querySelector(".benchPicker")
@@ -1481,10 +1496,10 @@ function Session({
       draftType === "lcd" || draftType === "oled" || draftType === "bme280"
         ? boards[board].i2c
         : draftType === "tft" || draftType === "max7219"
-          ? Object.values(boards[board].spi)
+          ? Object.values(signals(boards[board], candidate))
           : draftType === "ultrasonic" && channel === 1 && isEsp32
           ? ESP_INPUT_PINS
-          : getPinOptions(draftType, isEsp32, isPico);
+          : getPinOptions(draftType, isEsp32, isPico, isStm32);
     function assign(pin) {
       if (draftType === "rgb")
         setDraftRgb(draftRgb.map((v, i) => (i === channel ? String(pin) : v)));
@@ -1496,7 +1511,7 @@ function Session({
         <div className="padHead">
           Signal pins
           {channels.length > 1 &&
-            draftType !== "lcd" &&
+            !fixedBus &&
             channels.map((label, i) => (
               <button
                 key={label}
@@ -1508,8 +1523,8 @@ function Session({
               </button>
             ))}
           <small>
-            {draftType === "lcd"
-              ? "Fixed I²C pins"
+            {fixedBus
+              ? "Fixed " + fixedBus + " pins"
               : options.filter((p) => !hardwarePins.has(String(p))).length +
                 " free"}
           </small>
@@ -1519,13 +1534,13 @@ function Session({
             const busy = hardwarePins.has(String(pin));
             const selected = selectedPins.includes(String(pin));
             const other = selected && String(pin) !== selectedPins[channel];
-            const name = pinName(pin, isEsp32, isPico);
+            const name = pinName(pin, isEsp32, isPico, isStm32);
             return (
               <button
                 key={pin}
                 type="button"
                 aria-label={"Assign " + name + (busy ? " (in use)" : "")}
-                disabled={draftType === "lcd" || busy || other}
+                disabled={!!fixedBus || busy || other}
                 aria-pressed={selected}
                 onClick={() => assign(pin)}
               >
@@ -1535,7 +1550,7 @@ function Session({
           })}
         </div>
         <small>
-          Choose a signal pin. Ground and power connect automatically.
+          {fixedBus ? "Bus pins are assigned by the board." : "Choose a signal pin."} Ground and power connect automatically.
         </small>
       </div>
     );
@@ -1759,7 +1774,7 @@ function Session({
       p.mode !== "INPUT" ||
       p.digital > 0 ||
       p.pressed ||
-      Number(k) === (isPico ? 25 : isEsp32 ? 2 : 13),
+      Number(k) === (isStm32 ? 5 : isPico ? 25 : isEsp32 ? 2 : 13),
   );
 
   const picker = (draft || pickerOpen) && (
@@ -1819,7 +1834,7 @@ function Session({
       <div className="benchPickerFields">
         {draftType !== "rgb" &&
           draftType !== "ultrasonic" &&
-          draftType !== "lcd" && (
+          !fixedBus && (
             <label>
               Pin
               <select
@@ -1827,9 +1842,9 @@ function Session({
                 aria-label="Component pin"
                 onChange={(e) => setDraftPin(e.target.value)}
               >
-                {getPinOptions(draftType, isEsp32, isPico).map((p) => (
+                {getPinOptions(draftType, isEsp32, isPico, isStm32).map((p) => (
                   <option key={p} value={String(p)}>
-                    {pinName(p, isEsp32, isPico)}
+                    {pinName(p, isEsp32, isPico, isStm32)}
                   </option>
                 ))}
               </select>
@@ -1860,14 +1875,14 @@ function Session({
                 aria-label="Ultrasonic TRIG pin"
                 onChange={(e) => setDraftPin(e.target.value)}
               >
-                {(isPico
+                {(isStm32 ? STM32_PINS : isPico
                   ? PICO_GPIO
                   : isEsp32
                     ? ESP_OUTPUT_PINS
                     : UNO_DIGITAL_PINS
                 ).map((p) => (
                   <option key={p} value={String(p)}>
-                    {pinName(p, isEsp32, isPico)}
+                    {pinName(p, isEsp32, isPico, isStm32)}
                   </option>
                 ))}
               </select>
@@ -1879,14 +1894,14 @@ function Session({
                 aria-label="Ultrasonic ECHO pin"
                 onChange={(e) => setDraftPin2(e.target.value)}
               >
-                {(isPico
+                {(isStm32 ? STM32_PINS : isPico
                   ? PICO_GPIO
                   : isEsp32
                     ? ESP_INPUT_PINS
                     : UNO_DIGITAL_PINS
                 ).map((p) => (
                   <option key={p} value={String(p)}>
-                    {pinName(p, isEsp32, isPico)}
+                    {pinName(p, isEsp32, isPico, isStm32)}
                   </option>
                 ))}
               </select>
@@ -1906,14 +1921,14 @@ function Session({
                   setDraftRgb(next);
                 }}
               >
-                {(isPico
+                {(isStm32 ? STM32_PINS : isPico
                   ? PICO_GPIO
                   : isEsp32
                     ? ESP_OUTPUT_PINS
                     : UNO_DIGITAL_PINS
                 ).map((p) => (
                   <option key={p} value={String(p)}>
-                    {pinName(p, isEsp32, isPico)}
+                    {pinName(p, isEsp32, isPico, isStm32)}
                   </option>
                 ))}
               </select>
@@ -1931,7 +1946,7 @@ function Session({
         </label>
         <button
           type="submit"
-          disabled={pinConflict}
+          disabled={!!pinConflict}
           className="benchPickerSubmit"
         >
           <Plus aria-hidden="true" />
@@ -1940,17 +1955,19 @@ function Session({
       </div>
       {pinConflict && (
         <small className="benchPickerHint" role="status">
-          Choose a different unused pin for each connection.
+          {pinConflict}. Choose an unused pin or move the conflicting component.
         </small>
       )}
       {draftType === "lcd" && (
         <small className="benchPickerHint">
           Fixed I2C pins:{" "}
-          {isPico
-            ? "SDA=GP4, SCL=GP5"
-            : isEsp32
-              ? "SDA=GPIO 21, SCL=GPIO 22"
-              : "SDA=A4, SCL=A5"}{" "}
+          {isStm32
+            ? "SCL=PB8, SDA=PB9"
+            : isPico
+              ? "SDA=GP4, SCL=GP5"
+              : isEsp32
+                ? "SDA=GPIO 21, SCL=GPIO 22"
+                : "SDA=A4, SCL=A5"}{" "}
           · address 0x27. Simulator shares one LCD screen.
         </small>
       )}
@@ -1984,11 +2001,13 @@ function Session({
         ref={benchRef}
         className={"bench" + (draft ? " building" : "")}
         aria-label={
-          isPico
-            ? "Raspberry Pi Pico Simulator"
-            : isEsp32
-              ? "ESP32 DevKit V1 Simulator"
-              : "Arduino Uno R3 Simulator"
+          isStm32
+            ? "STM32 Nucleo-F401RE Simulator"
+            : isPico
+              ? "Raspberry Pi Pico Simulator"
+              : isEsp32
+                ? "ESP32 DevKit V1 Simulator"
+                : "Arduino Uno R3 Simulator"
         }
       >
         <div className="benchBar">
@@ -2073,7 +2092,7 @@ function Session({
                   onClick={() => setEditorTab("sketch")}
                 >
                   <FileCode2 aria-hidden="true" />
-                  sketch.ino
+                  {isStm32 ? "main.cpp" : "sketch.ino"}
                 </button>
                 <button
                   type="button"
@@ -2294,7 +2313,7 @@ function Session({
               <div className="benchSerial">
                 <div className="benchSerialHead">
                   <span>
-                    Serial Monitor · {isPico || isEsp32 ? "115200" : "9600"}{" "}
+                    Serial Monitor · {isStm32 || isPico || isEsp32 ? "115200" : "9600"}{" "}
                     baud
                   </span>
                   <button
@@ -2311,11 +2330,13 @@ function Session({
                     ? serial.join("\n")
                     : snap.running
                       ? "Running… waiting for Serial output."
-                      : isPico
-                        ? "Press Start to run your Pico sketch."
-                        : isEsp32
-                          ? "Click Start to simulate this ESP32 DevKit V1 sketch."
-                          : "Click Start to simulate this Arduino Uno R3 sketch."}
+                      : isStm32
+                        ? "Press Start to run your STM32 HAL firmware."
+                        : isPico
+                          ? "Press Start to run your Pico sketch."
+                          : isEsp32
+                            ? "Click Start to simulate this ESP32 DevKit V1 sketch."
+                            : "Click Start to simulate this Arduino Uno R3 sketch."}
                 </pre>
                 <form onSubmit={sendSerial}>
                   <input
@@ -2340,17 +2361,21 @@ function Session({
             <div className="benchCanvasTop">
               <span className={"benchStatus " + (snap.running ? "on" : "")}>
                 <i />
-                {isPico
+                {isStm32
                   ? snap.running
-                    ? "Running · RP2040"
-                    : "Ready · Pi Pico"
-                  : snap.running
-                    ? isEsp32
-                      ? "Running · ESP32"
-                      : "Running · Uno R3"
-                    : isEsp32
-                      ? "Ready · ESP32 DevKit V1"
-                      : "Ready · Uno R3"}
+                    ? "Running · Cortex-M4"
+                    : "Ready · Nucleo-F401RE"
+                  : isPico
+                    ? snap.running
+                      ? "Running · RP2040"
+                      : "Ready · Pi Pico"
+                    : snap.running
+                      ? isEsp32
+                        ? "Running · ESP32"
+                        : "Running · Uno R3"
+                      : isEsp32
+                        ? "Ready · ESP32 DevKit V1"
+                        : "Ready · Uno R3"}
               </span>
               {draft ? (
                 <span className="partCount" role="status">
@@ -2421,7 +2446,7 @@ function Session({
                       </span>
                       <Focus />
                     </button>
-                    {!onboard(boards[board], p) && p.type !== "lcd" && (
+                    {!onboard(boards[board], p) && !["lcd","oled","bme280","tft","max7219"].includes(p.type) && (
                       <button
                         onClick={() => editConnection(p)}
                         aria-label={"Rewire " + p.label}
@@ -2504,8 +2529,7 @@ function Session({
                   <Cpu aria-hidden="true" />
                   {activePins.slice(0, 12).map(([pin, state]) => (
                     <span key={pin} className={state.digital > 0 ? "hi" : ""}>
-                      {isPico ? "GP" : isEsp32 ? "IO" : "D"}
-                      {pin}:{" "}
+                      {isStm32 ? (STM32_NAMES[pin] ?? `P${pin}`) : `${isPico ? "GP" : isEsp32 ? "IO" : "D"}${pin}`}:{" "}
                       {state.isPwm
                         ? `${state.pwm}`
                         : state.digital

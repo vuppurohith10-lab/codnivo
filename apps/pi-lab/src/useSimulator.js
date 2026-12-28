@@ -57,7 +57,7 @@ export default function useSimulator() {
   function requestCamera(nextFacing = cameraFacing) {
     setCameraFacing(nextFacing);
     const cam = ensureCamera();
-    // Called synchronously inside click handler so Safari/iOS/Firefox/Android show permission prompt.
+    // Keep the request inside the user gesture.
     return cam.request(nextFacing);
   }
   function stopCamera() {
@@ -162,6 +162,7 @@ export default function useSimulator() {
     const leave = () => {
       if (engine.current?.camera)
         engine.current.error("Camera session closed when leaving the page.");
+      else stopCamera();
     };
     window.addEventListener("pagehide", leave);
     return () => {
@@ -183,8 +184,8 @@ export default function useSimulator() {
     if (systemCamera) {
       const cam = ensureCamera();
       engine.current.camera = cam;
-      // Trigger permission popup synchronously inside the Run click gesture.
-      cam.request(cameraFacing);
+      // Do not let a rejected permission request leave Python waiting on a frame.
+      cam.request(cameraFacing).catch(engine.current.error);
     } else {
       setCameraStatus("idle");
       setCameraError("");
@@ -203,6 +204,7 @@ export default function useSimulator() {
   function stop(reset = false) {
     if (reset) resetDevices();
     else setDisplays({});
+    if (status === "Ready") stopCamera();
     if (status !== "Ready") release();
     else for (const pin of Object.keys(held.current)) writeInput(+pin, false);
     setLevels({});

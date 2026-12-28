@@ -58,8 +58,8 @@ assert.ok(!redacted.includes("pass123"), "WiFi secret leaked");
 assert.ok(!redacted.includes("sk-abcdefghijklmnop"), "API key leaked");
 assert.ok(redacted.includes("int x = 1;"));
 
-// Sandbox AI Project Builder across ALL 6 tracks
-for (const hw of ["arduino", "esp32", "pico"]) {
+// Sandbox AI Project Builder across all tracks
+for (const hw of ["arduino", "esp32", "pico", "stm32"]) {
   const spec = detectProjectRequest("make a project which consists of tft lcd and potentiometer", hw);
   assert.ok(spec, `Expected hardware wizard spec on ${hw}`);
   assert.deepEqual(spec.parts.sort(), ["pot", "tft"]);
@@ -75,6 +75,7 @@ for (const hw of ["arduino", "esp32", "pico"]) {
     potValue: hw === "arduino" ? 700 : 2800,
     potThreshold: hw === "arduino" ? 600 : 2500,
   });
+  assert.equal(built.board, hw === "arduino" ? "uno" : hw);
   assert.equal(built.parts.length, 2);
   assert.ok(built.code.includes("VOLT METER"));
   const rt = createArduinoRuntime({ board: built.board, initialParts: built.parts, speed: 4 });
@@ -146,7 +147,7 @@ for (const track of ["c", "python", "arduino", "esp32", "pico", "rpi"]) {
     await task;
   }
 }
-for (const track of ["arduino", "esp32", "pico"]) {
+for (const track of ["arduino", "esp32", "pico", "stm32"]) {
   for (const parts of ["OLED and BME280", "ultrasonic and buzzer", "potentiometer and MAX7219", "servo and button"]) {
     const seed = buildSandboxProject(detectProjectRequest("build a project with " + parts, track));
     const runtime = createArduinoRuntime({ board: seed.board, initialParts: seed.parts, speed: 4 });
@@ -174,4 +175,20 @@ for (const track of ["c", "python"]) {
   }
 }
 
-console.log("Nivo AI tests & Sandbox Project Builder passed across all 6 modules (C, Python, Arduino, ESP32, Pico, Raspberry Pi 4).");
+const { createGitState, runGitCommand } = await import("../src/courses/git/git-sim.js");
+const { runJavaProgram } = await import("../src/courses/java/java-sim.js");
+const branch = detectProjectRequest("Build a Git branch and merge project", "git");
+assert.throws(() => buildSandboxProject(branch, { branch: "main" }));
+let git = createGitState();
+for (const cmd of buildSandboxProject(branch).code.split("\n")) {
+  const result = runGitCommand(git, cmd);
+  assert.ok(result.ok, cmd + " " + result.output);
+  git = result.state;
+}
+assert.equal(git.head.ref, "main");
+assert.match(git.files["hello.txt"], /Hello/);
+for (const [prompt, expected] of [["Make a temperature converter", "68"], ["Create an addition calculator", "32"]]) {
+  const { code } = buildSandboxProject(detectProjectRequest(prompt, "java"));
+  assert.equal(runJavaProgram(code).output.trim(), expected);
+}
+console.log("Nivo AI and Sandbox Project Builder passed across nine tracks.");

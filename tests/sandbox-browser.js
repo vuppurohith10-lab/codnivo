@@ -88,20 +88,20 @@ try {
   await button("Run code").click();
   await page.locator(".out").filter({hasText: "Average: 60.00"}).waitFor({timeout:60000});
   console.log("Clang project passed");
-  for (const board of ["arduino", "pico", "esp32", "rpi"]) {
+  for (const board of ["arduino", "pico", "esp32", "stm32", "rpi"]) {
     await page.setViewportSize(board === "arduino" ? {width:390,height:844} : {width:1400,height:980});
     await open(board);
     await ask(prompt + ' at 40% threshold 75% header "DIAL" amber 250 ms');
     assert.equal(await wizard.locator(".nivoWizardParts span").count(), 2);
     assert.equal(await field("tftTitle").inputValue(), "DIAL");
     assert.equal(await field("interval").inputValue(), "250");
-    const max = ["pico","esp32"].includes(board) ? 4095 : 1023;
+    const max = ["pico","esp32","stm32"].includes(board) ? 4095 : 1023;
     assert.equal(Number(await field("potValue").inputValue()), Math.round(max * 0.4));
     await field("potValue").fill(String(max + 1));
     await create.click();
     await wizard.getByRole("alert").waitFor();
     await field("potValue").fill("805");
-    await field("potPin").selectOption(({ arduino: "A2", pico: "27", esp32: "35", rpi: "3" })[board]);
+    await field("potPin").selectOption(({ arduino: "A2", pico: "27", esp32: "35", stm32: "0", rpi: "3" })[board]);
     await field("potThreshold").fill("750");
     await field("title").fill("My dial");
     await create.click();

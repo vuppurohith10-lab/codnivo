@@ -33,7 +33,7 @@ try {
   const animation = (locator) =>
     locator.evaluate((el) => getComputedStyle(el).animationName);
   assert.equal(await animation(signal), "send-signal");
-  assert.equal(await p.locator(".authTracks a").count(), 6);
+  assert.equal(await p.locator(".authTracks a").count(), 9);
   await p.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await animation(signal), "none");
   await button("Explore courses").click();
@@ -44,7 +44,7 @@ try {
   const names = await cards.evaluateAll((items) =>
     items.map((el) => getComputedStyle(el).viewTransitionName),
   );
-  assert.equal(new Set(names).size, 6);
+  assert.equal(new Set(names).size, 9);
   // A disabled or invalid transition can still deliver the correct DOM.
   // Check the ready promise for real, including both new tracks.
   await p.evaluate(() => {
@@ -136,7 +136,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Six-track transitions, hover stability, responsive layout, saved feedback, reduced motion and camera settling passed",
+    "Nine-track transitions, hover stability, responsive layout, saved feedback, reduced motion and camera settling passed",
   );
 } finally {
   await browser?.close();

@@ -8,7 +8,7 @@ import { createArduinoRuntime } from "../src/simulators/hardware/arduino-sim.js"
 const examples = [];
 for (const board of Object.values(boards)) {
   const track = board.id === "uno" ? "arduino" : board.id;
-  const labs = (await import({ arduino: "../src/courses/arduino/arduino-course.js", esp32: "../src/courses/esp32/esp32-course.js", pico: "../src/courses/pico/pico-course.js" }[track]))[track + "Lessons"];
+  const labs = (await import({ stm32: "../src/courses/stm32/stm32-course.js", arduino: "../src/courses/arduino/arduino-course.js", esp32: "../src/courses/esp32/esp32-course.js", pico: "../src/courses/pico/pico-course.js" }[track]))[track + "Lessons"];
   for (const lesson of [
     ...labs,
     ...Object.keys(projects).map((id) => makeProject(board, id)),
@@ -25,6 +25,14 @@ for (const board of Object.values(boards)) {
   assert(inspectCircuit(board, [part, part]).issues.length > 0);
   assert(inspectCircuit(board, [{ ...part, pin: 1000 }]).issues.length > 0);
   assert.throws(() => starterSketch(board, [{ ...part, pin: "invalid" }]));
+}
+for (const board of Object.values(boards)) {
+  const display = { type: "oled" };
+  const sensor = { type: "bme280" };
+  const led = { type: "led", pin: board.i2c[0] };
+  assert.deepEqual(inspectCircuit(board, [display, sensor]).issues, []);
+  for (const pair of [[display, led], [led, display], [{ type: "tft" }, { ...led, pin: board.spi.sck }]])
+    assert.ok(inspectCircuit(board, pair).issues.length, board.id);
 }
 const types = new Set();
 async function verify({ board, parts }) {

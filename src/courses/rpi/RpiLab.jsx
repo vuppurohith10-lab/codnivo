@@ -81,9 +81,9 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
           {liveName && <small>Preset: {liveName}</small>}
         </div>
         <div className="rpiLabActions">
-          <span className="rpiIsoBadge" title="Runs inside an isolated same-origin worker sandbox">
+          <span className="rpiIsoBadge" title="Python runs in a separate browser worker">
             <ShieldCheck aria-hidden="true" />
-            Isolated
+            Python worker
           </span>
           {liveCode && (
             <button type="button" className="pyBtn ghost" onClick={copyStarter}>
@@ -127,7 +127,7 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
         src={iframeSrc}
         title="Codnivo Raspberry Pi 4 3D Simulator"
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
-        allow="camera 'self'; autoplay; fullscreen"
+        allow="camera 'self'; autoplay 'self'; fullscreen 'self'"
         loading="eager"
       />
     </section>

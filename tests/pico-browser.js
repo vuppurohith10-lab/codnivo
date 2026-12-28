@@ -95,7 +95,7 @@ try {
   await button("Saved").click();
   await page.locator(".saved button").first().click();
   await page.locator(".picoHero").waitFor();
-  await button("Lab").click();
+  await button("Sandbox").click();
   await page.locator(".benchWorld").waitFor();
   await button("Start").click();
   await page.locator('.bench input[type="range"]').first().fill("4095");

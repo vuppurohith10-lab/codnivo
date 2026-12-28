@@ -1,9 +1,9 @@
 import { boards, signals, pinName } from "./boards.js";
 
 export const onboard = (b, p) =>
-  p.type === "led" &&
-  p.pin === b.led &&
-  (b.id === "pico" || /onboard/i.test(p.label));
+  (b.id === "stm32" && p.type === "button" && p.pin === 45 && p.id === "b1") ||
+  (p.type === "led" && p.pin === b.led &&
+    (b.id === "pico" || (b.id === "stm32" && p.id === "ld2") || /onboard/i.test(p.label)));
 export const groundColor = 0x202634,
   supplyColor = 0xe13335;
 const colors = [0xe08a12, 0x8058ea, 0x00a487, 0x147ee7, 0xd856a2, 0x009ac2];
@@ -80,7 +80,7 @@ export function wiring(b, p) {
   });
 }
 export function protection(b, p) {
-  if (onboard(b, p)) return "Onboard LED · internal trace";
+  if (onboard(b, p)) return p.type === "button" ? "Onboard B1 · internal trace" : "Onboard LED · internal trace";
   switch (p.type) {
     case "led":
       return "330 Ω in series";
@@ -135,7 +135,7 @@ export function circuit(id, lesson) {
     parts.push({ type, id, attrs, left, top });
   }
   add(
-    { uno: "arduino-uno", esp32: "esp32-devkit-v1", pico: "pi-pico" }[id],
+    { uno: "arduino-uno", esp32: "esp32-devkit-v1", pico: "pi-pico", stm32: "stm32-nucleo-f401re" }[id],
     root,
     {},
     0,
@@ -160,7 +160,7 @@ export function circuit(id, lesson) {
           ? ground
           : pin === "EXT 5V"
             ? "supply:5V"
-            : root + ":" + (id === "pico" ? name : pin);
+            : root + ":" + (id === "pico" || id === "stm32" ? name : pin);
       const end = p.id + ":" + terminal,
         tint =
           kind === "power"

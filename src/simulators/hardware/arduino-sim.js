@@ -281,15 +281,23 @@ function parseProgram(source) {
   }
 
   function parseUnary() {
-    // Handle simple C-style casts like `(int)x`
+    // Handle simple C-style casts like `(int)x` or `(uint8_t*)str`
     if (
       peek().type === "op" &&
       peek().value === "(" &&
-      startsTypeAt(pos + 1) &&
-      tokens[pos + 2]?.value === ")"
+      startsTypeAt(pos + 1)
     ) {
-      pos += 3;
-      return { kind: "cast", expr: parseUnary() };
+      let k = pos + 2;
+      while (tokens[k]?.type === "op" && tokens[k]?.value === "*") k++;
+      if (tokens[k]?.value === ")") {
+        pos = k + 1;
+        return { kind: "cast", expr: parseUnary() };
+      }
+    }
+    // Address-of `&huart2` / `&hadc1` for HAL handles
+    if (peek().type === "op" && peek().value === "&") {
+      pos++;
+      return parseUnary();
     }
     const op = peek();
     if (op.type === "op" && ["!", "-", "+", "~"].includes(op.value)) {
@@ -510,8 +518,8 @@ function parseProgram(source) {
       globals.push(parseVarDecls(true));
     }
   }
-  if (!functions.setup && !functions.loop) {
-    throw new Error("Add setup() and loop() functions to your Arduino sketch.");
+  if (!functions.setup && !functions.loop && !functions.main) {
+    throw new Error("Add setup()/loop() or main() functions to your sketch.");
   }
   return { globals, functions };
 }
@@ -551,17 +559,20 @@ export function createArduinoRuntime({
 }) {
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
-  const maxAdc = isEsp32 || isPico ? 4095 : 1023;
+  const isStm32 = board === "stm32";
+  const maxAdc = isEsp32 || isPico || isStm32 ? 4095 : 1023;
   const pins = {};
-  const maxPin = isEsp32 ? 39 : isPico ? 28 : 13;
+  const maxPin = isStm32 ? 45 : isEsp32 ? 39 : isPico ? 28 : 13;
   for (let i = 0; i <= maxPin; i++) {
     pins[i] = { mode: "INPUT", digital: 0, pwm: 0, isPwm: false };
   }
-  const analog = isEsp32
-    ? { 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
-    : isPico
-      ? { 26: 2048, 27: 1500, 28: 1024, A0: 2048, A1: 1500, A2: 1024 }
-      : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
+  const analog = isStm32
+    ? { 0: 2048, A0: 2048 }
+    : isEsp32
+      ? { 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
+      : isPico
+        ? { 26: 2048, 27: 1500, 28: 1024, A0: 2048, A1: 1500, A2: 1024 }
+        : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
   const touch = {
     4: 68,
     12: 72,
@@ -591,7 +602,7 @@ export function createArduinoRuntime({
   const sensors = { distance: 80, temp: 26, humidity: 55, pressure: 1013, motion: 0 };
   const interrupts = {};
   const serialRx = [];
-  const memoryKey = isPico ? "codnivo_pico_eeprom" : isEsp32 ? "codnivo_esp32_eeprom" : EEPROM_STORAGE_KEY;
+  const memoryKey = isStm32 ? "codnivo_stm32_eeprom" : isPico ? "codnivo_pico_eeprom" : isEsp32 ? "codnivo_esp32_eeprom" : EEPROM_STORAGE_KEY;
   const eeprom = loadEEPROM(memoryKey);
   let running = false;
   let runId = 0;
@@ -726,8 +737,115 @@ export function createArduinoRuntime({
     INPUT: "INPUT",
     OUTPUT: "OUTPUT",
     INPUT_PULLUP: "INPUT_PULLUP",
-    LED_BUILTIN: isEsp32 ? 2 : isPico ? 25 : 13,
-    A0: isEsp32 ? 34 : isPico ? 26 : "A0",
+    LED_BUILTIN: isStm32 ? 5 : isEsp32 ? 2 : isPico ? 25 : 13,
+    A0: isStm32 ? 0 : isEsp32 ? 34 : isPico ? 26 : "A0",
+    // STM32 Nucleo-F401RE HAL constants (Port*16 + pinNum)
+    GPIOA: 0,
+    GPIOB: 16,
+    GPIOC: 32,
+    GPIO_PIN_0: 1 << 0, GPIO_PIN_1: 1 << 1, GPIO_PIN_2: 1 << 2, GPIO_PIN_3: 1 << 3,
+    GPIO_PIN_4: 1 << 4, GPIO_PIN_5: 1 << 5, GPIO_PIN_6: 1 << 6, GPIO_PIN_7: 1 << 7,
+    GPIO_PIN_8: 1 << 8, GPIO_PIN_9: 1 << 9, GPIO_PIN_10: 1 << 10, GPIO_PIN_11: 1 << 11,
+    GPIO_PIN_12: 1 << 12, GPIO_PIN_13: 1 << 13, GPIO_PIN_14: 1 << 14, GPIO_PIN_15: 1 << 15,
+    GPIO_PIN_SET: 1,
+    GPIO_PIN_RESET: 0,
+    PA0: 0, PA2: 2, PA3: 3, PA5: 5, PA8: 8, PA9: 9, PA10: 10,
+    PB0: 16, PB4: 20, PB5: 21, PB6: 22, PB8: 24, PB9: 25, PB10: 26,
+    PB13: 29, PB14: 30, PB15: 31, PC0: 32, PC1: 33, PC7: 39, PC13: 45,
+    TIM_CHANNEL_1: 1, TIM_CHANNEL_2: 2, TIM_CHANNEL_3: 3, TIM_CHANNEL_4: 4,
+    PWR_MAINREGULATOR_ON: 0, PWR_SLEEPENTRY_WFI: 1,
+    FLASH_TYPEPROGRAM_WORD: 2,
+    huart2: { id: "USART2" }, hadc1: { id: "ADC1" }, hi2c1: { id: "I2C1" },
+    htim2: { id: "TIM2" }, htim3: { id: "TIM3" }, htim4: { id: "TIM4" }, hiwdg: { id: "IWDG" },
+    HAL_Init: () => 0,
+    SystemClock_Config: () => 0,
+    HAL_GetTick: () => Math.round(advanceClock()),
+    async HAL_Delay(ms = 100) { await sleep(Math.max(10, Number(ms) || 100)); },
+    HAL_GPIO_TogglePin(port, mask) {
+      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
+      if (p in pins) {
+        pins[p].mode = "OUTPUT";
+        pins[p].digital = pins[p].digital ? 0 : 1;
+        pins[p].pwm = pins[p].digital ? 255 : 0;
+        emit();
+      }
+    },
+    HAL_GPIO_WritePin(port, mask, state) {
+      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
+      if (p in pins) {
+        pins[p].mode = "OUTPUT";
+        pins[p].digital = state ? 1 : 0;
+        pins[p].pwm = state ? 255 : 0;
+        emit();
+      }
+    },
+    HAL_GPIO_ReadPin(port, mask) {
+      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
+      return p in pins ? (pins[p].digital ? 1 : 0) : 0;
+    },
+    HAL_ADC_GetValue: () => Math.round(analog[0] ?? 2048),
+    HAL_UART_Transmit(_h, data) {
+      serialWrite(String(data ?? "").replace(/\r?\n$/, ""), true);
+      return 0;
+    },
+    HAL_I2C_Master_Transmit: () => 0,
+    HAL_ADC_Start_DMA: () => {
+      serialWrite(`[DMA] ADC1 PA0=${Math.round(analog[0] ?? 2048)}`, true);
+      return 0;
+    },
+    HAL_UART_Transmit_DMA: (_h, data) => {
+      serialWrite(`[DMA] ${String(data ?? "")}`, true);
+      return 0;
+    },
+    HAL_IWDG_Refresh: () => 0,
+    HAL_PWR_EnterSLEEPMode: () => 0,
+    HAL_FLASH_Unlock: () => 0,
+    HAL_FLASH_Lock: () => 0,
+    HAL_FLASH_Program: (_t, _a, val) => {
+      eeprom[0] = Number(val) & 255;
+      saveEEPROM(memoryKey, eeprom);
+      serialWrite(`[Flash] Stored boot counter = ${val}`, true);
+      return 0;
+    },
+    __HAL_TIM_SET_COMPARE(htim, ch, val) {
+      const id = htim?.id || "";
+      const mapPin =
+        id === "TIM3" ? (ch === 1 ? 20 : ch === 2 ? 39 : 16) :
+        id === "TIM4" ? 22 :
+        id === "TIM2" ? (ch === 3 ? 26 : 5) : 5;
+      const num = Math.max(0, Math.min(4095, Number(val) || 0));
+      if (id === "TIM4" && ch === 1) {
+        const deg = Math.max(0, Math.min(180, Math.round(num > 250 ? ((num - 1000) / 1000) * 180 : num)));
+        servos[22] = deg;
+      } else if (mapPin in pins) {
+        pins[mapPin].mode = "OUTPUT";
+        pins[mapPin].isPwm = true;
+        pins[mapPin].pwm = num > 255 ? Math.round((num / 4095) * 255) : num;
+        pins[mapPin].digital = pins[mapPin].pwm > 0 ? 1 : 0;
+      }
+      emit();
+    },
+    lcd_print(col, row, text) {
+      if (!lcds.length) {
+        lcds.push({ rows: [Array(16).fill(" "), Array(16).fill(" ")], cursor: { c: 0, r: 0 }, backlight: true });
+      }
+      const r = Math.max(0, Math.min(1, Number(row) || 0));
+      const c = Math.max(0, Math.min(15, Number(col) || 0));
+      const s = String(text ?? "");
+      for (let i = 0; i < s.length && c + i < 16; i++) lcds[0].rows[r][c + i] = s[i];
+      emit(true);
+    },
+    printf(fmt, ...vals) {
+      let i = 0;
+      const out = String(fmt ?? "").replace(/%%|%[-+]?(\d+)?(?:\.(\d+))?([dfsbc])/g, (m, _w, p, t) => {
+        if (m === "%%") return "%";
+        const v = vals[i++];
+        if (t === "d") return String(Math.trunc(Number(v) || 0));
+        if (t === "f") return (Number(v) || 0).toFixed(p ? Number(p) : 2);
+        return String(v ?? "");
+      });
+      serialWrite(out.replace(/\n$/, ""), true);
+    },
     A1: isPico ? 27 : "A1",
     A2: isPico ? 28 : "A2",
     A3: "A3",
@@ -1467,6 +1585,10 @@ export function createArduinoRuntime({
 
     for (const g of ast.globals) await execVar(g, global);
     if (ast.functions.setup) await callFn(global.get("setup"), []);
+    if (ast.functions.main && !ast.functions.setup && !ast.functions.loop) {
+      await callFn(global.get("main"), []);
+      return;
+    }
     let loops = 0;
     while (running && loops < 100000) {
       loops++;

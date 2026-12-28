@@ -199,7 +199,7 @@ export function Devices({ sim, parts, settings, onSample, edit, frame, ai }) {
                       <button
                         type="button"
                         className="soft"
-                        disabled={sim.cameraStatus === "requesting"}
+                        disabled={sim.active || sim.cameraStatus === "requesting"}
                         onClick={() => sim.requestCamera?.(sim.cameraFacing || "user")}
                       >
                         <Camera />
@@ -212,7 +212,7 @@ export function Devices({ sim, parts, settings, onSample, edit, frame, ai }) {
                       <button
                         type="button"
                         className="soft"
-                        disabled={sim.cameraStatus === "requesting"}
+                        disabled={sim.active || sim.cameraStatus === "requesting"}
                         onClick={() =>
                           sim.requestCamera?.(
                             sim.cameraFacing === "environment" ? "user" : "environment",
@@ -222,7 +222,7 @@ export function Devices({ sim, parts, settings, onSample, edit, frame, ai }) {
                       >
                         {sim.cameraFacing === "environment" ? "Front cam" : "Rear cam"}
                       </button>
-                      {sim.cameraStatus === "live" && !sim.active && (
+                      {["live", "requesting"].includes(sim.cameraStatus) && !sim.active && (
                         <button
                           type="button"
                           className="soft"

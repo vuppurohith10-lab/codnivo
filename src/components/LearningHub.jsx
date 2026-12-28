@@ -134,7 +134,7 @@ function Finder({ rows, initialTrack, onOpen }) {
           key={row.key}
           onClick={() => visit(row)}
         >
-          <span>{row.name}</span>
+          <span title={row.topic}>{row.name}{row.topic && " · M" + (row.module + 1)}</span>
           <strong>{row.title}</strong>
           {row.saved && <Bookmark aria-label="Bookmarked" />}
           {row.done && (
@@ -529,14 +529,17 @@ export default function LearningHub({
   onFind,
   activeTrack,
 }) {
-  const { rows, bank } = useMemo(() => loadCatalog(cProgress), [cProgress]);
+  const [revision, refreshCatalog] = useState(0);
+  const { rows, bank } = useMemo(() => loadCatalog(cProgress), [cProgress, revision]);
   const [data, setData] = useState(() => readStudy(learner));
   const [today, setToday] = useState(dayNumber);
   const [filter, setFilter] = useState("");
   const [session, setSession] = useState(null);
   const [saved, setSaved] = useState(true);
   useEffect(() => {
-    const refresh = () => {
+    const refresh = (event) => {
+      if (event.key && !event.key.startsWith("codnivo:study:") && !event.key.endsWith("_progress")) return;
+      if (!event.key || event.key.endsWith("_progress")) refreshCatalog(value => value + 1);
       setToday(dayNumber());
       setData(readStudy(learner));
     };
@@ -551,10 +554,11 @@ export default function LearningHub({
     setData(next);
     setSaved(saveStudy(learner, next));
   }
-  const pool = bank.filter((q) => !filter || q.row.track === filter);
-  const due = practiceQueue(pool, data.reviews, today).filter(
-    (q) => q.rank < 2,
-  ).length;
+  const pool = useMemo(() => filter ? bank.filter(q => q.row.track === filter) : bank, [bank, filter]);
+  const due = useMemo(() => {
+    if (view === "find" || session) return 0;
+    return practiceQueue(pool, data.reviews, today).filter(q => q.rank < 2).length;
+  }, [pool, data.reviews, today, view, session]);
   function start() {
     const ordered = shuffled(pool).sort(
       (a, b) =>

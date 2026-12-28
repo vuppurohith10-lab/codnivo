@@ -298,12 +298,14 @@ export function runGitCommand(prev, rawInput) {
   if (sub === "log") {
     if (!s.commits.length) return { state: s, output: "fatal: current branch does not have any commits yet", ok: false };
     const oneline = args.includes("--oneline");
+    const graph = args.includes("--graph");
     const lines = [...s.commits].reverse().map((c) => {
       const refs = Object.entries(s.branches).filter(([, id]) => id === c.id).map(([b]) => b);
       const badge = refs.length ? ` (${refs.join(", ")})` : "";
+      const prefix = graph ? "* " : "";
       return oneline
-        ? `${c.id}${badge} ${c.message}`
-        : `commit ${c.id}${badge}\nAuthor: ${c.author}\n    ${c.message}`;
+        ? `${prefix}${c.id}${badge} ${c.message}`
+        : `${prefix}commit ${c.id}${badge}\nAuthor: ${c.author}\n    ${c.message}`;
     });
     return { state: s, output: lines.join(oneline ? "\n" : "\n\n"), ok: true };
   }
@@ -353,6 +355,13 @@ export function runGitCommand(prev, rawInput) {
   }
 
   if (sub === "merge") {
+    if (args[2] === "--abort") {
+      if (!Object.keys(s.conflicts).length) return { state: s, output: "There is no merge to abort.", ok: false };
+      s.conflicts = {};
+      s.files = { ...snap };
+      s.index = { ...snap };
+      return { state: s, output: "Merge aborted. Working tree restored to HEAD.", ok: true };
+    }
     const src = args[2];
     if (!src || !(src in s.branches)) return { state: s, output: `merge: ${src || "(none)"} - not something we can merge`, ok: false };
     if (s.head.type !== "branch") return { state: s, output: "Switch to a branch before merging.", ok: false };

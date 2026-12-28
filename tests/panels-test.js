@@ -14,7 +14,7 @@ const server = spawn(process.execPath, ["server/server.js"], {
 let browser;
 try {
   await once(server.stdout, "data");
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: "chrome" });
   for (const [width, motion] of [
     [1366, "no-preference"],
     [360, "reduce"],
@@ -34,11 +34,11 @@ try {
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
     for (const [name, total] of [
-      ["Hardware labs", 4],
-      ["Software", 2],
+      ["Hardware labs", 5],
+      ["Software", 4],
       ["Notes & Labs", 0],
       ["Contact me", 0],
-      ["All", 6],
+      ["All", 9],
     ]) {
       const tab = p.getByRole("tab", { name, exact: true });
       await tab.click();
@@ -80,7 +80,7 @@ try {
       });
       await p.reload();
       await p.locator(".featuredCard.arduino").waitFor();
-      for (const [track, expected] of [["arduino", "2 of 37"], ["esp32", "2 of 26"]]) {
+      for (const [track, expected] of [["arduino", "3 of 37"], ["esp32", "2 of 26"]]) {
         assert.match(
           await p.locator(".featuredCard." + track + " .featuredProgress").innerText(),
           new RegExp(expected),

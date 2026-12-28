@@ -1,25 +1,26 @@
 # Codnivo Security Policy
 
-Codnivo is designed to teach C17, Arduino Uno R3, ESP32 and Raspberry Pi Pico safely in the browser with strong web security defaults.
+## Reporting a Vulnerability
+If you discover a security vulnerability in Codnivo (`https://codnivo.in`), please report it privately to **vuppurohith10@gmail.com** (also listed at `https://codnivo.in/.well-known/security.txt`).
 
-## Checking the site
+Include:
+- Affected URL or endpoint
+- Minimal reproduction steps using your own test account
+- Expected vs actual impact (with secrets/tokens redacted)
 
-[Security status](https://codnivo.in/security) runs anonymous browser checks against the homepage, public account configuration and reporting file. Review indicates a mismatch. Unknown means the expected response could not be verified. The encryption flag checks key configuration only. The page provides no independent certification, database audit or uptime guarantee.
+We aim to acknowledge reports within 48 hours and remediate verified issues promptly.
 
-Choose **Sign out everywhere** in the account menu to revoke all active Codnivo sessions. D1 checks the requesting session and increments the student's session version in one update. The Node service deletes the user's session rows. Neither operation erases local drafts or previously loaded pages.
+Choose **Sign out everywhere** in the account menu to revoke active learner sessions.
 
-## Transport & Browser Security Policies
-- **HTTPS / HSTS:** All traffic is served over HTTPS with `Strict-Transport-Security` (`max-age=31536000; includeSubDomains; preload`) on production domains.
-- **Content Security Policy (CSP):** Restricts scripts, frames, connections, objects, and form targets strictly to Codnivo (`'self'`), WebAssembly (`'wasm-unsafe-eval'`), Google Identity (`https://accounts.google.com`) and Cloudflare Web Analytics. Blocks embedding with `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
-- **Browser Permissions:** Camera, microphone, geolocation, payment, USB, and motion sensors are explicitly disabled via `Permissions-Policy`.
-- **Cross-Origin Policies:** Uses `Cross-Origin-Opener-Policy: same-origin-allow-popups` (required for Google Sign-In popups), `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin`.
+## What the site protects
 
-## Authentication, Sessions & Data Protection
-- **Password Storage:** Production Node server uses `scrypt` (`N=131072, r=8, p=1`) with per-user random salt and constant-time comparison. Cloudflare D1 accounts use PBKDF2-SHA256 (`100,000` iterations) with per-user random salt.
-- **Session Cookies:** Stored as opaque 256-bit random tokens hashed with SHA-256 server-side, delivered via `HttpOnly`, `Secure`, `SameSite=Lax` cookies (`__Host-codnivo` on Cloudflare Pages).
-- **CSRF & Request Hygiene:** All state-changing POST requests require `Content-Type: application/json`, the custom `X-Codnivo: 1` header, same-origin validation when an `Origin` header is present, and a 12 KiB payload limit. Pages checks byte counts while reading the stream before forwarding data or accessing D1.
-- **Rate Limiting:** Auth, password reset, and AI tutor endpoints are rate-limited per hashed client IP in SQLite / D1 / Express.
-- **Code Execution Safety:** C programs compile and execute inside an isolated browser Web Worker using WebAssembly Clang with a 12-second execution timeout. Arduino sketches run inside an in-browser JavaScript simulator — no user code is executed on the server.
+- The main site uses HTTPS, one year of HSTS, a script allowlist, frame blocking, no MIME sniffing, origin separation and a restrictive referrer policy. See [live checks](https://codnivo.in/security).
+- The camera policy permits same-origin use. The Pi simulator requests video after a learner action. The browser controls permission. Microphone, screen capture, location and USB access are disabled. Account APIs and the security page block camera access.
+- The Pi lab uses COOP and COEP when opened as a top-level document. Embedded mode can also use WebAssembly JSPI. The Python worker has a separate script policy for Pyodide. The main page and simulator documents disallow JavaScript eval.
+- The server uses scrypt locally and PBKDF2-SHA256 in Cloudflare Functions. Production session cookies use HttpOnly, Secure and SameSite=Lax. The server stores SHA-256 token digests.
+- Signed-in C progress is encrypted at rest with AES-256-GCM. Other track progress, project drafts and practice history use browser storage. Avoid using shared browser profiles for private work.
+- Account and tutor POST handlers enforce same-origin requests, JSON, a custom request header, body size limits and rate limits. Private API responses are marked no-store.
+- Email resets remain disabled until the email service is configured. Keep secrets out of source control, screenshots and reports.
 
 Pages applies the static policy in `scripts/build-pages.mjs`. The separate `functions/api/_middleware.js` applies a restrictive policy and private no-store caching to account and tutor responses, including streamed replies.
 
@@ -32,16 +33,9 @@ Signed-in C course progress is encrypted on the server with AES-256-GCM and a fr
 - Do not submit passwords, keys, or personal data to Nivo AI.
 - Chat payloads are capped at 900 characters per question and rate-limited.
 
-## Contact & Reporting a Vulnerability
-Please report security issues privately via email:
-- Email: `vuppurohith10@gmail.com`
-- LinkedIn: https://www.linkedin.com/in/rohithvuppu/
-
-Include steps to reproduce, the affected URL/file, and expected impact.
-
 ## Verification and renewal
 
-Run `npm run test:cloud` and `npm run test:pages` to check validation and session revocation locally. After a build, `node security-browser.js` tests the dashboard, including missing headers and interrupted requests. The local HTTP server intentionally fails the HTTPS check. For an anonymous production check, run `node security-browser.js --live`.
+Run `npm run test:cloud` and `npm run test:pages` to check validation and session revocation locally. After a build, `node tests/security-browser.js` tests the dashboard, including missing headers and interrupted requests. The local HTTP server intentionally fails the HTTPS check. For an anonymous production check, run `node tests/security-browser.js --live`.
 
 Review the reporting address and renew `public/.well-known/security.txt` before 15 December 2027. Follow [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html#section-2.5.5) when updating the expiry.
 
@@ -53,4 +47,4 @@ Configure a single Gmail address as the production Pages secret `ADMIN_GOOGLE_EM
 
 The overview returns totals and configuration flags only. Session counts exclude expired and revoked learner sessions. Nivo AI counts come from daily UTC rate-limit counters and include attempts over quota. They do not measure successful responses or billing. Admin sign-in does not create a learner account.
 
-Use `node admin-test.js` for isolated account and authorization checks. After building, `node admin-browser.js` exercises the interface with test figures. `node admin-browser.js --live` only checks the public sign-in screen and denial of anonymous access.
+Use `node tests/admin-test.js` for isolated account and authorization checks. After building, `node tests/admin-browser.js` exercises the interface with test figures. `node tests/admin-browser.js --live` only checks the public sign-in screen and denial of anonymous access.

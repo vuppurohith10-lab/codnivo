@@ -51,4 +51,25 @@ assert.equal(s.stash.length, 1);
 s = runGitCommand(s, "git stash pop").state;
 assert.equal(s.stash.length, 0);
 
+// Test merge conflict + --abort + --graph
+s = createGitState();
+s = runGitCommand(s, "git init").state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "base"').state;
+s = runGitCommand(s, "git checkout -b side").state;
+s = runGitCommand(s, 'echo "side" > README.md').state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "side edit"').state;
+s = runGitCommand(s, "git checkout main").state;
+s = runGitCommand(s, 'echo "main" > README.md').state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "main edit"').state;
+r = runGitCommand(s, "git merge side");
+assert.equal(r.ok, false);
+s = r.state;
+r = runGitCommand(s, "git merge --abort");
+assert.equal(r.ok, true);
+assert.equal(Object.keys(r.state.conflicts).length, 0);
+assert.ok(runGitCommand(r.state, "git log --oneline --graph").output.startsWith("* "));
+
 console.log("Git & GitHub course & virtual terminal verified (34 lessons, 9 modules).");

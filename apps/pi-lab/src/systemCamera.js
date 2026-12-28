@@ -1,6 +1,6 @@
 // Cross-browser system camera manager (Chrome, Safari/iOS, Firefox, Edge, Android).
 // Call request() directly inside a user click gesture (Run or Enable camera) so
-// transient user activation is preserved and permission prompts always appear.
+// the browser can request permission when its settings allow a prompt.
 export function createSystemCamera(onStatus, onDisconnect) {
   let session = null;
   let facing = "user";
@@ -31,6 +31,8 @@ export function createSystemCamera(onStatus, onDisconnect) {
     const current = session;
     session = null;
     if (!current) return;
+    current.cancel();
+    current.video.pause();
     current.video.srcObject = null;
     current.video.remove();
     current.stream?.getTracks().forEach((track) => track.stop());
@@ -59,6 +61,8 @@ export function createSystemCamera(onStatus, onDisconnect) {
   }
 
   async function acquireStream(requestedFacing) {
+    if (document.featurePolicy?.allowsFeature("camera") === false)
+      throw Error("Camera access is blocked in this frame. Open the simulator in a new tab and allow camera access.");
     if (!navigator.mediaDevices?.getUserMedia) {
       throw Error(
         "Use HTTPS or localhost in a modern browser with camera support (Safari, Chrome, Firefox, Edge).",
@@ -104,7 +108,7 @@ export function createSystemCamera(onStatus, onDisconnect) {
         reject(Error("Timed out waiting for camera video frames."));
       }, timeoutMs);
       const onReady = () => {
-        if (video.videoWidth > 0 && video.videoHeight > 0) {
+        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
           cleanup();
           resolve();
         }
@@ -116,12 +120,12 @@ export function createSystemCamera(onStatus, onDisconnect) {
       const cleanup = () => {
         clearTimeout(timer);
         video.removeEventListener("loadeddata", onReady);
-        video.removeEventListener("loadedmetadata", onReady);
+        video.removeEventListener("canplay", onReady);
         video.removeEventListener("playing", onReady);
         video.removeEventListener("error", onErr);
       };
       video.addEventListener("loadeddata", onReady);
-      video.addEventListener("loadedmetadata", onReady);
+      video.addEventListener("canplay", onReady);
       video.addEventListener("playing", onReady);
       video.addEventListener("error", onErr);
     });
@@ -153,12 +157,8 @@ export function createSystemCamera(onStatus, onDisconnect) {
       );
     }
     video.srcObject = stream;
-    try {
-      await video.play();
-    } catch {
-      // Some browsers resolve play() only after metadata arrives; waitForFirstFrame verifies frames.
-    }
-    await waitForFirstFrame(video, 15000);
+    // Metadata can arrive well before a drawable frame. Bound playback as well.
+    await Promise.all([video.play(), waitForFirstFrame(video)]);
     if (session === current) onStatus("live");
   }
 
@@ -172,7 +172,8 @@ export function createSystemCamera(onStatus, onDisconnect) {
     const canvas = document.createElement("canvas");
     const current = { video, canvas, stream: null, ready: null };
     session = current;
-    current.ready = open(current, facing).catch((e) => {
+    const cancelled = new Promise(resolve => { current.cancel = resolve; });
+    current.ready = Promise.race([open(current, facing), cancelled]).catch((e) => {
       if (session !== current) return;
       const msg = friendlyError(e);
       lastErrorMsg = msg;
@@ -193,7 +194,7 @@ export function createSystemCamera(onStatus, onDisconnect) {
       const current = session;
       try {
         await current.ready;
-        if (session !== current) return;
+        if (session !== current) throw Error("Camera session changed. Run again to resume.");
         const { video, canvas } = current;
         if (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
           throw Error("No video frames available. Check your camera.");
@@ -223,13 +224,13 @@ export function createSystemCamera(onStatus, onDisconnect) {
         );
         pixels = ctx.getImageData(0, 0, width, height).data;
       } catch (e) {
-        if (session !== current) return;
-        close();
-        error = e?.message?.includes("Virtual scene")
-          ? e.message
-          : friendlyError(e);
-        lastErrorMsg = error;
-        onStatus("unavailable", error);
+        // Always unblock the worker, even on denial, stop or camera switch.
+        error = e?.message?.includes("Virtual scene") ? e.message : friendlyError(e);
+        if (session === current) {
+          close();
+          lastErrorMsg = error;
+          onStatus("unavailable", error);
+        }
       }
     }
     if (buffer) {

@@ -16,8 +16,9 @@ jobs:
       - run: npm --prefix apps/pi-lab ci && npm --prefix apps/pi-lab run build
       - run: npm run lint
       - run: npm run test:cloud && npm run test:pages && npm run test:arduino && npm run test:esp32 && npm run test:pico && npm run test:python && npm run test:rpi && npm run test:git && npm run test:java && npm run test:stm32 && npm run test:nivo
-      - run: npm test && npm run test:assessments
+      - run: npm test && npm run test:assessments && node tests/learning-test.js && node tests/circuit-test.js
       - run: npm run build
       - run: npm run test:pico-browser && npm run test:python-browser
+      - run: npm run test:panels && node tests/learning-browser.js && npm run test:tracks
       - run: npm run test:reviews && npm run smoke
       - run: npm run build:pages

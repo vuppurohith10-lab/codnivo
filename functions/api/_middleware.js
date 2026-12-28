@@ -12,9 +12,12 @@ export async function onRequest({ next }) {
   headers.set("X-Frame-Options", "DENY");
   headers.set("Cross-Origin-Resource-Policy", "same-origin");
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("Origin-Agent-Cluster", "?1");
+  headers.set("X-Permitted-Cross-Domain-Policies", "none");
+  headers.set("X-Download-Options", "noopen");
   headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), clipboard-read=()",
+    "accelerometer=(), camera=(), clipboard-read=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()",
   );
   headers.set("Referrer-Policy", "no-referrer");
   headers.set(

@@ -140,28 +140,34 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     );
   }
   const uno = board.id === "uno",
-    esp = board.id === "esp32";
+    esp = board.id === "esp32",
+    stm = board.id === "stm32";
   const alone = !parts.length;
   const bx = alone ? 0 : -3.42;
-  const bw = uno ? 6.85 : 6.5,
-    bd = uno ? 5.28 : esp ? 3.36 : 2.84;
-  const pcb = uno ? 0x007fa1 : esp ? 0x1d2536 : 0x087c56;
+  const bw = uno || stm ? 6.85 : 6.5,
+    bd = uno ? 5.28 : stm ? 4.86 : esp ? 3.36 : 2.84;
+  const pcb = uno ? 0x007fa1 : stm ? 0xeef2f7 : esp ? 0x1d2536 : 0x087c56;
   shadow(bx, 0, bw, bd);
   caseBox(bx, 0.32, 0, bw, 0.23, bd, pcb, 0.11);
+  if (stm) {
+    cylinder(bx - 0.9, 0.52, 0.85, 0.22, 0.16, 0x2563eb);
+    cylinder(bx - 0.9, 0.52, -0.85, 0.18, 0.14, 0x1e293b);
+  }
   const top = 0.445;
   const pinRows = board.headers.map((row, side) =>
     row.map((pin, i) => {
       const gap = uno && i >= (side ? 8 : 10) ? 0.19 : 0;
+      const step = uno ? 0.288 : stm ? (side ? 0.46 : 0.36) : esp ? 0.406 : 0.301;
       const x =
         bx +
         bw / 2 -
         0.39 -
-        (row.length - 1 - i) * (uno ? 0.288 : esp ? 0.406 : 0.301) +
+        (row.length - 1 - i) * step +
         gap -
         (uno ? 0.19 : 0);
       const z = (side ? 1 : -1) * (bd / 2 - 0.26);
-      if (uno) {
-        box(x, 0.76, z, 0.286, 0.62, 0.345, ink);
+      if (uno || stm) {
+        box(x, 0.76, z, stm ? 0.25 : 0.286, 0.62, 0.345, ink);
         box(x, 1.075, z, 0.146, 0.013, 0.15, 0x68798a);
         box(x, 1.087, z, 0.107, 0.015, 0.107, 0x09121d);
       } else {
@@ -169,7 +175,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         cylinder(x, 0.49, z, 0.066, 0.035, ink);
         box(x, 0.13, z, 0.066, 0.26, 0.066, gold);
       }
-      sockets.set(pin, vec(x, uno ? 1.11 : 0.5, z));
+      sockets.set(pin, vec(x, uno || stm ? 1.11 : 0.5, z));
       return { x, z, pin };
     }),
   );
@@ -201,11 +207,11 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
           c.textAlign = "center";
           c.fillStyle =
             pin === "GND"
-              ? "#fff281"
+              ? stm ? "#7c5800" : "#fff281"
               : pin === "5V" || pin === "3V3"
-                ? "#ffb7a0"
-                : "#e8fffc";
-          c.fillText(pin, 0, 0.048, 0.38);
+                ? stm ? "#9f1239" : "#ffb7a0"
+                : stm ? "#0f172a" : "#e8fffc";
+          c.fillText(board.pinNames?.[pin] ?? pin, 0, 0.048, 0.38);
           c.restore();
         }
       // Fine plated vias and parallel escape traces around the processor.
@@ -224,7 +230,16 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         c.fillStyle = "#ede2a8";
         c.fill();
       }
-      if (uno) {
+      if (stm) {
+        c.fillStyle = "#0369a1";
+        c.textAlign = "center";
+        c.font = "bold .30px sans-serif";
+        c.fillText("NUCLEO-F401RE", 1.1, -1.05);
+        c.fillStyle = "#334155";
+        c.font = "bold .16px monospace";
+        c.fillText("STM32 Cortex-M4 · 84 MHz", 1.1, -0.78);
+        c.fillText("ST-LINK/V2-1", -1.95, 1.35);
+      } else if (uno) {
         c.fillStyle = "#e8ffff";
         c.textAlign = "center";
         c.font = "bold .42px sans-serif";
@@ -384,6 +399,27 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       box(bx - 1.93 + k * 0.117, 0.491, -0.572, 0.065, 0.061, 0.114, steel);
     chip(bx - 1.67, 0, 0.72, 0.69, 5);
     for (const side of [-1, 1]) switchCap(bx - 2.88, side * 0.84, ink);
+  } else if (stm) {
+    // ST-LINK and the target MCU occupy separate sections on the Nucleo.
+    chip(bx - 1.96, 0, 0.85, 0.85, 8);
+    label(bx - 1.96, 0.8, 0, 0.72, 0.14, "ST-LINK");
+    chip(bx + 0.95, 0.16, 1.25, 1.25, 14);
+    label(bx + 0.95, 0.8, 0.16, 1.06, 0.19, "STM32F401");
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 14; i++)
+        box(bx + 0.95 + side * 0.63, 0.55, 0.16 + (i - 6.5) * 0.089, 0.25, 0.12, 0.052, steel);
+      for (const x of [-2.86, 2.92]) {
+        cylinder(bx + x, 0.464, side * 1.34, 0.145, 0.036, steel);
+        cylinder(bx + x, 0.49, side * 1.34, 0.104, 0.022, ink);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      box(bx + 2.34, 0.54, -0.62 + i * 0.245, 0.26, 0.18, 0.23, ink);
+      box(bx + 2.34, 0.7, -0.62 + i * 0.245, 0.08, 0.24, 0.08, gold);
+    }
+    label(bx - 0.9, 0.47, 1.23, 0.68, 0.13, "B1 USER", "#163c86");
+    label(bx - 0.9, 0.47, -1.23, 0.68, 0.13, "RESET", "#18202e");
+    label(bx - 0.1, 0.47, 1.28, 0.52, 0.13, "LD2", "#0b6957");
   } else {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
@@ -433,8 +469,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   }
   if (board.led != null)
     indicator(
-      bx + (uno ? -1.18 : -2.47),
-      uno ? -1.5 : -0.69,
+      bx + (uno ? -1.18 : stm ? -0.1 : -2.47),
+      uno ? -1.5 : stm ? 1.03 : -0.69,
       esp ? 0x259aff : uno ? 0xffdf22 : 0x24ff64,
       (s) => s.pins[board.led].digital,
     );

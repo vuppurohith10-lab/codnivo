@@ -2,6 +2,18 @@
 // Works dynamically on both starter lessons and student-edited sketches.
 
 const rules = [
+  { re: /HAL_GPIO_TogglePin\s*\(/, explain: () => "Toggles the STM32 GPIO output pin between 0V (LOW) and 3.3V (HIGH)." },
+  { re: /HAL_GPIO_WritePin\s*\(/, explain: () => "Drives an STM32 GPIO pin explicitly to SET (3.3V) or RESET (0V)." },
+  { re: /HAL_GPIO_ReadPin\s*\(/, explain: () => "Reads the logic level of an STM32 input pin (B1 PC13 reads LOW when pressed)." },
+  { re: /HAL_Delay\s*\(\s*([^)]+)\s*\)/, explain: (m) => `Pauses STM32 execution for ${m[1].trim()} ms using the Cortex-M4 SysTick timer.` },
+  { re: /HAL_ADC_GetValue\s*\(/, explain: () => "Reads a 12-bit analog conversion (0–4095 for 0–3.3V) from ADC1 (PA0)." },
+  { re: /HAL_ADC_Start_DMA\s*\(/, explain: () => "Starts background DMA transfers from ADC1 straight into RAM with zero CPU wait." },
+  { re: /HAL_UART_Transmit(?:_DMA)?\s*\(/, explain: () => "Sends telemetry text over USART2 (PA2/PA3) through the ST-LINK virtual COM port." },
+  { re: /__HAL_TIM_SET_COMPARE\s*\(/, explain: () => "Updates the hardware timer CCR compare register to adjust PWM duty cycle or servo pulse." },
+  { re: /HAL_IWDG_Refresh\s*\(/, explain: () => "Feeds the Independent Watchdog timer to prevent an automatic safety reset." },
+  { re: /HAL_FLASH_Program\s*\(/, explain: () => "Writes persistent data (such as a boot counter) into internal non-volatile Flash." },
+  { re: /lcd_print\s*\(/, explain: () => "Prints text directly onto the 16×2 I2C1 LCD (PB8 SCL / PB9 SDA)." },
+  { re: /\bprintf\s*\(/, explain: () => "Formats and streams a message to the Serial / USART2 Monitor." },
   {
     re: /analogReadTemp\s*\(\s*\)/,
     explain: () =>

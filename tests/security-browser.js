@@ -48,7 +48,7 @@ try {
   assert.equal(await requests[0].headerValue("cookie"), null);
   assert.equal(
     await page.locator(".badge[data-status=pass]").count(),
-    live ? 10 : 9,
+    live ? 12 : 11,
   );
   assert.equal(await page.locator("#reset").textContent(), "Disabled");
   assert.equal(
@@ -72,14 +72,14 @@ try {
     await done();
     assert.match(
       await score.textContent(),
-      /1 of 10 checks passed · 3 unknown/,
+      /2 of 12 checks passed · 3 unknown/,
     );
     assert.equal(await page.locator("#reset").textContent(), "Unknown");
-    assert.equal(await page.locator(".badge[data-status=review]").count(), 6);
+    assert.equal(await page.locator(".badge[data-status=review]").count(), 7);
     await page.unrouteAll();
     await page.locator("#refresh").click();
     await done();
-    assert.equal(await score.textContent(), "9 of 10 checks passed");
+    assert.equal(await score.textContent(), "11 of 12 checks passed");
   }
   assert.deepEqual(errors, []);
   console.log("Security status and responsive layout passed");

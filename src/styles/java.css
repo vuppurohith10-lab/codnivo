@@ -141,3 +141,17 @@
 @media (max-width: 720px) {
   .javaIo { grid-template-columns: minmax(0, 1fr); }
 }
+
+.javaSnippet {
+  padding: 18px;
+  background: #0e1b32;
+  color: #b5f1df;
+  font: 14px/1.75 "JetBrains Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+.lessonCopy:has(.javaSnippet) details { margin: 16px 0; }
+.lessonCopy:has(.javaSnippet) summary { cursor: pointer; font-weight: 600; }
+.jdkFile { display: inline-block; color: var(--accent); text-decoration: underline; }
+.studySession h3 { white-space: pre-wrap; overflow-wrap: anywhere; }

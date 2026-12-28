@@ -28,6 +28,9 @@ const isMac =
   /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 const names = {
   c: "C17",
+  stm32: "STM32 Nucleo",
+  git: "Git & GitHub",
+  java: "Java 21",
   arduino: "Arduino Uno R3",
   esp32: "ESP32",
   pico: "Raspberry Pi Pico",
@@ -94,7 +97,7 @@ function Resource({ item }) {
   const href =
     item.track === "c"
       ? "/?lesson=" + item.id
-      : item.track === "python" || item.track === "rpi"
+      : ["python", "rpi", "java", "git"].includes(item.track)
         ? `/?page=${item.track}&lesson=${item.id}`
         : "/?page=" + item.track + "&lab=" + item.id;
   return (
@@ -165,7 +168,7 @@ function ProjectWizard({ spec: initial, onCancel }) {
         <label className="nivoWizardField">
           <span>Simulator</span>
           <select value={spec.track} onChange={e => switchBoard(e.target.value)}>
-            {["arduino","esp32","pico","rpi"].map(id => <option key={id} value={id}>{names[id]}</option>)}
+            {["arduino","esp32","pico","stm32","rpi"].map(id => <option key={id} value={id}>{names[id]}</option>)}
           </select>
         </label>
         <div className="nivoWizardParts">
@@ -216,6 +219,10 @@ function promptsFor(track, tab) {
       [ScanSearch, "Common mistakes to avoid"],
       [MessagesSquare, "Quiz me on this lesson"],
     ];
+  if (tab === "sandbox" && track === "git")
+    return [[Sparkles, "Build a Git branch and merge project"], [ScanSearch, "Explain git status and git diff"]];
+  if (tab === "sandbox" && track === "java")
+    return [[Sparkles, "Make a temperature converter"], [Sparkles, "Create an addition calculator"]];
   if (tab === "sandbox")
     return [
       [

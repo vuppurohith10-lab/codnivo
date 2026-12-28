@@ -120,6 +120,26 @@ const checks = [
     (config) => config.progressEncryption === true,
   ],
   [
+    "home",
+    "Origin isolation",
+    "Cross-origin opener, resource & agent-cluster isolation",
+    (r) =>
+      ["same-origin", "same-origin-allow-popups"].includes(
+        header(r, "cross-origin-opener-policy"),
+      ) &&
+      header(r, "origin-agent-cluster") === "?1" &&
+      header(r, "x-permitted-cross-domain-policies") === "none",
+  ],
+  [
+    "pilab",
+    "Pi 4 worker isolation",
+    "Dedicated COOP/COEP sandbox for Pyodide & camera",
+    (r) =>
+      header(r, "cross-origin-opener-policy") === "same-origin" &&
+      header(r, "cross-origin-embedder-policy") === "require-corp" &&
+      header(r, "permissions-policy").includes("camera=(self)"),
+  ],
+  [
     "contact",
     "Reporting contact",
     "Published security.txt with a future expiry",
@@ -184,6 +204,9 @@ async function check() {
         typeof config.reset === "boolean"
       )
         results.config = config;
+    }),
+    get("/pi-lab/", "HEAD").then((r) => {
+      results.pilab = r;
     }),
     get("/.well-known/security.txt").then(async (r) => {
       if (header(r, "content-type").startsWith("text/plain"))

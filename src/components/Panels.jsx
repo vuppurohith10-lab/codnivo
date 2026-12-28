@@ -48,7 +48,7 @@ export function MotionRail({
     const active = el.querySelector(
       '[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]',
     );
-    if (!active) return;
+    if (!active) { delete el.dataset.placed; return; }
     const position = () => {
       const target = active.offsetWidth ? active : el.querySelector("select");
       if (!target?.offsetWidth) {

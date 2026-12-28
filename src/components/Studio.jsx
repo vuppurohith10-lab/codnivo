@@ -39,9 +39,9 @@ export default function Studio({ small = false }) {
   }, [small]);
   return (
     <div className="studio" aria-hidden="true">
-      <Signals />
+      {!small && <Signals />}
       <img alt="" src="/nivo.webp" />
-      <canvas ref={ref} />
+      {!small && <canvas ref={ref} />}
     </div>
   );
 }

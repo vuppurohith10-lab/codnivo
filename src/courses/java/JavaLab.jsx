@@ -1,3 +1,4 @@
+import { useSandbox } from "../../ai/SandboxProjects.jsx";
 import React, { useEffect, useState } from "react";
 import { Play, RotateCcw, Copy, Check, Download, Coffee } from "lucide-react";
 import { runJavaProgram } from "./java-sim.js";
@@ -6,16 +7,30 @@ import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/java.css";
 
 export default function JavaLab({ starter = "", stdinStarter = "", title = "Main.java" }) {
-  const [code, setCode] = useState(starter);
+  const { project } = useSandbox();
+  if (project) {
+    title = project.title;
+    starter = project.code;
+  }
+  const [code, setCode] = useState(() => {
+    try { return project ? localStorage.getItem(project.key) ?? starter : starter; }
+    catch { return starter; }
+  });
   const [stdin, setStdin] = useState(stdinStarter);
   const [result, setResult] = useState({ ok: true, exitCode: 0, output: "Click Run to execute Main.java.", ms: 0, errorLine: null });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setCode(starter);
+    if (!project) setCode(starter);
     setStdin(stdinStarter);
     setResult({ ok: true, exitCode: 0, output: "Ready to run Main.java.", ms: 0, errorLine: null });
   }, [starter, stdinStarter]);
+
+  useEffect(() => {
+    if (project) {
+      try { localStorage.setItem(project.key, code); } catch {}
+    }
+  }, [project, code]);
 
   useNivoEditor(() => ({
     code,

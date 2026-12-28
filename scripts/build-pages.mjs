@@ -56,12 +56,20 @@ writeFileSync(
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), midi=(), serial=(), hid=(), clipboard-read=()
+  Permissions-Policy: accelerometer=(), autoplay=(self), camera=(self), clipboard-read=(), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), usb=(), xr-spatial-tracking=()
+  Origin-Agent-Cluster: ?1
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
   X-DNS-Prefetch-Control: off
   X-Permitted-Cross-Domain-Policies: none
   X-Download-Options: noopen
+
+/security
+  ! Permissions-Policy
+  ! Referrer-Policy
+  Cache-Control: public, max-age=300
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), serial=(), hid=(), clipboard-read=()
 
 /admin
   Cache-Control: private, no-store
@@ -91,8 +99,15 @@ writeFileSync(
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
   X-Frame-Options: SAMEORIGIN
-  Permissions-Policy: camera=(self), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  Permissions-Policy: camera=(self), autoplay=(self), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), serial=(), hid=(), clipboard-read=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'
+
+/pi-lab/assets/python.worker-*.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; connect-src 'self' blob:; worker-src 'none'
+
+/pi-lab/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 `,
 );
 

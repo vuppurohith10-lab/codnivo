@@ -19,6 +19,7 @@ import GitLab from "./GitLab.jsx";
 import StudyNotes from "../../components/StudyNotes.jsx";
 import Celebration from "../../components/Celebration.jsx";
 import { gitModuleNotes } from "../../data/technical-notes.js";
+import Tutor from "../../ai/Tutor.jsx";
 import { recordStudy } from "../../data/study.js";
 import "../../styles/git.css";
 
@@ -39,12 +40,12 @@ function readProgress() {
   }
 }
 
-export default function GitCourse({ initialLesson = 0, initialTab = "lesson", onRoute, learnerName = "", isGuest = true }) {
+export default function GitCourse({ initialLesson = 0, initialTab = "lesson", onRoute, onProgress, learnerKey = "guest", learnerName = "", isGuest = true }) {
   const [prog, setProg] = useState(readProgress);
   const [id, setId] = useState(gitLessons[initialLesson] ? initialLesson : prog.current);
   const [tab, setTab] = useState(initialTab);
   const [openMod, setOpenMod] = useState(() => gitModules.findIndex((m) => m.ids.includes(initialLesson)) || 0);
-  const [sidebar, setSidebar] = useState(true);
+  const [sidebar, setSidebar] = useState(() => !matchMedia("(max-width: 900px)").matches);
   const [celebrate, setCelebrate] = useState(false);
 
   const lesson = gitLessons[id] || gitLessons[0];
@@ -52,10 +53,12 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify({ ...prog, current: id })); } catch {}
-    onRoute?.(id, tab);
-  }, [prog, id, tab]);
+    onProgress?.({ ...prog, current: id });
+  }, [prog, id]);
+  useEffect(() => { onRoute?.(id, tab); }, [id, tab]);
 
   function openLesson(nextId, nextTab = "lesson") {
+    if (matchMedia("(max-width: 900px)").matches) setSidebar(false);
     setId(nextId);
     setTab(nextTab);
     setOpenMod(gitModules.findIndex((m) => m.ids.includes(nextId)));
@@ -66,7 +69,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
     if (prog.done.includes(id)) return;
     const nextDone = [...prog.done, id];
     setProg((p) => ({ ...p, done: nextDone }));
-    recordStudy(learnerName || "guest");
+    recordStudy(learnerKey);
     if (nextDone.length === gitLessons.length) setCelebrate(true);
   }
 
@@ -175,7 +178,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
             <h2>Quick check — {lesson.title}</h2>
             <p className="quizQ">{lesson.q[0]}</p>
             <div className="quizOpts">
-              {[lesson.q[1], lesson.q[2], lesson.q[3]].map((opt) => (
+              {[0, 1, 2].map(i => lesson.q[1 + ((i + id) % 3)]).map((opt) => (
                 <button
                   key={opt}
                   type="button"
@@ -184,6 +187,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
                   }
                   onClick={() => {
                     setProg((p) => ({ ...p, answers: { ...p.answers, [id]: opt } }));
+                    recordStudy(learnerKey, { ["git:" + id]: opt === lesson.q[1] });
                     if (opt === lesson.q[1]) markDone();
                   }}
                 >
@@ -236,6 +240,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
             onClose={() => setCelebrate(false)}
           />
         )}
+        <Tutor track="git" lesson={lesson} tab={tab} />
       </main>
     </div>
   );

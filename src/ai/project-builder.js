@@ -1,8 +1,7 @@
 // Nivo AI Interactive Sandbox Project Builder
-// Parses natural-language project prompts strictly inside Sandbox mode across all 6 tracks
-// (C17, Python 3, Arduino Uno R3, ESP32 DevKit V1, Pi Pico RP2040, Raspberry Pi 4),
+// Parses natural-language project prompts strictly inside Sandbox mode across the course tracks
 // asks the learner for component values, then builds a conflict-free runnable project.
-import { boards } from "../simulators/hardware/boards.js";
+import { boards, pinName } from "../simulators/hardware/boards.js";
 import { inspectCircuit } from "../simulators/hardware/circuit-builder.js";
 
 const HARDWARE_PATTERNS = [
@@ -49,6 +48,7 @@ export const PART_NAMES = {
 
 const CREATE_INTENT = /\b(make|build|create|design|generate|wire up|assemble|construct|write|develop|set up|new project|i (?:want|need)|give me)\b/i;
 const BOARD_HINTS = [
+  ["stm32", /\b(stm32|nucleo|f401re)\b/i],
   ["pico", /\b(pico|rp2040)\b/i],
   ["esp32", /\besp[ -]?32\b/i],
   ["rpi", /\b(?:raspberry\s*)?pi\s*4\b|\brpi\b/i],
@@ -57,12 +57,30 @@ const BOARD_HINTS = [
 
 export function detectProjectRequest(question, track) {
   const q = String(question || "").trim();
-  if (!q || !["c","python","arduino","esp32","pico","rpi"].includes(track)) return null;
+  if (!q || !["c","python","arduino","esp32","pico","stm32","rpi","java","git"].includes(track)) return null;
   // Explanations, reviews and debugging stay in the normal tutor flow.
   if (/^(?:please\s+)?(?:how|what|when|where|why|which|explain|help me debug|debug|review|fix|check|compare|can i|do not|don't)\b/i.test(q)) return null;
   const create = CREATE_INTENT.test(q) || /^(?:a\s+)?(?:project|circuit|wire|connect)\b/i.test(q);
   const found = HARDWARE_PATTERNS.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
   if (!create && !(found.length > 1 && !q.includes("?") && /^(tft|led|potentiometer|oled|servo|lcd|dht22|bme280|esp32|arduino|pico)\b/i.test(q))) return null;
+  if (track === "git" || track === "java") {
+    const fields = [{ key: "title", label: "Project title", type: "text" }];
+    if (track === "git" && /\b(git|branch|merge|commit)\b/i.test(q)) {
+      const title = "Feature branch workflow";
+      fields[0].value = title;
+      fields.push({ key: "branch", type: "text", label: "New branch name", value: "feature" });
+      return { track, kind: "branch", title, fields, parts: [] };
+    }
+    if (track === "java" && /\b(temperature|converter|celsius|fahrenheit|calculator|arithmetic)\b/i.test(q)) {
+      const kind = /calc|arithmetic/i.test(q) ? "sum" : "temperature";
+      const title = kind === "sum" ? "Addition calculator" : "Celsius to Fahrenheit";
+      fields[0].value = title;
+      fields.push({ key: "first", type: "number", label: kind === "sum" ? "First integer" : "Celsius", min: -10000, max: 10000, value: 20 });
+      if (kind === "sum") fields.push({ key: "second", type: "number", label: "Second integer", min: -10000, max: 10000, value: 12 });
+      return { track, kind, title, fields, parts: [] };
+    }
+    if (!BOARD_HINTS.some(([, re]) => re.test(q))) return null;
+  }
   if (found.length) {
     const parts = found.filter(id => id !== "lcd" || !found.includes("tft") || /1602|16\s*[x×]\s*2|character/i.test(q));
     const board = BOARD_HINTS.find(([, re]) => re.test(q))?.[0] ??
@@ -94,6 +112,8 @@ export function detectProjectRequest(question, track) {
 
 export function fieldError(field, raw) {
   if (raw == null || !String(raw).trim()) return "Enter a value.";
+  if (field.key === "branch" && (!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(raw) || /^(main|HEAD)$/i.test(raw)))
+    return "Choose a new branch starting with a letter. Use letters, digits, underscores or dashes.";
   if (field.type === "number" && (!Number.isInteger(Number(raw)) || Number(raw) < field.min || Number(raw) > field.max))
     return "Enter a whole number from " + field.min + " to " + field.max + ".";
   if (field.type === "select" && !field.options.some(([id]) => id === raw)) return "Choose an available option.";
@@ -155,7 +175,7 @@ export function buildWizardSpec(track, title, parts, prompt = "") {
     const hasI2c = parts.some(id => ["lcd", "oled", "bme280"].includes(id));
     const inputs = pi ? Array.from({ length: 8 }, (_, i) => i)
       : board.adc.filter(pin => (!hasI2c || !board.i2c.includes(pin)) && (track !== "esp32" || pin >= 32));
-    const options = inputs.map(pin => [String(pin), pi ? "MCP3008 · CH" + pin : (typeof pin === "number" ? board.prefix : "") + pin]);
+    const options = inputs.map(pin => [String(pin), pi ? "MCP3008 · CH" + pin : pinName(board, pin)]);
     const requested = prompt.match(/\b(?:potentiometer|pot|dial)\s+(?:on|pin)\s*(?:gpio|gp|ch)?\s*(A?\d+)\b/i)?.[1]?.toUpperCase();
     fields.push({
       key: "potPin", label: pi ? "ADC channel" : "Potentiometer signal pin", type: "select",
@@ -279,7 +299,7 @@ function allocateBoardParts(board, reqTypes, values) {
   };
 
   const parts = [];
-  const labelPin = (p) => (typeof p === "number" ? board.prefix + p : String(p));
+  const labelPin = (p) => pinName(board, p);
   const color = ["red", "green", "blue", "yellow"].includes(values.ledColor) ? values.ledColor : "blue";
 
   for (const type of reqTypes) {
@@ -302,11 +322,11 @@ function allocateBoardParts(board, reqTypes, values) {
         label: `MAX7219 8x8 (CS ${labelPin(cs)})`,
       });
     } else if (type === "oled") {
-      parts.push({ type: "oled", id: "oled_ai", label: `OLED 128x64 (${board.i2c.join("/")})` });
+      parts.push({ type: "oled", id: "oled_ai", label: `OLED 128x64 (${board.i2c.map(labelPin).join("/")})` });
     } else if (type === "lcd") {
-      parts.push({ type: "lcd", id: "lcd_ai", label: `LCD1602 I2C (${board.i2c.join("/")})` });
+      parts.push({ type: "lcd", id: "lcd_ai", label: `LCD1602 I2C (${board.i2c.map(labelPin).join("/")})` });
     } else if (type === "bme280") {
-      parts.push({ type: "bme280", id: "bme_ai", temp: values.tempValue, humidity: values.humValue, label: `BME280 I2C (${board.i2c.join("/")})` });
+      parts.push({ type: "bme280", id: "bme_ai", temp: values.tempValue, humidity: values.humValue, label: `BME280 I2C (${board.i2c.map(labelPin).join("/")})` });
     } else if (type === "pot") {
       const pin = pickAdc(values.potPin);
       parts.push({ type: "pot", id: "pot_ai", pin, value: values.potValue, label: `Potentiometer (${labelPin(pin)})` });
@@ -867,10 +887,20 @@ export function buildSandboxProject(spec, values = {}) {
     checked[field.key] = field.type === "number" ? Number(raw) : raw;
   }
   values = checked;
+  if (spec.track === "git") {
+    const code = ["git init", "git add .", 'git commit -m "Initial commit"',
+      "git checkout -b " + values.branch, "echo Hello > hello.txt", "git add hello.txt",
+      'git commit -m "Add greeting"', "git checkout main", "git merge " + values.branch, "git log --oneline"].join("\n");
+    return { title: values.title, code };
+  }
+  if (spec.track === "java") {
+    const expression = spec.kind === "sum" ? values.first + " + " + values.second : values.first + " * 1.8 + 32";
+    return { title: values.title, code: "public class Main {\n  public static void main(String[] args) {\n    double result = " + expression + ";\n    System.out.println(result);\n  }\n}" };
+  }
   if (spec.kind !== "hardware") return generateSoftwareProject(spec, values);
   if (spec.track !== "esp32" && spec.parts.includes("touch")) throw Error("Choose ESP32 for a touch sensor.");
   if (spec.track === "rpi") return generateRpiProject(spec, values);
-  const boardId = spec.track === "esp32" ? "esp32" : spec.track === "pico" ? "pico" : "uno";
+  const boardId = spec.track === "arduino" ? "uno" : spec.track;
   const board = boards[boardId];
   const parts = allocateBoardParts(board, spec.parts, values);
   const check = inspectCircuit(board, parts);

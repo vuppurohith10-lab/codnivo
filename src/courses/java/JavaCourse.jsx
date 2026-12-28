@@ -19,6 +19,7 @@ import JavaLab from "./JavaLab.jsx";
 import StudyNotes from "../../components/StudyNotes.jsx";
 import Celebration from "../../components/Celebration.jsx";
 import { javaModuleNotes } from "../../data/technical-notes.js";
+import Tutor from "../../ai/Tutor.jsx";
 import { recordStudy } from "../../data/study.js";
 import "../../styles/java.css";
 
@@ -39,12 +40,12 @@ function readProgress() {
   }
 }
 
-export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", onRoute, learnerName = "", isGuest = true }) {
+export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", onRoute, onProgress, learnerKey = "guest", learnerName = "", isGuest = true }) {
   const [prog, setProg] = useState(readProgress);
   const [id, setId] = useState(javaLessons[initialLesson] ? initialLesson : prog.current);
   const [tab, setTab] = useState(initialTab);
   const [openMod, setOpenMod] = useState(() => javaModules.findIndex((m) => m.ids.includes(initialLesson)) || 0);
-  const [sidebar, setSidebar] = useState(true);
+  const [sidebar, setSidebar] = useState(() => !matchMedia("(max-width: 900px)").matches);
   const [celebrate, setCelebrate] = useState(false);
 
   const lesson = javaLessons[id] || javaLessons[0];
@@ -52,10 +53,12 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify({ ...prog, current: id })); } catch {}
-    onRoute?.(id, tab);
-  }, [prog, id, tab]);
+    onProgress?.({ ...prog, current: id });
+  }, [prog, id]);
+  useEffect(() => { onRoute?.(id, tab); }, [id, tab]);
 
   function openLesson(nextId, nextTab = "lesson") {
+    if (matchMedia("(max-width: 900px)").matches) setSidebar(false);
     setId(nextId);
     setTab(nextTab);
     setOpenMod(javaModules.findIndex((m) => m.ids.includes(nextId)));
@@ -66,7 +69,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
     if (prog.done.includes(id)) return;
     const nextDone = [...prog.done, id];
     setProg((p) => ({ ...p, done: nextDone }));
-    recordStudy(learnerName || "guest");
+    recordStudy(learnerKey);
     if (nextDone.length === javaLessons.length) setCelebrate(true);
   }
 
@@ -137,7 +140,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
             ))}
           </div>
           <div className="crumbTools">
-            <button type="button" className="iconBtn" aria-label="Bookmark lesson" onClick={() =>
+            <button type="button" className="iconBtn" aria-label={prog.saved.includes(id) ? "Remove bookmark" : "Bookmark lesson"} onClick={() =>
               setProg((p) => ({ ...p, saved: p.saved.includes(id) ? p.saved.filter((x) => x !== id) : [...p.saved, id] }))
             }>
               <Bookmark fill={prog.saved.includes(id) ? "currentColor" : "none"} />
@@ -168,15 +171,17 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
         ) : tab === "quiz" ? (
           <section className="quizCard">
             <h2>Quick check — {lesson.title}</h2>
-            <p className="quizQ">{lesson.q[0]}</p>
+            <p className="quizQ">What does this Java program print?</p>
+            <pre className="javaSnippet">{lesson.snippet}</pre>
             <div className="quizOpts">
-              {[lesson.q[1], lesson.q[2], lesson.q[3]].map((opt) => (
+              {[0, 1, 2].map(i => lesson.q[1 + ((i + id) % 3)]).map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   className={answer === opt ? (opt === lesson.q[1] ? "good" : "bad") : ""}
                   onClick={() => {
                     setProg((p) => ({ ...p, answers: { ...p.answers, [id]: opt } }));
+                    recordStudy(learnerKey, { ["java:" + id]: opt === lesson.q[1] });
                     if (opt === lesson.q[1]) markDone();
                   }}
                 >
@@ -195,18 +200,19 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
           <>
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
-              <p>{lesson.plain}</p>
-              <div className="kwBox">
-                <h3>Important keywords</h3>
-                <dl>
-                  {Object.entries(lesson.keywords).map(([k, v]) => (
-                    <div key={k}><dt><code>{k}</code></dt><dd>{v}</dd></div>
-                  ))}
-                </dl>
-              </div>
+              <p>{javaModules[modIndex].goal}</p>
+              <h3>Predict the output</h3>
+              <pre className="javaSnippet"><code>{lesson.snippet}</code></pre>
+              <button type="button" className="javaBtn primary" onClick={() => setTab("quiz")}>Check your prediction</button>
+              <details key={id}>
+                <summary>See the result and explanation</summary>
+                <p><strong>{lesson.expected}</strong> {lesson.plain}</p>
+              </details>
+              <a className="jdkFile" href={"data:text/plain;charset=utf-8," + encodeURIComponent(lesson.source)} download="Main.java">Download Java 21 example</a>
+              <p>Run <code>java Main.java</code> with JDK 21. Change one input and predict what happens.</p>
             </section>
-
-            <JavaLab starter={lesson.code} stdinStarter={lesson.stdin} title={`Main.java · ${lesson.heading}`} />
+            {lesson.checker && <p>The browser supports a Java subset. Enter your predicted output in stdin below and run the checker. A match prints true.</p>}
+            <JavaLab key={id} starter={lesson.code} stdinStarter={lesson.stdin} title={lesson.checker ? "Output checker" : "Browser practice · " + lesson.heading} />
 
             <div className="lessonDoneBar">
               <button type="button" className="javaBtn primary" onClick={markDone}>
@@ -224,6 +230,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
         {celebrate && (
           <Celebration course="Java" name={isGuest ? "" : learnerName} isGuest={isGuest} onClose={() => setCelebrate(false)} />
         )}
+        <Tutor track="java" lesson={lesson} tab={tab} />
       </main>
     </div>
   );

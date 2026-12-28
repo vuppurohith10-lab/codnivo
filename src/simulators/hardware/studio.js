@@ -37,7 +37,7 @@ export function mount(canvas) {
   const glow = (color) => new T.MeshBasicMaterial({ color });
   function box(w, h, d, r, x, y, z, c, parent) {
     return mesh(
-      new RoundedBoxGeometry(w, h, d, 3, r),
+      new RoundedBoxGeometry(w, h, d, w < 0.3 ? 1 : 2, r),
       typeof c === "number" ? coat(c) : c,
       x,
       y,
@@ -275,7 +275,7 @@ export function mount(canvas) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const half = Math.max(2.99, (3.55 * h) / w);
+    const half = Math.max(2.93, (3.64 * h) / w);
     camera.top = half;
     camera.bottom = -half;
     camera.right = (half * w) / h;
@@ -289,7 +289,7 @@ export function mount(canvas) {
     // Wind down after the greeting. Pointer movement only wakes the tilt.
     const t = reduced.matches ? 0 : Math.min(3.75, (ms - start) * 0.001);
     const envelope = Math.max(0, Math.min(1, 3.75 - t));
-    if (!force && ms - last < 1000 / (canvas.clientWidth < 600 ? 30 : 60) - 1) return;
+    if (!force && ms - last < 1000 / (canvas.clientWidth < 760 ? 30 : 45) - 1) return;
     const ease = force ? 1 : 1 - Math.exp(-Math.min(ms - last, 50) / 98);
     last = ms;
     group.rotation.y +=

@@ -122,10 +122,26 @@ function App() {
   const changeCode = (code) => setProject((old) => ({ ...old, code }));
   const close = () => setModal(null);
   const toggle = (name) => setMenu(menu === name ? "" : name);
+  const needsCameraTab = isEmbedded && !window.crossOriginIsolated &&
+    (typeof WebAssembly.Suspending !== "function" || typeof WebAssembly.promising !== "function");
   const run = () => {
     setMenu("");
     if (sim.active) sim.stop();
-    else sim.run(code, parts, settings);
+    else if (needsCameraTab && sim.cameraSource === "system" && parts.some(p => p.kind === "camera")) {
+      // Engines without JSPI need a top-level, cross-origin-isolated worker.
+      // Save the current circuit first so opening the new tab preserves edits.
+      try {
+        localStorage.setItem(key, JSON.stringify({ code, parts, settings }));
+      } catch {
+        notify("Download your edits before opening the camera lab in a new tab.");
+        return;
+      }
+      sim.stopCamera();
+      const url = new URL("./", location.href);
+      if (workspace) url.searchParams.set("workspace", params.get("workspace"));
+      window.open(url, "_blank", "noopener,noreferrer");
+      notify("Click Run in the new tab to allow camera access. If blocked, use New tab.");
+    } else sim.run(code, parts, settings);
   };
   useEffect(() => {
     const persist = () => {

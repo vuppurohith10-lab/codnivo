@@ -20,7 +20,7 @@ const server =
 let browser;
 try {
   if (server) await once(server.stdout, "data");
-  browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({
     viewport: { width: 1400, height: 950 },
     reducedMotion: "reduce",
@@ -121,7 +121,7 @@ try {
     ),
     0,
   );
-  for (const id of ["c", "pico", "arduino", "esp32", "rpi"]) {
+  for (const id of ["c", "pico", "arduino", "esp32", "rpi", "git", "java", "stm32"]) {
     await page.getByLabel("Practice track").selectOption(id);
     await button("Start practice").click();
     await page.locator(".studyOption").first().click();
@@ -147,7 +147,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Practice in six tracks, retry, grade separation, mobile layout and Arduino navigation passed",
+    "Track practice, retry, grade separation, mobile layout and Arduino navigation passed",
   );
 } finally {
   await browser?.close();
