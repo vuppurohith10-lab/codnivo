@@ -10,6 +10,12 @@ Visit http://127.0.0.1:3000. Rebuild after frontend changes. The server reads .e
 
 Visitors can study without an account. Guest progress, bookmarks and source edits use this browser's storage. New accounts inherit guest progress. Signed-in progress and bookmarks sync to SQLite. Editor drafts are browser-local and shared across users of the same browser profile. Avoid personal data in examples. The unified course has 139 core lessons, 10 setup guides and 29 alternate examples. Optional local setup uses five shared VS Code guides, then three Windows guides or one macOS or Linux guide. The platform selector is stored on the device. Setup completion is tracked separately and does not affect the core percentage. Edit catalog.js to adjust the order and choose which example leads a topic. Edit notes.js for the simple explanations and keyword definitions, keyed by video timestamp in seconds. Keep the source IDs stable when editing course.js and advanced.js.
 
+## My learning
+
+Open [My learning](/?page=library&view=learning) to choose a weekly target of 1–7 days, follow a guided path and practice across six tracks. A completed lesson or answered question counts once per local calendar day. Weeks start on Monday. Study goals, dates, selected path and review intervals are stored in this browser under the guest or account profile. Existing course progress and grades remain separate.
+
+Practice prioritizes missed questions, then due reviews and studied topics. Correct answers advance through intervals of 1, 3, 7, 14 and 30 days. [Find lessons](/?page=library&view=find) supports keywords, track, completion and bookmark filters. After building, run `npm run test:learning` with Playwright Chromium installed.
+
 ## Sandbox projects
 
 Select **Build with Nivo** in a sandbox and try “Make a project with a TFT LCD and potentiometer at 40% threshold 75%”. Review the target board, display, ADC input and timing before choosing **Create & Load Project**. From Python or C, hardware prompts open the selected board. On Pi 4 the ADC channel represents the potentiometer. Use **Start** or **Run** to execute. Switch projects or return to **Default workspace** using the project menu. Each project and its edits stay in this browser profile.

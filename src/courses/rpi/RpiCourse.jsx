@@ -1,3 +1,4 @@
+import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -352,6 +353,7 @@ export default function RpiCourse({
   }
 
   function toggleList(key, id) {
+    if (key === "done" && !prog.done.includes(id)) recordStudy(userKey);
     setProg((prev) => ({
       ...prev,
       [key]: prev[key].includes(id)
@@ -361,6 +363,7 @@ export default function RpiCourse({
   }
 
   function setAnswer(lessonId, value) {
+    if (value != null) recordStudy(userKey, { ["rpi:" + lessonId]: value === rpiLessons[lessonId].q[1] });
     setProg((prev) => {
       const nextAnswers = { ...prev.answers };
       if (value === null || value === undefined) delete nextAnswers[lessonId];

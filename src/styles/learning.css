@@ -1,0 +1,480 @@
+.studyHub {
+  --success: #00795e;
+  color: var(--ink);
+}
+[data-theme="dark"] .studyHub {
+  --success: #63dfb1;
+}
+.studyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.studyPanel {
+  min-width: 0;
+  padding: clamp(18px, 2.1vw, 28px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 17px;
+  box-shadow: var(--surface-shadow);
+}
+.studyHub :is(h2, h3, p, ol) {
+  margin: 0;
+  padding: 0;
+}
+.studyHub strong {
+  color: inherit;
+  letter-spacing: normal;
+  font-size: inherit;
+}
+.studyHub h2 {
+  font-size: clamp(20px, 1.6vw, 24px);
+  font-weight: 690;
+}
+.studyHub h3 {
+  font-size: clamp(19px, 2vw, 26px);
+  line-height: 1.35;
+  margin: 12px 0 20px;
+}
+.studyHub p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.studyHub .studyFoot {
+  text-align: center;
+  font-size: 12px;
+  margin: 20px 0;
+}
+.studyHub ol {
+  list-style: none;
+}
+.studyHub svg:not(.practiceArt) {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.studyHub button,
+.studyHub select,
+.studyFilters label {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.studyHub button {
+  border: 0;
+  gap: 9px;
+  white-space: normal;
+}
+.studyHub select,
+.studyFilters label {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.studyHead,
+.weekNumbers,
+.studyActions,
+.studyFilters,
+.studyFilters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studyHead,
+.weekNumbers {
+  justify-content: space-between;
+}
+.studyHead {
+  margin-bottom: 16px;
+}
+.studyHead > span,
+.sessionTopic {
+  color: var(--muted);
+  font-size: 13px;
+}
+.studyHub .studyPrimary {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 18px;
+}
+.studyHub .studyLink {
+  color: var(--accent);
+  padding: 6px;
+  background: transparent;
+}
+.studyHub .studyLink:hover {
+  text-decoration: underline;
+}
+.studyWeek .weekNumbers strong {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+.weekNumbers small {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.weekNumbers > span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.weekNumbers svg {
+  color: #ec6619;
+  fill: #ffb33e;
+}
+.studyWeek .studyDays {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.studyDays li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.studyDays span,
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--soft);
+  border-radius: 50%;
+  font-weight: 650;
+  font-size: 13px;
+}
+.studyDays [aria-current] span {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--accent);
+}
+.studyDays .studied span,
+.stepNumber.finished {
+  background: var(--success);
+  color: var(--panel);
+}
+.studyHub .studyOk {
+  color: var(--success);
+}
+.studyPractice {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  color: white;
+  border-color: #194389;
+  background:
+    radial-gradient(ellipse at 90% 100%, #255fc9, transparent 68%), #102c5c;
+}
+.studyPractice .practiceArt {
+  position: absolute;
+  width: 30%;
+  height: auto;
+  right: 2%;
+  top: 4%;
+  max-height: 58%;
+}
+.studyPractice :is(h2, p) {
+  max-width: 65%;
+  color: white;
+}
+.studyPractice h2 {
+  font-size: clamp(23px, 2.1vw, 32px);
+  line-height: 1.13;
+}
+.studyPractice p {
+  margin-top: 12px;
+  color: #cbdfff;
+}
+.studyPractice .studyActions {
+  position: relative;
+  margin-top: 25px;
+  max-width: 100%;
+}
+.studyPractice .studyPrimary {
+  background: white;
+  color: #133c82;
+}
+.studyPractice select {
+  background: #193d7c;
+  border-color: #628fd5;
+  color: white;
+}
+.studyPractice .studyPrimary:hover {
+  background: #dfeaff;
+}
+.pathPanel select {
+  width: 100%;
+  font-size: 16px;
+}
+.pathPanel p {
+  margin-block: 12px;
+}
+.studyHub .studyRow {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 6px;
+  text-align: left;
+  justify-content: flex-start;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.studyHub .studyRow:hover {
+  background: var(--soft);
+}
+.studyRow > svg:last-child {
+  color: var(--muted);
+  margin-left: auto;
+}
+.studyRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.studyRow strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 630;
+  line-height: 1.45;
+}
+.stepNumber {
+  flex: none;
+  width: 31px;
+  height: 31px;
+}
+.studySteps .studyRow small {
+  margin-bottom: 3px;
+}
+.studySteps [aria-current] .stepNumber {
+  background: var(--blue);
+  color: white;
+}
+.studySteps b {
+  color: var(--accent);
+  font-size: 12px;
+  margin-left: auto;
+}
+.studySteps b + svg:last-child {
+  margin-left: 0;
+  color: var(--accent);
+}
+.studyHub .trackProgress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-block: 17px;
+  gap: 10px 16px;
+}
+.trackProgress > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.trackProgress > svg {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.studyMeter {
+  display: block;
+  background: var(--soft);
+  height: 6px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.studyMeter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: var(--accent);
+}
+.studyFilters {
+  margin: 12px 0 18px;
+}
+.studyFilters label {
+  flex: 1 1 270px;
+  color: var(--muted);
+  cursor: text;
+  flex-wrap: nowrap;
+}
+.studyFilters label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.studyFilters input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font-weight: 450;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  outline: 0;
+}
+.findRow span {
+  flex: 0 0 150px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.findRow strong {
+  flex: 1;
+}
+.lessonFinder .studyActions {
+  margin-top: 14px;
+}
+.studySession {
+  max-width: 840px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.studySession .studyHead h2:focus {
+  outline: none;
+}
+.studySession pre {
+  font-size: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  color: #deebff;
+  background: #0e1a31;
+  overflow: auto;
+  max-height: 260px;
+}
+.studySession p {
+  margin-block: 16px;
+  color: var(--text);
+}
+.studySession .studyOption {
+  width: 100%;
+  margin-bottom: 10px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+}
+.studyOption b {
+  background: var(--soft);
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+.studySession .studyOption:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.studySession .studyOption:hover:enabled {
+  border-color: var(--accent);
+}
+.studySession .studyOption.good {
+  border-color: var(--success);
+  color: var(--success);
+  background: #12b78012;
+}
+.studySession .studyOption.miss {
+  border-color: #ef635d;
+  background: #e55f531a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studyHub button {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+  .studyHub .studyPanel {
+    animation: studyIn 220ms ease-out both;
+  }
+  @keyframes studyIn {
+    from {
+      opacity: 0;
+      translate: 0 5px;
+    }
+  }
+}
+@media (max-width: 940px) {
+  .studyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studyPractice .practiceArt {
+    width: min(28%, 168px);
+    top: 7%;
+  }
+}
+@media (max-width: 620px) {
+  .studyPanel {
+    padding: 16px;
+  }
+  .studyGrid {
+    gap: 14px;
+  }
+  .studyHub select {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+  .studyFilters select {
+    flex: 1 1 115px;
+  }
+  .studyFilters input {
+    font-size: 16px;
+  }
+  .studyHub .findRow {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 4px;
+  }
+  .findRow span {
+    grid-column: 1/-1;
+  }
+  .studyDays span {
+    width: 29px;
+    height: 29px;
+  }
+  .studyPractice .studyActions {
+    width: 100%;
+  }
+  .studyPractice .studyActions > * {
+    flex: 1 1 120px;
+  }
+  .studyPractice .studyPrimary {
+    padding-inline: 7px;
+  }
+  .studyHub .studyRow {
+    padding-inline: 2px;
+  }
+  .studySteps .studyRow {
+    gap: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .studyDays span {
+    width: 25px;
+    height: 25px;
+  }
+  .studyPractice .studyActions > * {
+    flex-basis: 100%;
+  }
+}

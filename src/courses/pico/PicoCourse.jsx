@@ -1,3 +1,4 @@
+import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -338,12 +339,13 @@ export default function PicoCourse({
       key={l.id}
       lesson={l}
       choice={prog.answers[l.id] ?? null}
-      onChoice={(value) =>
+      onChoice={(value) => {
+        if (value != null) recordStudy(userKey, { ["pico:" + l.id]: value === l.q[1] });
         setProg((prev) => ({
           ...prev,
           answers: { ...prev.answers, [l.id]: value },
-        }))
-      }
+        }));
+      }}
     />
   );
   const isComplete = prog.done.length === picoLessons.length;
@@ -387,6 +389,7 @@ export default function PicoCourse({
     window.scrollTo(0, 0);
   }
   function toggleList(key, id) {
+    if (key === "done" && !prog.done.includes(id)) recordStudy(userKey);
     setProg((prev) => ({
       ...prev,
       [key]: prev[key].includes(id)

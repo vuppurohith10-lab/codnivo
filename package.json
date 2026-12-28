@@ -13,6 +13,7 @@
     "test:builder-browser": "node tests/builder-browser.js",
     "test:stress": "node tests/capacity-test.js --stress && node tests/builder-test.js --stress",
     "test:capacity": "node tests/capacity-test.js",
+    "test:learning": "node tests/learning-test.js && node tests/learning-browser.js",
     "test:panels": "node tests/panels-test.js",
     "test:pages": "node tests/pages-test.js",
     "test:reviews": "node tests/review-check.js",

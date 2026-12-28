@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import {
+  catalog,
+  filterLessons,
+  paths,
+  tracks,
+} from "../src/data/learning-catalog.js";
+import {
+  updateStudy,
+  weekStats,
+  practiceQueue,
+  dayNumber,
+} from "../src/data/study.js";
+
+const { rows, bank } = catalog({
+  python: {
+    current: 3,
+    done: [0, 1, 1, -1],
+    saved: [1],
+    answers: { 0: "wrong" },
+  },
+});
+assert.equal(rows.length, 319);
+assert.equal(bank.length, 258);
+assert.equal(new Set(bank.map((q) => q.id)).size, bank.length);
+for (const [id] of tracks)
+  assert.ok(bank.filter((q) => q.row.track === id).length >= 5);
+for (const question of bank) {
+  assert.ok(question.question && question.why && question.row);
+  assert.ok(question.options.includes(question.answer));
+  assert.equal(new Set(question.options).size, question.options.length);
+}
+for (const path of paths) {
+  assert.equal(new Set(path.steps).size, path.steps.length);
+  for (const step of path.steps)
+    assert.ok(
+      rows.some((row) => row.key === step),
+      step,
+    );
+}
+assert.equal(filterLessons(rows, "python", "done", "").length, 2);
+assert.equal(
+  filterLessons(rows, "", "saved", "variables Python")[0].key,
+  "python:1",
+);
+assert.ok(
+  filterLessons(rows, "rpi", "remaining", "TFT").some((row) => row.id === 20),
+);
+
+const monday = dayNumber(new Date(2026, 11, 28, 1));
+const base = { days: [monday - 1], goal: 2, reviews: {} };
+assert.equal(weekStats(base, monday).count, 0);
+assert.equal(weekStats(base, monday).streak, 1);
+assert.equal(weekStats(base, monday + 1).streak, 0);
+assert.equal(practiceQueue(bank, {}, monday)[0].item.id, "python:0");
+const first = updateStudy(base, { "python:0": true, "pico:2": false }, monday);
+const again = updateStudy(first, { "python:0": true }, monday);
+assert.equal(again.reviews["python:0"].due, monday + 1);
+assert.equal(weekStats(again, monday).count, 1);
+assert.equal(weekStats(again, monday).streak, 2);
+assert.equal(practiceQueue(bank, again.reviews, monday)[0].item.id, "pico:2");
+const next = updateStudy(
+  again,
+  { "python:0": true, "pico:2": true },
+  monday + 1,
+);
+assert.equal(next.reviews["python:0"].due, monday + 4);
+assert.equal(next.reviews["pico:2"].due, monday + 2);
+assert.equal(weekStats(next, monday + 1).reached, true);
+assert.equal(weekStats(next, monday + 7).count, 0);
+console.log(
+  "All 319 catalog entries, 258 practice questions, five paths, local-week boundaries and review intervals passed.",
+);

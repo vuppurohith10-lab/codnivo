@@ -1,3 +1,4 @@
+import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -65,7 +66,7 @@ function saveProgress(p) {
   } catch {}
 }
 
-function ArduinoQuiz({ lesson }) {
+function ArduinoQuiz({ lesson, userKey }) {
   const [question, answer, b, c] = lesson.q;
   const options = [b, c];
   options.splice(lesson.id % 3, 0, answer);
@@ -84,7 +85,10 @@ function ArduinoQuiz({ lesson }) {
               key={opt}
               aria-pressed={selected}
               className={selected ? (correct ? "right" : "wrong") : ""}
-              onClick={() => setChoice(opt)}
+              onClick={() => {
+                recordStudy(userKey, { ["arduino:" + lesson.id]: opt === answer });
+                setChoice(opt);
+              }}
             >
               <span>{selected ? (correct ? <Check aria-hidden="true" /> : <X aria-hidden="true" />) : "ABC"[i]}</span>
               {opt}
@@ -207,6 +211,7 @@ export default function ArduinoCourse({
     window.scrollTo(0, 0);
   }
   function toggleList(key, id) {
+    if (key === "done" && !prog.done.includes(id)) recordStudy(userKey);
     setProg((prev) => ({
       ...prev,
       [key]: prev[key].includes(id)
@@ -444,7 +449,7 @@ export default function ArduinoCourse({
             onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
-          <ArduinoQuiz key={l.id} lesson={l} />
+          <ArduinoQuiz key={l.id} lesson={l} userKey={userKey} />
         ) : (
           <>
             <div className="hero ardHero">
@@ -559,7 +564,7 @@ export default function ArduinoCourse({
               </div>
             )}
 
-            <ArduinoQuiz key={l.id} lesson={l} />
+            <ArduinoQuiz key={l.id} lesson={l} userKey={userKey} />
 
             <a
               className="reference"

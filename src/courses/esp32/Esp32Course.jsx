@@ -1,3 +1,4 @@
+import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -61,7 +62,7 @@ function saveProgress(p) {
   } catch {}
 }
 
-function Esp32Quiz({ lesson }) {
+function Esp32Quiz({ lesson, userKey }) {
   const [question, answer, b, c] = lesson.q;
   const options = [b, c];
   options.splice(lesson.id % 3, 0, answer);
@@ -80,7 +81,10 @@ function Esp32Quiz({ lesson }) {
               key={opt}
               aria-pressed={selected}
               className={selected ? (correct ? "right" : "wrong") : ""}
-              onClick={() => setChoice(opt)}
+              onClick={() => {
+                recordStudy(userKey, { ["esp32:" + lesson.id]: opt === answer });
+                setChoice(opt);
+              }}
             >
               <span>
                 {selected ? (
@@ -217,6 +221,7 @@ export default function Esp32Course({
     window.scrollTo(0, 0);
   }
   function toggleList(key, id) {
+    if (key === "done" && !prog.done.includes(id)) recordStudy(userKey);
     setProg((prev) => ({
       ...prev,
       [key]: prev[key].includes(id)
@@ -454,7 +459,7 @@ export default function Esp32Course({
             onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
-          <Esp32Quiz key={l.id} lesson={l} />
+          <Esp32Quiz key={l.id} lesson={l} userKey={userKey} />
         ) : (
           <>
             <div className="hero espHero">
@@ -574,7 +579,7 @@ export default function Esp32Course({
               </div>
             )}
 
-            <Esp32Quiz key={l.id} lesson={l} />
+            <Esp32Quiz key={l.id} lesson={l} userKey={userKey} />
 
             <a
               className="reference"

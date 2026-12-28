@@ -1,3 +1,4 @@
+import { recordStudy } from "../../data/study.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -222,6 +223,7 @@ export default function PythonCourse({
   }
 
   function toggleList(key, targetId) {
+    if (key === "done" && !prog.done.includes(targetId)) recordStudy(userKey);
     setProg((prev) => {
       const has = prev[key].includes(targetId);
       const nextList = has
@@ -234,6 +236,7 @@ export default function PythonCourse({
   }
 
   function setAnswer(lessonId, choice) {
+    if (choice != null) recordStudy(userKey, { ["python:" + lessonId]: choice === pythonLessons[lessonId].q[1] });
     setProg((prev) => {
       const nextAnswers = { ...prev.answers };
       if (choice === undefined) delete nextAnswers[lessonId];

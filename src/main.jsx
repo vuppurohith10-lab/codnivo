@@ -1,5 +1,6 @@
 import Review from "./components/Review.jsx";
-import { score, matches } from "./courses/c/assessments.js";
+import { recordStudy } from "./data/study.js";
+import { assessments, score, matches } from "./courses/c/assessments.js";
 import React, { useState as state, useEffect as effect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -51,6 +52,7 @@ import { AuthHeroShowcase } from "./components/AuthStage.jsx";
 import "./styles/auth-stage.css";
 import "./styles/interface.css";
 import "./styles/interactions.css";
+const LearningHub = lazy(() => import("./components/LearningHub.jsx"));
 const ArduinoCourse = lazy(() => import("./courses/arduino/ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./courses/pico/PicoCourse.jsx"));
 const PythonCourse = lazy(() => import("./courses/python/PythonCourse.jsx"));
@@ -305,6 +307,13 @@ function parseUrlRoute() {
     page,
     hasDeepLink,
   };
+}
+function libraryView() {
+  const view = new URLSearchParams(location.search).get("view");
+  return ["learning", "find", "hardware", "software", "notes", "contact"].includes(view) ? view : "all";
+}
+function libraryUrl(view) {
+  return "?page=library" + (view === "all" ? "" : "&view=" + view);
 }
 function buildUrl(page, lessonId, tab, track = null) {
   const q = new URLSearchParams();
@@ -988,7 +997,16 @@ function App() {
     [drawer, S] = state(false),
     [msg, T] = state("");
   const [demo, setDemo] = state(null);
-  const [hubCategory, setHubCategory] = state("all");
+  const [hubCategory, setHubCategory] = state(libraryView);
+  const [findTrack, setFindTrack] = state(() => history.state?.findTrack || "");
+  function selectCategory(category, track = "") {
+    if (category === hubCategory) return;
+    changeCategory(() => {
+      setFindTrack(track);
+      setHubCategory(category);
+      history.pushState({ ...history.state, finder: null, findTrack: track }, "", libraryUrl(category));
+    });
+  }
   const [celebrateC, setCelebrateC] = state(false);
   const [activeTrack, setActiveTrack] = state(() => {
     if (initialRoute.page === "RPi") return "rpi";
@@ -1177,7 +1195,12 @@ function App() {
   function grade({ index, points, answers }) {
     const all = latest.current.grades ?? {};
     const record = { ...all[key] };
-    if (answers) record.answers = answers;
+    if (answers) {
+      record.answers = answers;
+      recordStudy(user?.email?.toLowerCase() || "guest", Object.fromEntries(
+        assessments[key].quiz.map((q, i) => ["c:" + key + ":" + i, q.options[answers[i]] === q.answer]),
+      ));
+    }
     else {
       const passed = [...(record.passed ?? [0, 0])];
       passed[index] = Math.max(passed[index], points);
@@ -1210,7 +1233,7 @@ function App() {
     articleHeading = useRef(null),
     navigated = useRef(false);
   function syncUrl(nextPage, lessonId, nextTab, replace = false, nextTrack = null) {
-    const url = buildUrl(
+    const url = nextPage === "Library" ? location.pathname + libraryUrl(hubCategory) : buildUrl(
       nextPage,
       lessonId,
       nextTab,
@@ -1219,6 +1242,7 @@ function App() {
     if (url === location.pathname + location.search) return;
     const nextState = {
       ...history.state,
+      finder: null,
       openCourse: nextPage === "Course",
     };
     if (replace) history.replaceState(nextState, "", url);
@@ -1344,6 +1368,10 @@ function App() {
   effect(() => {
     const pop = () => {
       const route = parseUrlRoute();
+      if (route.page === "Library") {
+        setHubCategory(libraryView());
+        setFindTrack(history.state?.findTrack || "");
+      }
       navigated.current = true;
       if (route.page === "RPi") {
         setActiveTrack("rpi");
@@ -1433,6 +1461,7 @@ function App() {
   }
   function toggle(key, n) {
     const list = latest.current[key] ?? [];
+    if (key === "done" && !list.includes(n)) recordStudy(user?.email?.toLowerCase() || "guest");
     update({
       [key]: list.includes(n) ? list.filter((i) => i !== n) : [...list, n],
     });
@@ -1456,6 +1485,20 @@ function App() {
     esp32: "ESP32 DevKit V1 · Lab " + pad(espLessonId ?? 0),
     pico: "Raspberry Pi Pico · " + picoLessons[picoId]?.title,
   }[activeTrack];
+  function openStudyItem({ track, id: item }) {
+    if (track === "c") return go(item);
+    if (track === "python") return openPython(item);
+    if (track === "rpi") return openRpi(item);
+    if (track === "pico") return openPico(item);
+    const esp = track === "esp32";
+    setActiveTrack(track);
+    setDemo(null);
+    if (esp) { setEspLessonId(item); setEspTab("lesson"); }
+    else { setArdLessonId(item); setArdTab("lesson"); }
+    V(esp ? "ESP32" : "Arduino");
+    syncUrl(esp ? "ESP32" : "Arduino", item, "lesson");
+    window.scrollTo(0, 0);
+  }
   function navigate(name) {
     setDemo(null);
     if (name === "RPi") return openRpi();
@@ -1597,6 +1640,8 @@ function App() {
           >
             {[
               ["all", "All"],
+              ["learning", "My learning"],
+              ["find", "Find lessons"],
               ["software", "Software"],
               ["hardware", "Hardware labs"],
               ["notes", "Notes & Labs"],
@@ -1606,14 +1651,21 @@ function App() {
                 key={key}
                 role="tab"
                 aria-selected={hubCategory === key}
-                onClick={() => {if(key!==hubCategory)changeCategory(()=>setHubCategory(key));}}
+                onClick={() => selectCategory(key)}
               >
                 {text}
               </button>
             ))}
           </MotionRail>
 
-          {hubCategory === "contact" ? (
+          {hubCategory === "learning" || hubCategory === "find" ? (
+            <Suspense fallback={<p role="status">Loading lessons…</p>}>
+              <LearningHub key={hubCategory} view={hubCategory} initialTrack={findTrack}
+                learner={user?.email?.toLowerCase() || "guest"} cProgress={p}
+                activeTrack={activeTrack} onOpen={openStudyItem}
+                onFind={track => selectCategory("find", track)} />
+            </Suspense>
+          ) : hubCategory === "contact" ? (
             <section
               className="contactDetailsCard"
               aria-labelledby="contact-details-heading"

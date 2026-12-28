@@ -154,7 +154,7 @@
     font-size: 13px;
   }
 }
-@media (max-width: 690px) {
+@media (max-width: 940px) {
   .featuredHub .featuredTabs.motionRail {
     width: 100%;
     flex-wrap: wrap;
