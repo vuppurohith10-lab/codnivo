@@ -121,13 +121,22 @@ try {
     await p.close();
   }
   const rollout = await browser.newPage();
-  let requests = 0;
-  await rollout.route("**/assets/RpiCourse-*.js", (route) =>
-    ++requests === 1 ? route.fulfill({status: 404}) : route.continue(),
+  // Simulate a missing chunk for one entire document load. Preload and
+  // import may each fetch it. Avoid page evaluation until the retry starts
+  // because browser automation can grant transient user activation.
+  let loads = 0;
+  rollout.on("request", request => {
+    if (request.isNavigationRequest() && request.frame() === rollout.mainFrame()) loads++;
+  });
+  const retry = rollout.waitForResponse(response =>
+    loads === 2 && /\/assets\/RpiCourse-.*\.js$/.test(response.url()) && response.ok(),
+  { timeout: 15000 });
+  await rollout.route("**/assets/RpiCourse-*.js", route =>
+    loads === 1 ? route.fulfill({status: 404}) : route.continue(),
   );
-  await rollout.goto(url + "/?page=rpi&lesson=0");
+  await Promise.all([rollout.goto(url + "/?page=rpi&lesson=0"), retry]);
   await rollout.locator(".rpiHero").waitFor({timeout: 10000});
-  assert.equal(requests, 2);
+  assert.equal(loads, 2);
   await rollout.close();
 
   const blocked = await browser.newPage();

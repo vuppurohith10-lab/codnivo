@@ -132,6 +132,7 @@ try {
                 bubbles: true,
               }),
             );
+          const initialWidth = el.width;
           const init = window.tasks.splice(0);
           if (!dashboard) pointer("pointerdown", 0);
           const gaps = [];
@@ -152,7 +153,11 @@ try {
             gaps.push(next - t);
             t = next;
           }
-          if (!dashboard) pointer("pointerup", 0);
+          if (!dashboard) {
+            pointer("pointerup", 0);
+            await new Promise(resolve => setTimeout(resolve, 250));
+            if (initialWidth !== el.width) throw Error("Resolution did not recover after orbit");
+          }
           gaps.sort((a, b) => a - b);
           const seconds = (t - start) / 1000;
           return {

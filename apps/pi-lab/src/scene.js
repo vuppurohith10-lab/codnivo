@@ -100,7 +100,7 @@ export function createScene(
   scene.add(pi, studio);
   let workbench, monitorRig;
   const floor = new T.Mesh(
-    new T.PlaneGeometry(1100, 1100),
+    new T.PlaneGeometry(1, 1),
     new T.ShadowMaterial({ opacity: 0.075, color: 0x163252 }),
   );
   floor.rotation.x = -Math.PI / 2;
@@ -255,6 +255,23 @@ export function createScene(
     });
   };
 
+  // If several frames queue behind a drag, shade fewer pixels until the
+  // gesture ends. CSS size and pointer coordinates stay unchanged.
+  let fullRatio = 1, misses = 0, windowStart = 0, restoreTimer;
+  function registerMiss(ts) {
+    if (!down || renderer.getPixelRatio() < fullRatio) return;
+    if (ts - windowStart > 500) {
+      windowStart = ts;
+      misses = 0;
+    }
+    if (++misses === 3) renderer.setPixelRatio(fullRatio * 0.78);
+  }
+  function restoreResolution() {
+    misses = 0;
+    if (disposed || renderer.getPixelRatio() === fullRatio) return;
+    renderer.setPixelRatio(fullRatio);
+    schedule();
+  }
   const lastAxes = new T.Quaternion(0, 0, 0, 0);
   const loop = (ts) => {
     raf = 0;
@@ -272,6 +289,7 @@ export function createScene(
     while (frames.length) {
       if (gl.clientWaitSync(frames[0], 0, 0) === gl.TIMEOUT_EXPIRED) {
         if (frames.length >= (software ? 1 : 2)) {
+          registerMiss(ts);
           schedule();
           return;
         }
@@ -376,9 +394,9 @@ export function createScene(
     if (!(w && h)) return;
     if (w !== width || h !== height) {
       // Avoid supersampling low-DPI screens or rendering a phone at 3x DPR.
-      const ratio = Math.min(devicePixelRatio, software ? 1 : w < 600 ? 1.5 : 1.75,
+      fullRatio = Math.min(devicePixelRatio, software ? 1 : w < 600 ? 1.5 : 1.75,
         1600 / w, 1200 / h);
-      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+      if (renderer.getPixelRatio() !== fullRatio) renderer.setPixelRatio(fullRatio);
       renderer.setSize(w, h, false);
       width = w;
       height = h;
@@ -527,6 +545,12 @@ export function createScene(
       dispose(circuit.group);
     }
     dispose(contacts);
+    // Limit the transparent shadow pass to the area occupied by the
+    // circuit and its light projection. The desk has a separate surface.
+    const peripherals = next.some(p => !isGPIO(p));
+    const breadboard = next.some(isGPIO);
+    floor.scale.set(peripherals ? 356 : 155, peripherals ? 254 : breadboard ? 178 : 104, 1);
+    floor.position.z = peripherals ? 0 : breadboard ? -40 : -8;
     shadow(0, 0, 85, 56);
     if (next.some(isGPIO)) shadow(13, -62, 60, 40);
     for (const p of next) if (!isGPIO(p)) shadow(...location[p.kind]);
@@ -678,6 +702,7 @@ export function createScene(
   };
 
   const start = (e) => {
+    clearTimeout(restoreTimer);
     down = [e.clientX, e.clientY];
     const item = pick(e);
     if (!preview && item?.i !== undefined && parts[item.i].kind === "button") {
@@ -715,6 +740,8 @@ export function createScene(
       }
     }
     down = null;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(restoreResolution, 160);
     hover(null);
   };
 
@@ -797,6 +824,7 @@ export function createScene(
       delete canvas.dataset.ready;
       for (const fence of frames) gl.deleteSync(fence);
       clearInterval(idleTimer);
+      clearTimeout(restoreTimer);
       reduced.removeEventListener("change",motionPreference);
       resizer.disconnect();
       for (const [event, fn] of Object.entries(events))

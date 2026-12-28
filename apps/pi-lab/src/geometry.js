@@ -21,7 +21,7 @@ export function texture(w, h, draw, scale = 24) {
   draw(c);
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -36,7 +36,9 @@ export function mesh(group, geometry, material, x = 0, y = 0, z = 0) {
 export function box(g, m, x, y, z, w, h, d, r = 0) {
   return mesh(
     g,
-    r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d),
+    // Sub-millimetre bevels on GPIO pads and tiny IC legs are smaller
+    // than a pixel at board scale. Use square edges on those parts.
+    r >= 0.15 ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d),
     m,
     x,
     y,
