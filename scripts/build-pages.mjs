@@ -71,6 +71,9 @@ writeFileSync(
   Referrer-Policy: no-referrer
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), serial=(), hid=(), clipboard-read=()
 
+/security-status.js
+  Cache-Control: no-cache, must-revalidate
+
 /admin
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow, noarchive

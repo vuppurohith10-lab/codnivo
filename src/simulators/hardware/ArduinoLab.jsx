@@ -202,6 +202,9 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         ref={canvas}
         aria-label={board.name + " 3D circuit. Drag to orbit, pinch to zoom."}
       />
+      <div className="benchLoading" role="status">
+        <Box aria-hidden="true" /> Loading 3D circuit…
+      </div>
       <div className="benchChip">
         <Box />
         {board.chip} · {board.volts} V

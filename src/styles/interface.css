@@ -348,6 +348,7 @@ header button[title="Toggle theme"] {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .credentials .provider {
+  min-height: 40px;
   overflow: hidden;
   width: 100%;
 }

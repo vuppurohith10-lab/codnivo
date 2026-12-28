@@ -150,7 +150,6 @@ export default function useSimulator() {
     worker.postMessage({
       type: "init",
       buffer,
-      base: new URL("./python/", document.baseURI).href,
       layout: pins,
     });
     for (const pin of Object.keys(held.current))

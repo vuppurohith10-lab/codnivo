@@ -769,6 +769,24 @@ body:has(.benchWorld.expanded) {
   touch-action: none;
   cursor: grab;
 }
+.benchLoading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  color: #344e69;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.nightMat .benchLoading {
+  color: #d4e8fd;
+}
+.benchWorld canvas[data-ready] + .benchLoading {
+  display: none;
+}
 .benchWorld canvas:active {
   cursor: grabbing;
 }

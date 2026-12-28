@@ -7,6 +7,29 @@ export class RecoveryBoundary extends Component {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error) {
+    // A Pages rollout can briefly return a 404 for a new course bundle.
+    // Retry only a fresh, untouched page. Never interrupt a working session.
+    if (
+      !/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module/i.test(error?.message) ||
+      !navigator.onLine || performance.now() > 15000 ||
+      navigator.userActivation?.hasBeenActive !== false
+    ) return;
+    try {
+      const key = "codnivo.lastBundleRetry";
+      if (Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+      this.retry = setTimeout(() => {
+        if (!navigator.userActivation.hasBeenActive && navigator.onLine)
+          location.reload();
+      }, 1200);
+    } catch {
+      // Storage may be disabled. Keep the manual recovery button.
+    }
+  }
+  componentWillUnmount() {
+    clearTimeout(this.retry);
+  }
   render() {
     if (!this.state.failed) return this.props.children;
     return (

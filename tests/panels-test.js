@@ -112,10 +112,35 @@ try {
     assert.deepEqual(errors, []);
     await p.close();
   }
+  const rollout = await browser.newPage();
+  let requests = 0;
+  await rollout.route("**/assets/RpiCourse-*.js", (route) =>
+    ++requests === 1 ? route.fulfill({status: 404}) : route.continue(),
+  );
+  await rollout.goto(url + "/?page=rpi&lesson=0");
+  await rollout.locator(".rpiHero").waitFor({timeout: 10000});
+  assert.equal(requests, 2);
+  await rollout.close();
+
   const blocked = await browser.newPage();
-  await blocked.route("**/assets/ArduinoCourse-*.js", (route) => route.abort());
-  await blocked.goto(url + "/?page=arduino&lab=0");
+  // Preload and import may both request the failed resource. Count actual
+  // document loads to detect a refresh loop.
+  let visits = 0;
+  blocked.on("framenavigated", frame => {
+    if (frame === blocked.mainFrame()) visits++;
+  });
+  await blocked.route("**/assets/ArduinoCourse-*.js", route => route.abort());
+  const target = url + "/?page=arduino&lab=0";
+  await blocked.goto(target);
+  // Avoid calling evaluate during the initial load. A user gesture cancels
+  // recovery so an ongoing session cannot be interrupted.
+  await blocked.waitForEvent("framenavigated", {
+    predicate: frame => frame === blocked.mainFrame(),
+    timeout: 9000,
+  });
   await blocked.getByText("Reload this page").waitFor({ timeout: 9000 });
+  await blocked.waitForTimeout(1500);
+  assert.equal(visits, 2);
   console.log(
     "Panel switching, responsive layout, reduced motion and lazy load recovery passed",
   );

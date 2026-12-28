@@ -122,11 +122,18 @@ const bridge = {
     flush();
   },
 };
-async function init({ base, buffer, layout }) {
+async function init({ buffer, layout }) {
+  // The runtime is a sibling of assets/ (or src/ on the dev server).
+  const base = new URL("../python/", self.location.href).href;
   modelRoot = new URL("../models/", base);
   shared = buffer ? new Int32Array(buffer) : null;
   const { loadPyodide } = await import(/* @vite-ignore */ base + "pyodide.mjs");
-  const py = await loadPyodide({ indexURL: base, stdout: log, stderr: log });
+  const py = await loadPyodide({
+    indexURL: base,
+    stdout: log,
+    stderr: log,
+    jsglobals: Object.create(null),
+  });
   py.registerJsModule("sim_io", bridge);
   py.globals.set("_layout", JSON.stringify(layout));
   py.runPython(gpioSource);
