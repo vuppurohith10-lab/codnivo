@@ -110,10 +110,13 @@ try {
   await p.waitForTimeout(220);
   await canvas.evaluate((el) => {
     window.renders = 0;
-    new MutationObserver(() => window.renders++).observe(el, {
-      attributes: true,
-      attributeFilter: ["data-draws"],
-    });
+    // Draw-call counts can stay constant while the camera moves.
+    const gl = el.getContext("webgl2");
+    const clear = gl.clear.bind(gl);
+    gl.clear = (mask) => {
+      if (mask & gl.COLOR_BUFFER_BIT) window.renders++;
+      clear(mask);
+    };
   });
   const count = async (name) => {
     await p.evaluate(() => {

@@ -217,7 +217,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
               </div>
             </section>
 
-            <GitLab starter={lesson.code} title={`Git Lab · ${lesson.title}`} />
+            <GitLab key={lesson.id} starter={lesson.code} title={`Git Lab · ${lesson.title}`} />
 
             <div className="lessonDoneBar">
               <button type="button" className="gitBtn primary" onClick={markDone}>

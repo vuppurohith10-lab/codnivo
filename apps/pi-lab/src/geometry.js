@@ -4,7 +4,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const V = (x, y, z) => new T.Vector3(x, y, z);
 export const mat = (color, metalness = 0, roughness = 0.65, options = {}) =>
-  new T.MeshStandardMaterial({ color, metalness, roughness, ...options });
+  // Tint specular highlights on metal without baking a reflection map for every scene.
+  new T.MeshPhongMaterial({
+    color,
+    specular: new T.Color(0x252832).lerp(new T.Color(color), metalness * 0.8),
+    shininess: Math.max(5, 100 * (1 - roughness) ** 2),
+    ...options,
+  });
 
 export function texture(w, h, draw, scale = 24) {
   const canvas = document.createElement("canvas");

@@ -1,6 +1,6 @@
 import * as T from "three";
+import { shaderWarmup } from "./shaderWarmup";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildPi, headerPos } from "./board";
 import { buildCircuit } from "./breadboard";
 import { buildMonitorAndCables, buildWorkbenchEnvironment } from "./monitor";
@@ -37,11 +37,11 @@ export function createScene(
     /swiftshader|llvmpipe|software/i.test(
       gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
     );
-  renderer.setPixelRatio(
-    software ? 1.25 : Math.min(1.8, Math.max(1.25, devicePixelRatio)),
-  );
-  let fence = null,
-    monitorDirty = true;
+  const warmup = shaderWarmup(renderer);
+  let inView = false, disposed = false;
+  let compileNext = true;
+  const frames = [];
+  let monitorDirty = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -72,21 +72,11 @@ export function createScene(
   controls.minDistance = 75;
   controls.maxDistance = 540;
 
-  // Soft realistic studio lighting & reflections
-  // Subtle anti-glare monitor check: keep screen plane crisp even under fill lights.
-  const room = new RoomEnvironment();
-  const pmrem = new T.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(room, 0.04);
-  scene.environment = env.texture;
-  scene.environmentIntensity = 0.56;
-  room.dispose();
-  pmrem.dispose();
-
   // Warm key daylight coming from upper front-left
   const key = new T.DirectionalLight(0xfff8ef, 2.05);
   key.position.set(-140, 220, 150);
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(software ? 1024 : 2048);
+  key.shadow.mapSize.setScalar(software || preview || canvas.clientWidth < 600 ? 1024 : 2048);
   Object.assign(key.shadow.camera, {
     left: -200,
     right: 200,
@@ -101,17 +91,14 @@ export function createScene(
   scene.add(key);
 
   // Cool sky/ambient fill from overhead and soft rim light
-  scene.add(new T.HemisphereLight(0xf3f7ff, 0x8d765c, 0.72));
+  scene.add(new T.HemisphereLight(0xf3f7ff, 0x8d765c, 1.18));
   const rim = new T.DirectionalLight(0xddeaff, 0.65);
   rim.position.set(160, 110, -140);
   scene.add(rim);
 
-  const workbench = preview ? new T.Group() : buildWorkbenchEnvironment();
   const pi = buildPi();
-  const monitorRig = preview
-    ? { group: new T.Group(), head: {} }
-    : buildMonitorAndCables();
-  scene.add(workbench, pi, monitorRig.group, studio);
+  scene.add(pi, studio);
+  let workbench, monitorRig;
   const floor = new T.Mesh(
     new T.PlaneGeometry(1100, 1100),
     new T.ShadowMaterial({ opacity: 0.075, color: 0x163252 }),
@@ -122,7 +109,13 @@ export function createScene(
   studio.add(floor);
   const setDesk = (visible) => {
     studio.visible = !visible;
-    monitorRig.group.visible = workbench.visible = visible;
+    if (visible && !monitorRig) {
+      workbench = buildWorkbenchEnvironment();
+      monitorRig = buildMonitorAndCables();
+      scene.add(workbench, monitorRig.group);
+      compileNext = true;
+    }
+    if (monitorRig) monitorRig.group.visible = workbench.visible = visible;
     scene.background = visible ? new T.Color(0xe5ecf3) : null;
     renderer.shadowMap.needsUpdate = true;
     monitorDirty = true;
@@ -262,18 +255,29 @@ export function createScene(
     });
   };
 
+  const lastAxes = new T.Quaternion(0, 0, 0, 0);
   const loop = (ts) => {
     raf = 0;
-    if (!canvas.clientWidth || gl.isContextLost()) return;
-    // Keep at most one 3D frame in flight. Coalesce output while a slow GPU finishes.
-    if (fence) {
-      const status = gl.clientWaitSync(fence, 0, 0);
-      if (status === gl.TIMEOUT_EXPIRED) {
-        schedule();
-        return;
+    if (disposed || !inView || document.hidden || !canvas.clientWidth || gl.isContextLost()) return;
+    if (compileNext) {
+      compileNext = false;
+      warmup.start(scene, activeCam);
+    }
+    if (warmup.waiting()) {
+      schedule();
+      return;
+    }
+    // Let Chrome present the previous frame while the next one is drawn.
+    // Keep the queue bounded when the GPU cannot keep up with input.
+    while (frames.length) {
+      if (gl.clientWaitSync(frames[0], 0, 0) === gl.TIMEOUT_EXPIRED) {
+        if (frames.length >= (software ? 1 : 2)) {
+          schedule();
+          return;
+        }
+        break;
       }
-      gl.deleteSync(fence);
-      fence = null;
+      gl.deleteSync(frames.shift());
     }
     const nowSec = ts * 0.001;
     let keepGoing = false;
@@ -300,7 +304,7 @@ export function createScene(
     const booting =
       lastScreenState?.bootProgress != null && lastScreenState.bootProgress < 1;
     if (
-      monitorRig.group.visible &&
+      monitorRig?.group.visible &&
       (monitorDirty ||
         (booting && ts - lastScreenTick > 80) ||
         ts - lastScreenTick > 1000)
@@ -311,12 +315,13 @@ export function createScene(
     }
 
     renderer.render(scene, activeCam);
-    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    onAxes(
-      [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)].map((v) =>
-        v.applyQuaternion(activeCam.quaternion.clone().invert()),
-      ),
-    );
+    if (!canvas.dataset.ready) canvas.dataset.ready = "true";
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (fence) frames.push(fence);
+    if (!lastAxes.equals(activeCam.quaternion)) {
+      const inverse = lastAxes.copy(activeCam.quaternion).clone().invert();
+      onAxes([V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)].map(v => v.applyQuaternion(inverse)));
+    }
     const z = currentZoomPercent();
     if (savedZoom !== z) onZoom((savedZoom = z));
 
@@ -326,12 +331,18 @@ export function createScene(
   };
 
   const schedule = () => {
-    if (!raf) raf = requestAnimationFrame(loop);
+    if (!raf && !disposed && inView && !document.hidden) raf = requestAnimationFrame(loop);
   };
 
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    schedule();
+  });
+  visibility.observe(canvas);
+  document.addEventListener("visibilitychange", schedule);
   const idleTimer = setInterval(
     () => {
-      if (!preview && !raf && canvas.clientWidth && !document.hidden)
+      if (!preview && inView && !raf && canvas.clientWidth && !document.hidden)
         schedule();
     },
     software ? 10000 : 3000,
@@ -364,6 +375,10 @@ export function createScene(
       h = canvas.clientHeight;
     if (!(w && h)) return;
     if (w !== width || h !== height) {
+      // Avoid supersampling low-DPI screens or rendering a phone at 3x DPR.
+      const ratio = Math.min(devicePixelRatio, software ? 1 : w < 600 ? 1.5 : 1.75,
+        1600 / w, 1200 / h);
+      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
       width = w;
       height = h;
@@ -451,7 +466,7 @@ export function createScene(
       orthoCam.updateProjectionMatrix();
       controls.maxPolarAngle = Math.PI * 0.5;
       // Hide monitor head only during Top ortho so it never blocks shadows/panning
-      monitorRig.head.visible = true;
+      if (monitorRig) monitorRig.head.visible = true;
     } else {
       controls.minPolarAngle = 0.08;
       const pose = desk ? getHeroPose() : fitBoard();
@@ -461,7 +476,7 @@ export function createScene(
       perspCam.zoom = 1;
       perspCam.updateProjectionMatrix();
       basePerspDist = pose.position.distanceTo(pose.target);
-      monitorRig.head.visible = true;
+      if (monitorRig) monitorRig.head.visible = true;
     }
     moveFrom(from,desk?480:380);
     savedZoom = -1;
@@ -534,6 +549,7 @@ export function createScene(
     );
     motions=circuit.devices.map((device,i)=> componentMotion(circuit.group,device,parts[i]));
     scene.add(circuit.group);
+    compileNext = true;
     renderer.shadowMap.needsUpdate = true;
     if (reframe && overhead) reset(true,false,!initial);
     else if (reframe && !focusedScreen) reset(false, deskMode,!initial);
@@ -547,7 +563,7 @@ export function createScene(
   };
 
   const screenRaycast = (e) => {
-    if (!monitorRig.group.visible || overhead || !monitorRig.head.visible)
+    if (!monitorRig?.group.visible || overhead || !monitorRig.head.visible)
       return null;
     const rect = canvas.getBoundingClientRect();
     ndc.set(
@@ -775,7 +791,11 @@ export function createScene(
       if (deskMode) schedule();
     },
     destroy() {
-      if (fence) gl.deleteSync(fence);
+      disposed = true;
+      visibility.disconnect();
+      document.removeEventListener("visibilitychange", schedule);
+      delete canvas.dataset.ready;
+      for (const fence of frames) gl.deleteSync(fence);
       clearInterval(idleTimer);
       reduced.removeEventListener("change",motionPreference);
       resizer.disconnect();
@@ -785,7 +805,6 @@ export function createScene(
       controls.dispose();
       dispose(scene);
       key.shadow.dispose();
-      env.dispose();
       renderer.dispose();
     },
   };

@@ -30,17 +30,9 @@ try {
   await page.locator(".viewport canvas").waitFor();
   await page.waitForTimeout(1200);
   await snap("initial");
-  await click("Stress test");
-  await click("Start test");
-  await page
-    .locator("dialog [role=status]")
-    .filter({ hasText: "Passed" })
-    .waitFor();
-  console.log(await page.locator(".bench-result").innerText());
-  await snap("stress");
-  await click("Start test");
-  await click("Cancel test");
-  await click("Close");
+  // The stress workload is a standalone worker test, never a learner control.
+  assert.equal(await b("Stress test").count(), 0);
+  await page.locator(".viewport canvas[data-ready]").waitFor();
   assert.equal(await page.locator(".part").count(), 3);
   await click("Build circuit");
   await click("Filter SPI");

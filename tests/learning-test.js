@@ -9,6 +9,7 @@ import {
   updateStudy,
   weekStats,
   practiceQueue,
+  dueCount,
   dayNumber,
 } from "../src/data/study.js";
 
@@ -62,6 +63,9 @@ assert.equal(again.reviews["python:0"].due, monday + 1);
 assert.equal(weekStats(again, monday).count, 1);
 assert.equal(weekStats(again, monday).streak, 2);
 assert.equal(practiceQueue(bank, again.reviews, monday)[0].item.id, "pico:2");
+for (const day of [monday, monday + 7])
+  assert.equal(dueCount(bank, again.reviews, day),
+    practiceQueue(bank, again.reviews, day).filter(q => q.rank < 2).length);
 const next = updateStudy(
   again,
   { "python:0": true, "pico:2": true },

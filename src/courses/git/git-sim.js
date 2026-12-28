@@ -50,7 +50,7 @@ function headCommitId(state) {
   return state.branches[state.head.ref] || null;
 }
 
-function headSnapshot(state) {
+export function headSnapshot(state) {
   const id = headCommitId(state);
   const c = state.commits.find((x) => x.id === id);
   return c ? { ...c.snapshot } : {};

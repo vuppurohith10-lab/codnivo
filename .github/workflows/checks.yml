@@ -19,6 +19,6 @@ jobs:
       - run: npm test && npm run test:assessments && node tests/learning-test.js
       - run: npm run build && node tests/circuit-test.js
       - run: npm run test:pico-browser && npm run test:python-browser
-      - run: npm run test:panels && node tests/learning-browser.js && npm run test:tracks
+      - run: npm run test:git-browser && npm run test:panels && node tests/learning-browser.js && npm run test:tracks
       - run: npm run test:reviews && npm run smoke
       - run: npm run build:pages

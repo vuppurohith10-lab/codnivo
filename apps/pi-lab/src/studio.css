@@ -864,3 +864,14 @@ main {
   margin-left: 0;
   flex: 1;
 }
+
+.viewport .pi-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.viewport canvas[data-ready] + .pi-loading { display: none; }

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { shaderWarmup } from "../../../apps/pi-lab/src/shaderWarmup.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { wiring, groundColor, supplyColor } from "./circuit.js";
@@ -1271,6 +1272,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     raf = 0,
     disposed = false,
     previousState;
+  const warmup = shaderWarmup(renderer);
+  let firstFrame = true;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let flight = null;
 
@@ -1281,13 +1284,23 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         raf = 0;
         return;
       }
+      if (firstFrame) {
+        firstFrame = false;
+        warmup.start(scene, camera);
+      }
+      if (warmup.waiting()) {
+        raf = 0;
+        invalidate();
+        return;
+      }
       // OrbitControls emits change on update. Leave this frame marked as
       // pending until the pose has been applied, avoiding a second render.
       if (flight) advance(now);
       raf = 0;
       renderer.render(scene, camera);
-      canvas.dataset.ready = "true";
-      canvas.dataset.draws = String(renderer.info.render.calls);
+      if (!canvas.dataset.ready) canvas.dataset.ready = "true";
+      const draws = String(renderer.info.render.calls);
+      if (canvas.dataset.draws !== draws) canvas.dataset.draws = draws;
       if (flight) invalidate();
     });
   }
@@ -1474,6 +1487,10 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         s.pins,
         s.servos,
         s.lcd,
+        s.tft,
+        s.oled,
+        s.neopixels,
+        s.matrix,
         s.analog,
         s.tone,
         s.touch,

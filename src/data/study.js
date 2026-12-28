@@ -67,24 +67,27 @@ export function recordStudy(user, attempts) {
   saveStudy(user, updateStudy(readStudy(user), attempts));
 }
 
+function reviewRank(item, review, today) {
+  if (review) return review.level === 0 ? 0 : review.due <= today ? 1 : 5;
+  if (item.missed) return 0;
+  return item.studied ? 2 : item.current ? 3 : 4;
+}
+
+// The dashboard needs only a count. Build and sort the queue when practice starts.
+export function dueCount(bank, reviews, today) {
+  let due = 0;
+  for (const item of bank) {
+    if (reviewRank(item, reviews[item.id], today) < 2) due++;
+  }
+  return due;
+}
+
 export function practiceQueue(bank, reviews, today) {
   // Prioritize missed and overdue items, then topics the learner has studied.
   return bank
     .map((item, index) => {
       const review = reviews[item.id];
-      const rank = review
-        ? review.level === 0
-          ? 0
-          : review.due <= today
-            ? 1
-            : 5
-        : item.missed
-          ? 0
-          : item.studied
-            ? 2
-            : item.current
-              ? 3
-              : 4;
+      const rank = reviewRank(item, review, today);
       return { item, rank, due: review?.due ?? today, index };
     })
     .sort((a, b) => a.rank - b.rank || a.due - b.due || a.index - b.index);

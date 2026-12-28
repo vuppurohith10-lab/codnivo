@@ -589,6 +589,7 @@ export default function Workbench({
           ref={canvas}
           aria-label="3D Raspberry Pi workbench with live HDMI monitor. Drag to rotate, scroll to zoom, right-drag to pan."
         />
+        {!failed && <span className="pi-loading" role="status">Loading 3D circuit…</span>}
         <Selection className="scene-switch" value={desk}>
           <button
             aria-pressed={!desk}

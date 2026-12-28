@@ -22,6 +22,7 @@ import {
 import {
   dayNumber,
   practiceQueue,
+  dueCount,
   readStudy,
   saveStudy,
   updateStudy,
@@ -165,6 +166,10 @@ function Finder({ rows, initialTrack, onOpen }) {
   );
 }
 
+const weekdayLabel = new Intl.DateTimeFormat("en", {
+  weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
+});
+
 function Week({ data, today, update }) {
   const { week, count, streak, reached } = weekStats(data, today);
   return (
@@ -198,12 +203,7 @@ function Week({ data, today, update }) {
       <ol className="studyDays">
         {week.map(({ day, studied }, i) => {
           const date = new Date(day * 86400000);
-          const label = date.toLocaleDateString("en", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            timeZone: "UTC",
-          });
+          const label = weekdayLabel.format(date);
           return (
             <li
               key={day}
@@ -557,7 +557,7 @@ export default function LearningHub({
   const pool = useMemo(() => filter ? bank.filter(q => q.row.track === filter) : bank, [bank, filter]);
   const due = useMemo(() => {
     if (view === "find" || session) return 0;
-    return practiceQueue(pool, data.reviews, today).filter(q => q.rank < 2).length;
+    return dueCount(pool, data.reviews, today);
   }, [pool, data.reviews, today, view, session]);
   function start() {
     const ordered = shuffled(pool).sort(
