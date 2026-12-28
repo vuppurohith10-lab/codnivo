@@ -153,10 +153,14 @@ try {
             gaps.push(next - t);
             t = next;
           }
+          // End the frame-counting interval before settling and sharpening.
+          const rendered = (el.renders || 0) - first;
+          const tasks = window.tasks.slice();
           if (!dashboard) {
             pointer("pointerup", 0);
-            await new Promise(resolve => setTimeout(resolve, 250));
-            if (initialWidth !== el.width) throw Error("Resolution did not recover after orbit");
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            if (initialWidth !== el.width)
+              throw Error("Resolution did not recover after orbit");
           }
           gaps.sort((a, b) => a - b);
           const seconds = (t - start) / 1000;
@@ -164,13 +168,11 @@ try {
             gpu,
             init,
             fps: Math.round(gaps.length / seconds),
-            webgl: dashboard
-              ? null
-              : Math.round(((el.renders || 0) - first) / seconds),
+            webgl: dashboard ? null : Math.round(rendered / seconds),
             p95: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1),
             late: gaps.filter((d) => d > 1.5 * baseline).length,
             over50: gaps.filter((d) => d > 50).length,
-            tasks: window.tasks,
+            tasks,
             draws: el.dataset.draws,
           };
         },

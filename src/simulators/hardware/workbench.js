@@ -1274,6 +1274,19 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     previousState;
   const warmup = shaderWarmup(renderer);
   let firstFrame = true;
+  // During slow drags, temporarily stop supersampling high-DPI displays.
+  // Keep the CSS size fixed so raycasting and touch coordinates do not move.
+  let orbiting = false, lastDraw = 0, lateFrames = 0;
+  function beginOrbit() {
+    cancelFlight();
+    orbiting = true;
+    lastDraw = lateFrames = 0;
+  }
+  function endOrbit() {
+    orbiting = false;
+    if (lateFrames >= 4) resize();
+    lateFrames = 0;
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let flight = null;
 
@@ -1295,6 +1308,12 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       }
       // OrbitControls emits change on update. Leave this frame marked as
       // pending until the pose has been applied, avoiding a second render.
+      if (orbiting && renderer.getPixelRatio() > 1) {
+        const delta = now - lastDraw;
+        lateFrames = lastDraw && delta > 25 && delta < 120 ? lateFrames + 1 : 0;
+        lastDraw = now;
+        if (lateFrames === 4) renderer.setPixelRatio(1);
+      }
       if (flight) advance(now);
       raf = 0;
       renderer.render(scene, camera);
@@ -1387,7 +1406,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   size.observe(canvas);
   visibility.observe(canvas);
   controls.addEventListener("change", invalidate);
-  controls.addEventListener("start", cancelFlight);
+  controls.addEventListener("start", beginOrbit);
+  controls.addEventListener("end", endOrbit);
   document.addEventListener("visibilitychange", invalidate);
   const ray = new T.Raycaster();
   let drag;
@@ -1508,7 +1528,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       cancelAnimationFrame(raf);
       size.disconnect();
       visibility.disconnect();
-      controls.removeEventListener("start", cancelFlight);
+      controls.removeEventListener("start", beginOrbit);
+      controls.removeEventListener("end", endOrbit);
       controls.removeEventListener("change", invalidate);
       controls.dispose();
       document.removeEventListener("visibilitychange", invalidate);
