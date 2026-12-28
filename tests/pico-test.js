@@ -12,8 +12,8 @@ import { picoModuleNotes } from "../src/data/technical-notes.js";
 
 // 1. Curriculum integrity checks
 assert.equal(picoStages.length, 6);
-assert.equal(picoModules.length, 10);
-assert.equal(picoLessons.length, 20);
+assert.equal(picoModules.length, 12);
+assert.equal(picoLessons.length, 25);
 assert.equal(picoModuleNotes.length, picoModules.length);
 const seenIds = new Set();
 for (const m of picoModules) {
@@ -74,7 +74,7 @@ for (const [idx, l] of picoLessons.entries()) {
   );
 }
 console.log(
-  "Pi Pico curriculum, notes, explainers & circuit diagrams verified (20 lessons, 10 modules).",
+  `Pi Pico curriculum, notes, explainers & circuit diagrams verified (${picoLessons.length} lessons, ${picoModules.length} modules).`,
 );
 
 // 2. Parse + execute every Pi Pico sketch cleanly (zero-eval AST interpreter)
@@ -100,7 +100,7 @@ for (const l of picoLessons) {
     `Pi Pico sketch ${l.id} (${l.title}) failed: ${err?.message}`,
   );
 }
-console.log("All 20 Pi Pico sketches parsed and ran cleanly (zero-eval).");
+console.log(`All ${picoLessons.length} Pi Pico sketches parsed and ran cleanly (zero-eval).`);
 
 // 3. Interactive Pico hardware checks
 // Check the actual serial output and LED state, not just syntax.

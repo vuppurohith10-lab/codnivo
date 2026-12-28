@@ -17,17 +17,23 @@ export default function StudyNotes({
 }) {
   if (!note) return null;
   const label =
-    track === "rpi"
-      ? "Raspberry Pi 4"
-      : track === "python"
-        ? "Python 3"
-        : track === "pico"
-          ? "Raspberry Pi Pico"
-          : track === "esp32"
-            ? "ESP32 DevKit V1"
-            : track === "arduino"
-              ? "Arduino Uno R3"
-              : "C17 Programming";
+    track === "stm32"
+      ? "STM32 Nucleo-F401RE"
+      : track === "java"
+        ? "Java 21"
+        : track === "git"
+          ? "Git & GitHub"
+          : track === "rpi"
+            ? "Raspberry Pi 4"
+            : track === "python"
+              ? "Python 3"
+              : track === "pico"
+                ? "Raspberry Pi Pico"
+                : track === "esp32"
+                  ? "ESP32 DevKit V1"
+                  : track === "arduino"
+                    ? "Arduino Uno R3"
+                    : "C17 Programming";
   const pad = (n) => String(n + 1).padStart(2, "0");
 
   return (

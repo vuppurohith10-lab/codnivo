@@ -6,6 +6,13 @@ import { pins } from "./circuits";
 export default function useSimulator() {
   const [cameraSource, setCameraSource] = useState("system");
   const [cameraStatus, setCameraStatus] = useState("idle");
+  const [cameraError, setCameraError] = useState("");
+  const [cameraFacing, setCameraFacing] = useState("user");
+  const updateCameraStatus = useCallback((nextStatus, msg = "") => {
+    setCameraStatus(nextStatus);
+    setCameraError(nextStatus === "unavailable" ? msg : "");
+  }, []);
+  const cameraRef = useRef(null);
   const [displays, setDisplays] = useState({});
   const [photo, setPhoto] = useState(null);
   const [activity, setActivity] = useState({ traffic: [], total: 0 });
@@ -29,10 +36,34 @@ export default function useSimulator() {
     [],
   );
   const active = status === "Running" || status === "Starting";
-  function release() {
-    engine.current?.camera?.close();
+  function release({ keepCamera = false } = {}) {
+    if (!keepCamera) {
+      engine.current?.camera?.close();
+      cameraRef.current?.close();
+      cameraRef.current = null;
+    }
     engine.current?.worker.terminate();
     engine.current = null;
+  }
+  function ensureCamera() {
+    if (!cameraRef.current) {
+      cameraRef.current = createSystemCamera(updateCameraStatus, (msg) => {
+        if (engine.current?.error) engine.current.error(msg);
+        else updateCameraStatus("unavailable", msg);
+      });
+    }
+    return cameraRef.current;
+  }
+  function requestCamera(nextFacing = cameraFacing) {
+    setCameraFacing(nextFacing);
+    const cam = ensureCamera();
+    // Called synchronously inside click handler so Safari/iOS/Firefox/Android show permission prompt.
+    return cam.request(nextFacing);
+  }
+  function stopCamera() {
+    cameraRef.current?.close();
+    cameraRef.current = null;
+    updateCameraStatus("idle");
   }
   function prepare() {
     const worker = new Worker(new URL("./python.worker.js", import.meta.url), {
@@ -147,14 +178,17 @@ export default function useSimulator() {
     const worker = engine.current?.worker ?? prepare();
     for (const [kind, values] of Object.entries(settings))
       values.forEach((v, i) => sample(kind, i, v));
-    setCameraStatus("idle");
     const systemCamera =
       cameraSource === "system" && parts.some((p) => p.kind === "camera");
-    if (systemCamera)
-      engine.current.camera = createSystemCamera(
-        setCameraStatus,
-        engine.current.error,
-      );
+    if (systemCamera) {
+      const cam = ensureCamera();
+      engine.current.camera = cam;
+      // Trigger permission popup synchronously inside the Run click gesture.
+      cam.request(cameraFacing);
+    } else {
+      setCameraStatus("idle");
+      setCameraError("");
+    }
     worker.postMessage({
       type: "run",
       code,
@@ -208,10 +242,16 @@ export default function useSimulator() {
   return {
     cameraSource,
     cameraStatus,
+    cameraError,
+    cameraFacing,
+    requestCamera,
+    stopCamera,
     setCameraSource: (source) => {
       if (active) return;
+      if (source !== "system") stopCamera();
       setCameraSource(source);
       setCameraStatus("idle");
+      setCameraError("");
       setDisplays((old) => ({ ...old, camera: null, vision: null, tft: null }));
       setPhoto(null);
     },

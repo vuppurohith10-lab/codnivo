@@ -127,7 +127,7 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
         src={iframeSrc}
         title="Codnivo Raspberry Pi 4 3D Simulator"
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
-        allow="camera"
+        allow="camera 'self'; autoplay; fullscreen"
         loading="eager"
       />
     </section>

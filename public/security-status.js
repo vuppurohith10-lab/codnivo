@@ -56,13 +56,16 @@ const checks = [
   [
     "home",
     "Device permissions",
-    "Camera, microphone, location and USB blocked",
+    "Camera restricted to same-origin Pi 4 lab; mic, location & USB blocked",
     (r) => {
       const policy = header(r, "permissions-policy")
         .split(",")
         .map((x) => x.trim());
-      return ["camera", "microphone", "geolocation", "usb"].every((k) =>
-        policy.includes(k + "=()"),
+      return (
+        (policy.includes("camera=(self)") || policy.includes("camera=()")) &&
+        ["microphone", "geolocation", "usb"].every((k) =>
+          policy.includes(k + "=()"),
+        )
       );
     },
   ],

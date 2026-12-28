@@ -12,8 +12,8 @@ import { esp32ModuleNotes } from "../src/data/technical-notes.js";
 
 // 1. Curriculum integrity checks
 assert.equal(esp32Stages.length, 6);
-assert.equal(esp32Modules.length, 10);
-assert.equal(esp32Lessons.length, 20);
+assert.equal(esp32Modules.length, 12);
+assert.equal(esp32Lessons.length, 26);
 assert.equal(esp32ModuleNotes.length, esp32Modules.length);
 const seenIds = new Set();
 for (const m of esp32Modules) {
@@ -39,7 +39,7 @@ for (const [idx, l] of esp32Lessons.entries()) {
   const ex = explainArduinoCode(l.code, "esp32");
   assert.ok(ex.overview.includes("ESP32 DevKit V1") && ex.steps.length > 0, "Explainer missing for " + l.title);
 }
-console.log("ESP32 curriculum, notes, explainers & circuit diagrams verified (20 lessons, 10 modules).");
+console.log(`ESP32 curriculum, notes, explainers & circuit diagrams verified (${esp32Lessons.length} lessons, ${esp32Modules.length} modules).`);
 
 // 2. Parse + execute every ESP32 sketch cleanly (zero-eval AST interpreter)
 for (const l of esp32Lessons) {
@@ -53,7 +53,7 @@ for (const l of esp32Lessons) {
   await p;
   assert.equal(err, null, `ESP32 sketch ${l.id} (${l.title}) failed: ${err?.message}`);
 }
-console.log("All 20 ESP32 sketches parsed and ran cleanly (zero-eval).");
+console.log(`All ${esp32Lessons.length} ESP32 sketches parsed and ran cleanly (zero-eval).`);
 
 // 3. Interactive ESP32 hardware checks
 // 3a. Capacitive touch sensor -> GPIO 2 LED (Lesson 6)

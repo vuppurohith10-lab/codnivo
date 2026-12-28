@@ -98,6 +98,18 @@ export const picoModuleDefs = [
     stage: 5,
     ids: [19],
   },
+  {
+    name: "OLED, TFT LCD & NeoPixels",
+    goal: "Share I²C GP4/GP5 and SPI0 GP16–GP21 across SSD1306, BME280, ILI9341, MAX7219, and WS2812B.",
+    stage: 5,
+    ids: [20, 21, 22],
+  },
+  {
+    name: "RP2040 Multicore & PIO",
+    goal: "Split work across dual Cortex-M0+ cores and explore deterministic PIO state machines.",
+    stage: 5,
+    ids: [23, 24],
+  },
 ];
 
 export const picoLessons = [
@@ -1216,6 +1228,265 @@ void loop() {
       "Pico erases Flash",
       "ADC resets to 8-bit",
       "Pressing GP16 flips the view variable between DHT22 room stats and analogReadTemp().",
+    ],
+  },
+  {
+    id: 20,
+    title: "SSD1306 OLED & BME280 (I²C)",
+    heading: "Share GP4 (SDA) and GP5 (SCL) cleanly",
+    example: "Live weather stats from BME280 (0x76) on OLED (0x3C)",
+    detail: "Run two I²C peripherals concurrently on RP2040 I2C0 at 3.3V.",
+    plain:
+      "The Pico maps I2C0 neatly to GP4 (SDA) and GP5 (SCL) at 3.3V. Connect both the BME280 weather sensor (0x76) and the SSD1306 OLED screen (0x3C) to the same pair of pins and display temperature, humidity, and pressure together.",
+    keywords: {
+      "GP4 / GP5": "Hardware I2C0 SDA and SCL pins used throughout Codnivo Pico labs.",
+      BME280: "Precision I²C sensor measuring temperature, humidity, and hPa pressure.",
+      "SSD1306": "128×64 monochrome OLED controlled via I²C address 0x3C.",
+    },
+    code: `#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_BME280.h>
+Adafruit_SSD1306 oled(128, 64);
+Adafruit_BME280 bme;
+
+void setup() {
+  Wire.begin();
+  oled.begin();
+  bme.begin(0x76);
+  Serial.begin(115200);
+  Serial.println("Pico OLED + BME280 Ready");
+}
+
+void loop() {
+  float t = bme.readTemperature();
+  float h = bme.readHumidity();
+  float p = bme.readPressure() / 100.0;
+  oled.clearDisplay();
+  oled.setCursor(0, 0);
+  oled.println("Pico Weather");
+  oled.print("T: "); oled.print(t); oled.println(" C");
+  oled.print("H: "); oled.print(h); oled.println(" %");
+  oled.print("P: "); oled.print(p); oled.println(" hPa");
+  oled.display();
+  delay(1000);
+}`,
+    parts: [
+      { type: "oled", id: "oled1", label: "SSD1306 OLED (GP4/GP5)" },
+      { type: "bme280", id: "bme1", label: "BME280 (0x76)", temp: 23, humidity: 50, pressure: 1013 },
+    ],
+    expected: "OLED displays live temperature, humidity, and barometric pressure on GP4/GP5.",
+    exercise: "Add a Serial.println(p) call to log pressure readings over USB.",
+    reference: PICO("Wire (I2C)", "wire.html"),
+    q: [
+      "Which Pico pins carry hardware I2C0 SDA and SCL in these labs?",
+      "GP4 (SDA) and GP5 (SCL)",
+      "GP26 and GP27",
+      "GP25 and RUN",
+      "GP4 and GP5 are the default I2C0 SDA/SCL pins on the RP2040 Pico.",
+    ],
+  },
+  {
+    id: 21,
+    title: "ILI9341 SPI TFT LCD",
+    heading: "Fast 320×240 color display on RP2040 SPI0",
+    example: "MOSI GP19, SCK GP18, CS GP17, DC GP20, RST GP21",
+    detail: "Render crisp telemetry bars driven by the 12-bit GP26 analog input.",
+    plain:
+      "RP2040 hardware SPI0 uses GP19 (TX/MOSI), GP18 (SCK), and GP17 (CSn), paired with GP20 (DC) and GP21 (RST) to command an ILI9341 color TFT display at high refresh rates without taxing the CPU.",
+    keywords: {
+      SPI0: "RP2040 high-speed serial peripheral (GP16–GP19).",
+      "12-bit ADC": "GP26 reads analog voltages from 0 to 4095.",
+      "ILI9341": "320×240 16-bit color TFT display driver.",
+    },
+    code: `#include <SPI.h>
+#include <Adafruit_ILI9341.h>
+Adafruit_ILI9341 tft(17, 20, 21);
+
+void setup() {
+  analogReadResolution(12);
+  SPI.begin();
+  tft.begin();
+  tft.fillScreen(0x001F);
+  tft.setCursor(16, 24);
+  tft.println("RP2040 Pi Pico");
+  tft.setCursor(16, 60);
+  tft.println("SPI0 TFT Ready");
+  Serial.begin(115200);
+}
+
+void loop() {
+  int val = analogRead(26);
+  tft.fillRect(16, 110, 280, 44, 0x03EF);
+  tft.setCursor(26, 124);
+  tft.print("GP26: ");
+  tft.println(val);
+  delay(250);
+}`,
+    parts: [
+      { type: "tft", id: "tft1", label: "ILI9341 TFT LCD", csPin: 17, dcPin: 20, rstPin: 21 },
+      { type: "ldr", id: "ldr1", pin: 26, label: "LDR Sensor (GP26)", value: 2100 },
+    ],
+    expected: "TFT displays RP2040 header and live 12-bit LDR reading from GP26.",
+    exercise: "Try changing the bar color from 0x03EF to 0x07E0 (emerald green).",
+    reference: PICO("SPI", "spi.html"),
+    q: [
+      "Which Pico pin acts as SPI0 MOSI (TX) for the ILI9341 TFT LCD?",
+      "GP19",
+      "GP4",
+      "GP25",
+      "Default SPI0 TX/MOSI sits on GP19 alongside SCK (GP18) and CSn (GP17).",
+    ],
+  },
+  {
+    id: 22,
+    title: "MAX7219 Matrix & NeoPixels",
+    heading: "Combine SPI LED scanning with WS2812B strips",
+    example: "Drive an 8×8 matrix (CS GP17) and 8-LED NeoPixel strip (GP15)",
+    detail: "Run two distinct LED architectures simultaneously from one Pico.",
+    plain:
+      "Hardware SPI shifts bytes into a MAX7219 8×8 matrix over GP17/18/19, while a single PIO-friendly wire on GP15 pushes exact color frames down a WS2812B NeoPixel chain — letting you build compact status tickers and ambient indicators together.",
+    keywords: {
+      MAX7219: "SPI-driven 8×8 LED matrix chip (64 LEDs via 3 pins).",
+      WS2812B: "Single-wire individually addressable RGB LED chain.",
+      "CS GP17": "SPI0 chip-select line framing each MAX7219 transfer.",
+    },
+    code: `#include <SPI.h>
+#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel strip(8, 15);
+const int CS = 17;
+int stepIdx = 0;
+
+void setup() {
+  SPI.begin();
+  pinMode(CS, OUTPUT);
+  digitalWrite(CS, HIGH);
+  strip.begin();
+  Serial.begin(115200);
+}
+
+void loop() {
+  digitalWrite(CS, LOW);
+  SPI.transfer((stepIdx % 8) + 1);
+  SPI.transfer(0xFF >> (stepIdx % 4));
+  digitalWrite(CS, HIGH);
+
+  strip.clear();
+  strip.setPixelColor(stepIdx % 8, 0, 220, 140);
+  strip.show();
+  stepIdx++;
+  delay(220);
+}`,
+    parts: [
+      { type: "max7219", id: "mx1", label: "MAX7219 8x8 (GP17)", csPin: 17 },
+      { type: "neopixel", id: "np1", pin: 15, label: "NeoPixel Strip (GP15)" },
+    ],
+    expected: "The 8×8 matrix scans rows in sync with a green NeoPixel chasing along the strip.",
+    exercise: "Add a second trailing cyan pixel on (stepIdx + 1) % 8.",
+    reference: RPI("Pico Datasheet", "microcontrollers/pico-series.html"),
+    q: [
+      "What makes WS2812B NeoPixels well-suited for the RP2040 microcontroller?",
+      "Strict timing can be offloaded cleanly to RP2040 PIO state machines",
+      "They run directly on 120V AC",
+      "They use I²C address 0x76",
+      "RP2040 PIO handles sub-microsecond WS2812B waveforms without stalling the main ARM cores.",
+    ],
+  },
+  {
+    id: 23,
+    title: "Dual-Core RP2040 (Core 0 & Core 1)",
+    heading: "Parallel loops with arduino-pico setup1() / loop1()",
+    example: "Separate status heartbeat from sensor sampling",
+    detail: "Understand how Core 0 and Core 1 run independent workloads concurrently.",
+    plain:
+      "The RP2040 packs two ARM Cortex-M0+ cores running at 133 MHz. In arduino-pico, simply defining setup1() and loop1() launches code on Core 1 while setup()/loop() stays on Core 0. Here a non-blocking dual-loop scheduler previews that parallel heartbeat & telemetry split right in the browser.",
+    keywords: {
+      "setup1() / loop1()": "arduino-pico entry points executed independently on Core 1.",
+      "Mutex / FIFO": "Use rp2040.fifo or locks when sharing variables across cores.",
+      "Cortex-M0+": "32-bit dual-core ARM processor inside the RP2040 chip.",
+    },
+    code: `const int LED = 25;
+unsigned long lastBlink = 0, lastLog = 0;
+int state = LOW, samples = 0;
+
+void core1Heartbeat() {
+  state = !state;
+  digitalWrite(LED, state);
+}
+
+void core0Sample() {
+  samples++;
+  Serial.print("[Core 0] Sample #");
+  Serial.print(samples);
+  Serial.print(" Die=");
+  Serial.print(analogReadTemp(), 1);
+  Serial.println("C");
+}
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("RP2040 Dual-Core Pattern Ready");
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (now - lastBlink >= 300) { lastBlink = now; core1Heartbeat(); }
+  if (now - lastLog >= 900) { lastLog = now; core0Sample(); }
+}`,
+    parts: [{ type: "led", id: "led1", pin: 25, color: "green", label: "GP25 LED" }],
+    expected: "GP25 blinks every 300 ms independently of 900 ms die-temperature logging.",
+    exercise: "On a real Pico, move core1Heartbeat() into setup1() and loop1() in arduino-pico.",
+    reference: PICO("Multicore", "multicore.html"),
+    q: [
+      "Which functions launch code on the second RP2040 core in arduino-pico?",
+      "setup1() and loop1()",
+      "main2() and run2()",
+      "coreB()",
+      "The arduino-pico core automatically schedules setup1() and loop1() on Core 1.",
+    ],
+  },
+  {
+    id: 24,
+    title: "Programmable I/O (PIO) Basics",
+    heading: "Deterministic custom hardware timing on RP2040",
+    example: "Cycle-accurate pulse generation concept & timing log",
+    detail: "Discover how 8 PIO state machines emulate protocols like NeoPixel, I2S & VGA.",
+    plain:
+      "RP2040's standout feature is Programmable I/O (PIO): 2 PIO blocks with 4 state machines each (8 total). Tiny 9-instruction assembly programs execute deterministically in exact clock cycles independent of interrupts — letting Pico generate rock-solid WS2812B LED, DPI video, or custom serial signals.",
+    keywords: {
+      "PIO State Machine": "Tiny independent hardware co-processor executing deterministic I/O instructions.",
+      "8 state machines": "Two PIO blocks × four state machines available on every RP2040.",
+      "Zero jitter": "Exact cycle timing unaffected by main CPU interrupts or loops.",
+    },
+    code: `const int OUT_PIN = 15;
+int cycle = 0;
+
+void setup() {
+  pinMode(OUT_PIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("PIO Timing Concept (SM0 on GP15)");
+  Serial.println("9 instructions: out, jmp, set, pull, push, wait, in, mov, irq");
+}
+
+void loop() {
+  cycle++;
+  digitalWrite(OUT_PIN, HIGH);
+  delay(150);
+  digitalWrite(OUT_PIN, LOW);
+  delay(150);
+  Serial.print("SM0 deterministic pulse #");
+  Serial.println(cycle);
+}`,
+    parts: [{ type: "led", id: "led1", pin: 15, color: "cyan", label: "PIO Out (GP15)" }],
+    expected: "GP15 pulses cleanly while Serial lists the 9 RP2040 PIO opcodes.",
+    exercise: "Read Raspberry Pi's PIO guide to see how WS2812B runs in 4 PIO instructions.",
+    reference: PICO("PIO Programs", "pio.html"),
+    q: [
+      "How many independent PIO state machines does the RP2040 chip include?",
+      "8 (two PIO blocks × 4 state machines)",
+      "1 shared timer",
+      "32 CPU cores",
+      "Every RP2040 provides 2 PIO blocks containing 4 deterministic state machines each (8 total).",
     ],
   },
 ];

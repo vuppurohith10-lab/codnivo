@@ -70,10 +70,10 @@ header nav {
   padding: 4px;
 }
 header nav button {
-  padding: 11px clamp(9px, 0.95vw, 16px);
-  gap: 7px;
+  padding: 9px clamp(6px, 0.65vw, 11px);
+  gap: 5px;
   border-radius: 9px;
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 header nav button.active,
@@ -135,19 +135,19 @@ header button[title="Toggle theme"] {
     flex: none;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 1080px) {
   #root > header nav {
     display: grid;
-    grid-template-columns: 1fr 1.1fr 1fr 1.15fr;
+    grid-template-columns: 1fr 1.15fr 1fr 1fr;
     gap: 3px;
   }
-  #root > header nav button:nth-child(n + 2):nth-child(-n + 7) {
+  #root > header nav button:nth-child(n + 2):nth-child(-n + 10) {
     display: none;
   }
-  #root > header nav button:nth-child(8) {
+  #root > header nav button:nth-child(11) {
     order: 3;
   }
-  #root > header nav button:nth-child(9) {
+  #root > header nav button:nth-child(12) {
     order: 4;
   }
   .trackSelect {
@@ -684,6 +684,23 @@ main.featuredHub {
 @media (max-width: 780px) {
   main.featuredHub {
     padding-top: 18px;
+  }
+  .featuredHub .featuredTabs.motionRail {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .featuredHub .featuredTabs.motionRail::-webkit-scrollbar {
+    display: none;
+  }
+  .featuredHub .featuredTabs.motionRail button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 13px;
+    font-size: 13px;
   }
   .featuredHub .hubSeparateLists {
     grid-template-columns: minmax(0, 1fr);

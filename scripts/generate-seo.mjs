@@ -6,6 +6,9 @@ import {
   pythonProjectsCount,
 } from "../src/courses/python/python-course.js";
 import { rpiLessons, rpiModules, rpiStages } from "../src/courses/rpi/rpi-course.js";
+import { gitLessons, gitModules, gitStages } from "../src/courses/git/git-course.js";
+import { javaLessons, javaModules, javaStages } from "../src/courses/java/java-course.js";
+import { stm32Lessons, stm32Modules, stm32Stages } from "../src/courses/stm32/stm32-course.js";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { core, modules, stages } from "../src/courses/c/catalog.js";
@@ -634,7 +637,7 @@ const syllabusHub = `<!doctype html>
       ${headerHtml("/?page=library", "Open Dashboard")}
       <span class="badge">Learn Embedded Systems from Scratch</span>
       <h1>Choose a Syllabus</h1>
-      <p>Choose C programming, Arduino Uno R3, ESP32 or Raspberry Pi Pico. Each course has its own lessons and labs.</p>
+      <p>Choose C, Python 3, Java, Git &amp; GitHub, Arduino Uno R3, ESP32, Raspberry Pi Pico, STM32 Nucleo-F401RE, or Raspberry Pi 4. Each track has its own syllabus and interactive lab.</p>
       <div class="chooser">
         <a class="trackCard" href="/syllabus/c">
           <span class="badge">Track 1 · Software Foundations</span>
@@ -671,6 +674,24 @@ const syllabusHub = `<!doctype html>
           <h2>Raspberry Pi 4 Syllabus</h2>
           <p>${rpiLessons.length} labs across ${rpiModules.length} modules — GPIO, I²C sensors, SPI TFT LCD, MCP3008, NeoPixels &amp; Pi Camera vision.</p>
           <span class="go">View Raspberry Pi Syllabus (${rpiModules.length} modules) →</span>
+        </a>
+        <a class="trackCard" href="/syllabus/git">
+          <span class="badge">Track 7 · Version Control</span>
+          <h2>Git &amp; GitHub Syllabus</h2>
+          <p>${gitLessons.length} timestamped lessons across ${gitModules.length} modules — init, staging, commits, branches, conflicts, rebase &amp; PRs.</p>
+          <span class="go">View Git &amp; GitHub Syllabus (${gitModules.length} modules) →</span>
+        </a>
+        <a class="trackCard" href="/syllabus/java">
+          <span class="badge">Track 8 · OOP &amp; JVM</span>
+          <h2>Java 21 Syllabus</h2>
+          <p>${javaLessons.length} lessons across ${javaModules.length} modules — variables, loops, games, OOP, collections, files &amp; multithreading.</p>
+          <span class="go">View Java Syllabus (${javaModules.length} modules) →</span>
+        </a>
+        <a class="trackCard" href="/syllabus/stm32">
+          <span class="badge">Track 9 · ARM Cortex-M4</span>
+          <h2>STM32 Nucleo-F401RE Syllabus</h2>
+          <p>${stm32Lessons.length} labs across ${stm32Modules.length} modules — HAL GPIO, USART2, 12-bit ADC, timers/PWM, I2C, EXTI, DMA, IWDG &amp; Flash.</p>
+          <span class="go">View STM32 Syllabus (${stm32Modules.length} modules) →</span>
         </a>
       </div>
       ${footerHtml}
@@ -852,6 +873,9 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/esp32`, priority: "0.9" },
   { loc: `${site}/syllabus/pico`, priority: "0.9" },
   { loc: `${site}/syllabus/rpi`, priority: "0.9" },
+  { loc: `${site}/syllabus/git`, priority: "0.9" },
+  { loc: `${site}/syllabus/java`, priority: "0.9" },
+  { loc: `${site}/syllabus/stm32`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
   { loc: `${site}/wiring`, priority: "0.7" },
@@ -1014,6 +1038,21 @@ const syllabusRpi = `<!doctype html>
 </html>
 `;
 writeFileSync(path.join(syllabusDir, "rpi.html"), syllabusRpi);
+
+function buildExtraSyllabus(slug, title, badge, intro, stageList, modList, launchHref, launchLabel) {
+  const sections = stageList.map(([stageName, summary], sIdx) => {
+    const mods = modList.filter((m) => m.stage === sIdx).map((m) => {
+      const items = m.items.map((item) => `<li><a href="/?page=${slug}&amp;${slug === "stm32" ? "lab" : "lesson"}=${item.id}">${esc(item.title)}</a></li>`).join("\n            ");
+      return `<section class="mod"><h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3><p>${esc(m.goal)}</p><ul class="grid">${items}</ul></section>`;
+    }).join("\n");
+    return `<section><h2>Stage ${sIdx + 1}: ${esc(stageName)}</h2><p>${esc(summary)}</p>${mods}</section>`;
+  }).join("\n");
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
+}
+writeFileSync(path.join(syllabusDir, "git.html"), buildExtraSyllabus("git", "Git & GitHub Syllabus", "Track 7 · Version Control", `${gitLessons.length} timestamped lessons across ${gitModules.length} modules and ${gitStages.length} stages.`, gitStages, gitModules, "/?page=git&lesson=0", "Start Git Course"));
+writeFileSync(path.join(syllabusDir, "java.html"), buildExtraSyllabus("java", "Java 21 Syllabus", "Track 8 · OOP & JVM", `${javaLessons.length} lessons across ${javaModules.length} modules and ${javaStages.length} stages with hands-on projects.`, javaStages, javaModules, "/?page=java&lesson=0", "Start Java Course"));
+writeFileSync(path.join(syllabusDir, "stm32.html"), buildExtraSyllabus("stm32", "STM32 Nucleo-F401RE Syllabus", "Track 9 · ARM Cortex-M4", `${stm32Lessons.length} labs across ${stm32Modules.length} modules and ${stm32Stages.length} stages — from blinking PA5 to Smart Monitor capstone.`, stm32Stages, stm32Modules, "/?page=stm32&lab=0", "Open STM32 Lab"));
+
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + c/python/arduino/esp32/pico/rpi, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length + rpiPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + 9 tracks, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length + rpiPages.length} /learn/* pages.`,
 );

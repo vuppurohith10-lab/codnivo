@@ -186,7 +186,7 @@ try {
     if (key === "Windows") {
       await page.getByTitle("Bookmark lesson").click();
       await platform.selectOption("Browser");
-      await click("Bookmarks");
+      await click("Saved");
       await click("Setup guide · Add GCC to Windows Path");
       assert.equal(await platform.inputValue(), "Windows");
       await page.getByTitle("Remove bookmark").click();
@@ -228,7 +228,7 @@ try {
     name: /Start your first course|Continue where you left off/,
   });
   await start.waitFor();
-  assert.equal(await page.locator(".featuredCard:visible").count(), 6);
+  assert.equal(await page.locator(".featuredCard:visible").count(), 9);
   assert.equal(await page.evaluate(() => localStorage.getItem("guest")), null);
   assert.equal(await page.locator(".hero").count(), 0);
   await page.screenshot({
@@ -270,7 +270,7 @@ try {
       .then((x) => x.startsWith("1 of 145")),
     true,
   );
-  await click("Bookmarks");
+  await click("Saved");
   await click("Lesson 01 · Introduction to C");
 
   const tab = (t) =>

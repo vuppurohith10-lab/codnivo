@@ -52,6 +52,10 @@ import { AuthHeroShowcase } from "./components/AuthStage.jsx";
 import "./styles/auth-stage.css";
 import "./styles/interface.css";
 import "./styles/interactions.css";
+import "./styles/track-shell.css";
+import "./styles/git.css";
+import "./styles/java.css";
+import "./styles/stm32.css";
 const LearningHub = lazy(() => import("./components/LearningHub.jsx"));
 const ArduinoCourse = lazy(() => import("./courses/arduino/ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./courses/pico/PicoCourse.jsx"));
@@ -59,9 +63,25 @@ const PythonCourse = lazy(() => import("./courses/python/PythonCourse.jsx"));
 const PythonLab = lazy(() => import("./courses/python/PythonLab.jsx"));
 const RpiCourse = lazy(() => import("./courses/rpi/RpiCourse.jsx"));
 const RpiLab = lazy(() => import("./courses/rpi/RpiLab.jsx"));
+const GitCourse = lazy(() => import("./courses/git/GitCourse.jsx"));
+const GitLab = lazy(() => import("./courses/git/GitLab.jsx"));
+const JavaCourse = lazy(() => import("./courses/java/JavaCourse.jsx"));
+const JavaLab = lazy(() => import("./courses/java/JavaLab.jsx"));
+const Stm32Course = lazy(() => import("./courses/stm32/Stm32Course.jsx"));
+const Stm32Lab = lazy(() => import("./courses/stm32/Stm32Lab.jsx"));
 import { picoLessons, picoModules } from "./courses/pico/pico-course.js";
 import { pythonLessons } from "./courses/python/python-course.js";
 import { rpiLessons } from "./courses/rpi/rpi-course.js";
+import { gitLessons } from "./courses/git/git-course.js";
+import { javaLessons } from "./courses/java/java-course.js";
+import { stm32Lessons } from "./courses/stm32/stm32-course.js";
+const readTrack = (key, pool) => {
+  let raw;
+  try { raw = JSON.parse(storageGet(key)); } catch {}
+  const valid = (n) => Number.isInteger(n) && !!pool[n];
+  const list = (a) => (Array.isArray(a) ? [...new Set(a.filter(valid))] : []);
+  return { current: valid(raw?.current) ? raw.current : 0, done: list(raw?.done), saved: list(raw?.saved), answers: raw?.answers ?? {} };
+};
 const readRpi = () => {
   let raw;
   try {
@@ -106,7 +126,7 @@ const readPico = () => {
 };
 const Esp32Course = lazy(() => import("./courses/esp32/Esp32Course.jsx"));
 const ArduinoLab = lazy(() => import("./simulators/hardware/ArduinoLab.jsx"));
-const boardLabs = { arduino: 31, esp32: 20 };
+const boardLabs = { arduino: 37, esp32: 26 };
 function boardProgress(track) {
   const valid = (n) => Number.isInteger(n) && n >= 0 && n < boardLabs[track];
   try {
@@ -250,6 +270,9 @@ function parseUrlRoute() {
     trackParam === "c" ||
     trackParam === "python" ||
     trackParam === "rpi" ||
+    trackParam === "git" ||
+    trackParam === "java" ||
+    trackParam === "stm32" ||
     trackParam === "arduino" ||
     trackParam === "esp32" ||
     trackParam === "pico"
@@ -257,34 +280,33 @@ function parseUrlRoute() {
       : null;
   const pageParam = q.get("page");
   const page =
-    pageParam === "rpi"
-      ? "RPi"
-      : pageParam === "python"
-        ? "Python"
-        : pageParam === "pico"
-          ? "Pico"
-          : pageParam === "compiler"
-            ? "Compiler"
-            : pageParam === "bookmarks"
-              ? "Bookmarks"
-              : pageParam === "arduino"
-                ? "Arduino"
-                : pageParam === "esp32"
-                  ? "ESP32"
-                  : pageParam === "library"
-                    ? "Library"
-                    : "Course";
+    pageParam === "git"
+      ? "Git"
+      : pageParam === "java"
+        ? "Java"
+        : pageParam === "stm32"
+          ? "STM32"
+          : pageParam === "rpi"
+            ? "RPi"
+            : pageParam === "python"
+              ? "Python"
+              : pageParam === "pico"
+                ? "Pico"
+                : pageParam === "compiler"
+                  ? "Compiler"
+                  : pageParam === "bookmarks"
+                    ? "Bookmarks"
+                    : pageParam === "arduino"
+                      ? "Arduino"
+                      : pageParam === "esp32"
+                        ? "ESP32"
+                        : pageParam === "library"
+                          ? "Library"
+                          : "Course";
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
     labId !== null ||
-    pageParam === "compiler" ||
-    pageParam === "bookmarks" ||
-    pageParam === "arduino" ||
-    pageParam === "esp32" ||
-    pageParam === "pico" ||
-    pageParam === "python" ||
-    pageParam === "rpi" ||
-    pageParam === "library";
+    ["compiler", "bookmarks", "arduino", "esp32", "pico", "python", "rpi", "git", "java", "stm32", "library"].includes(pageParam);
   return {
     labId:
       page === "Pico" && picoLessons[labId ?? lessonId]
@@ -293,15 +315,21 @@ function parseUrlRoute() {
     lessonId:
       page === "Pico"
         ? null
-        : page === "RPi"
-          ? (lessonId !== null && rpiLessons[lessonId] ? lessonId : labId !== null && rpiLessons[labId] ? labId : 0)
-          : page === "Python"
-            ? (lessonId !== null && pythonLessons[lessonId] ? lessonId : 0)
-            : page === "Arduino" || page === "ESP32"
-              ? (labId ?? lessonId)
-              : lessonId !== null && lessons[lessonId]
-                ? lessonId
-                : null,
+        : page === "Git"
+          ? (lessonId !== null && gitLessons[lessonId] ? lessonId : 0)
+          : page === "Java"
+            ? (lessonId !== null && javaLessons[lessonId] ? lessonId : 0)
+            : page === "STM32"
+              ? (labId !== null && stm32Lessons[labId] ? labId : lessonId !== null && stm32Lessons[lessonId] ? lessonId : 0)
+              : page === "RPi"
+                ? (lessonId !== null && rpiLessons[lessonId] ? lessonId : labId !== null && rpiLessons[labId] ? labId : 0)
+                : page === "Python"
+                  ? (lessonId !== null && pythonLessons[lessonId] ? lessonId : 0)
+                  : page === "Arduino" || page === "ESP32"
+                    ? (labId ?? lessonId)
+                    : lessonId !== null && lessons[lessonId]
+                      ? lessonId
+                      : null,
     tab,
     track,
     page,
@@ -323,13 +351,24 @@ function buildUrl(page, lessonId, tab, track = null) {
       track === "c" ||
       track === "python" ||
       track === "rpi" ||
+      track === "git" ||
+      track === "java" ||
+      track === "stm32" ||
       track === "arduino" ||
       track === "esp32" ||
       track === "pico"
     )
       q.set("track", track);
   } else if (page === "Bookmarks") q.set("page", "bookmarks");
-  else if (page === "RPi") {
+  else if (page === "Git" || page === "Java") {
+    q.set("page", page.toLowerCase());
+    if (Number.isInteger(lessonId) && lessonId >= 0) q.set("lesson", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
+  } else if (page === "STM32") {
+    q.set("page", "stm32");
+    if (Number.isInteger(lessonId) && lessonId >= 0) q.set("lab", String(lessonId));
+    if (tab && tab !== "lesson") q.set("tab", tab);
+  } else if (page === "RPi") {
     q.set("page", "rpi");
     if (Number.isInteger(lessonId) && lessonId >= 0)
       q.set("lesson", String(lessonId));
@@ -705,9 +744,12 @@ function Auth({ config, login, guest, dark, toggle }) {
         <div>
           <a href="/syllabus/c">C Syllabus</a>
           <a href="/syllabus/python">Python Syllabus</a>
+          <a href="/syllabus/java">Java Syllabus</a>
+          <a href="/syllabus/git">Git Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
           <a href="/syllabus/pico">Pico Syllabus</a>
+          <a href="/syllabus/stm32">STM32 Syllabus</a>
           <a href="/syllabus/rpi">Raspberry Pi Syllabus</a>
         </div>
         <div>
@@ -1009,6 +1051,9 @@ function App() {
   }
   const [celebrateC, setCelebrateC] = state(false);
   const [activeTrack, setActiveTrack] = state(() => {
+    if (initialRoute.page === "Git") return "git";
+    if (initialRoute.page === "Java") return "java";
+    if (initialRoute.page === "STM32") return "stm32";
     if (initialRoute.page === "RPi") return "rpi";
     if (initialRoute.page === "Python") return "python";
     if (initialRoute.page === "Arduino") return "arduino";
@@ -1017,7 +1062,7 @@ function App() {
     if (initialRoute.page === "Compiler" && initialRoute.track)
       return initialRoute.track;
     const stored = storageGet("activeTrack");
-    return ["python", "rpi", "arduino", "esp32", "pico"].includes(stored) ? stored : "c";
+    return ["python", "rpi", "git", "java", "stm32", "arduino", "esp32", "pico"].includes(stored) ? stored : "c";
   });
   const [ardLessonId, setArdLessonId] = state(() =>
     initialRoute.page === "Arduino" && initialRoute.lessonId !== null
@@ -1095,6 +1140,21 @@ function App() {
     syncUrl("Compiler", rpiId, "lesson", false, "rpi");
     window.scrollTo(0, 0);
   }
+  const [gitProgress] = state(() => readTrack("codnivo_git_progress", gitLessons));
+  const [javaProgress] = state(() => readTrack("codnivo_java_progress", javaLessons));
+  const [stm32Progress] = state(() => readTrack("codnivo_stm32_progress", stm32Lessons));
+  const [gitId, setGitId] = state(() => initialRoute.page === "Git" ? (initialRoute.lessonId ?? gitProgress.current) : gitProgress.current);
+  const [javaId, setJavaId] = state(() => initialRoute.page === "Java" ? (initialRoute.lessonId ?? javaProgress.current) : javaProgress.current);
+  const [stm32Id, setStm32Id] = state(() => initialRoute.page === "STM32" ? (initialRoute.lessonId ?? stm32Progress.current) : stm32Progress.current);
+  const [gitTab, setGitTab] = state(() => initialRoute.page === "Git" ? initialRoute.tab : "lesson");
+  const [javaTab, setJavaTab] = state(() => initialRoute.page === "Java" ? initialRoute.tab : "lesson");
+  const [stm32Tab, setStm32Tab] = state(() => initialRoute.page === "STM32" ? initialRoute.tab : "lesson");
+  function openGit(n = gitId, nextTab = "lesson") { setGitTab(nextTab); setDemo(null); setActiveTrack("git"); setGitId(n); V("Git"); syncUrl("Git", n, nextTab); window.scrollTo(0, 0); }
+  function openJava(n = javaId, nextTab = "lesson") { setJavaTab(nextTab); setDemo(null); setActiveTrack("java"); setJavaId(n); V("Java"); syncUrl("Java", n, nextTab); window.scrollTo(0, 0); }
+  function openStm32(n = stm32Id, nextTab = "lesson") { setStm32Tab(nextTab); setDemo(null); setActiveTrack("stm32"); setStm32Id(n); V("STM32"); syncUrl("STM32", n, nextTab); window.scrollTo(0, 0); }
+  function gitSimulator() { setDemo(null); setActiveTrack("git"); V("Compiler"); syncUrl("Compiler", gitId, "lesson", false, "git"); window.scrollTo(0, 0); }
+  function javaSimulator() { setDemo(null); setActiveTrack("java"); V("Compiler"); syncUrl("Compiler", javaId, "lesson", false, "java"); window.scrollTo(0, 0); }
+  function stm32Simulator() { setDemo(null); setActiveTrack("stm32"); V("Compiler"); syncUrl("Compiler", stm32Id, "lesson", false, "stm32"); window.scrollTo(0, 0); }
   function openPico(n = picoId, nextTab = "lesson") {
     setPicoTab(nextTab);
     setDemo(null);
@@ -1480,6 +1540,9 @@ function App() {
   const currentActivity = {
     c: "C Programming · " + l.title,
     python: "Python 3 · " + (pythonLessons[pyId]?.title ?? "Lesson 01"),
+    java: "Java · " + (javaLessons[javaId]?.title ?? "Lesson 01"),
+    git: "Git & GitHub · " + (gitLessons[gitId]?.title ?? "Lesson 01"),
+    stm32: "STM32 Nucleo · " + (stm32Lessons[stm32Id]?.title ?? "Lab 01"),
     rpi: "Raspberry Pi 4 · " + (rpiLessons[rpiId]?.title ?? "Lab 01"),
     arduino: "Arduino Uno R3 · Lab " + pad(ardLessonId ?? 0),
     esp32: "ESP32 DevKit V1 · Lab " + pad(espLessonId ?? 0),
@@ -1488,6 +1551,9 @@ function App() {
   function openStudyItem({ track, id: item }) {
     if (track === "c") return go(item);
     if (track === "python") return openPython(item);
+    if (track === "java") return openJava(item);
+    if (track === "git") return openGit(item);
+    if (track === "stm32") return openStm32(item);
     if (track === "rpi") return openRpi(item);
     if (track === "pico") return openPico(item);
     const esp = track === "esp32";
@@ -1501,6 +1567,9 @@ function App() {
   }
   function navigate(name) {
     setDemo(null);
+    if (name === "Git") return openGit();
+    if (name === "Java") return openJava();
+    if (name === "STM32") return openStm32();
     if (name === "RPi") return openRpi();
     if (name === "Python") return openPython();
     if(name==="Pico")return openPico();
@@ -1528,22 +1597,25 @@ function App() {
   }
   const nav = [
     ["Library", Layers, "Courses"],
-    ["Course", BookOpen, "C Course"],
+    ["Course", BookOpen, "C"],
     ["Python", CodeXml, "Python"],
+    ["Java", CodeXml, "Java"],
+    ["Git", CodeXml, "Git"],
     ["Arduino", Cpu, "Arduino"],
     ["ESP32", Cpu, "ESP32"],
     ["Pico", Cpu, "Pico"],
+    ["STM32", Cpu, "STM32"],
     ["RPi", Cpu, "Pi 4"],
     [
       "Compiler",
       Terminal,
       activeTrack === "c"
         ? "Compiler"
-        : activeTrack === "python"
+        : activeTrack === "python" || activeTrack === "java"
           ? "Runner"
-          : "Simulator",
+          : "Lab",
     ],
-    ["Bookmarks", Bookmark, "Bookmarks"],
+    ["Bookmarks", Bookmark, "Saved"],
   ];
   return (
     <>
@@ -1568,11 +1640,11 @@ function App() {
             <select
               className="trackSelect"
               aria-label="Switch course"
-              value={nav.slice(1, 7).some(([name]) => page === name) ? page : ""}
+              value={nav.slice(1, 10).some(([name]) => page === name) ? page : ""}
               onChange={(event) => navigate(event.target.value)}
             >
               <option value="" disabled>Tracks</option>
-              {nav.slice(1, 7).map(([name, , text]) => (
+              {nav.slice(1, 10).map(([name, , text]) => (
                 <option key={name} value={name}>{text}</option>
               ))}
             </select>
@@ -1612,6 +1684,9 @@ function App() {
                 type="button"
                 className="featuredPrimaryBtn"
                 onClick={() => {
+                  if (activeTrack === "git") return openGit();
+                  if (activeTrack === "java") return openJava();
+                  if (activeTrack === "stm32") return openStm32();
                   if (activeTrack === "rpi") return openRpi();
                   if (activeTrack === "python") return openPython();
                   if (activeTrack === "pico") return openPico();
@@ -1847,6 +1922,74 @@ function App() {
                 />
               </CourseCard>
             )}
+            {(hubCategory === "all" || hubCategory === "software") && (
+              <CourseCard
+                type="button"
+                className="featuredCard java"
+                onClick={() => openJava()}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-java.jpg"
+                    alt="Java ceramic coffee cup beside frosted object-oriented class blocks"
+                    loading="eager"
+                  />
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <TrackInfo
+                  title="Java"
+                  description="71 lessons from variables &amp; OOP to collections, files &amp; threads."
+                  completed={javaProgress.done.length}
+                  total={javaLessons.length}
+                  unit="lessons"
+                />
+              </CourseCard>
+            )}
+            {(hubCategory === "all" || hubCategory === "software") && (
+              <CourseCard
+                type="button"
+                className="featuredCard git"
+                onClick={() => openGit()}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-git.jpg"
+                    alt="Git commit branch graph floating beside diff window"
+                    loading="eager"
+                  />
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <TrackInfo
+                  title="Git &amp; GitHub"
+                  description="Commits, branches, conflicts, rebase, stash &amp; Pull Requests."
+                  completed={gitProgress.done.length}
+                  total={gitLessons.length}
+                  unit="lessons"
+                />
+              </CourseCard>
+            )}
+            {(hubCategory === "all" || hubCategory === "hardware") && (
+              <CourseCard
+                type="button"
+                className="featuredCard stm32"
+                onClick={() => openStm32()}
+              >
+                <div className="featuredCardMedia">
+                  <img
+                    src="/course-stm32.jpg"
+                    alt="STM32 Nucleo-F401RE ARM Cortex-M4 board with OLED module"
+                    loading="lazy"
+                  />
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <TrackInfo
+                  title="STM32 Nucleo"
+                  description="ARM Cortex-M4 HAL: GPIO, UART, ADC, PWM, DMA, IWDG &amp; Flash."
+                  completed={stm32Progress.done.length}
+                  total={stm32Lessons.length}
+                />
+              </CourseCard>
+            )}
             {(hubCategory === "all" || hubCategory === "hardware") && (
               <CourseCard
                 type="button"
@@ -2064,12 +2207,48 @@ function App() {
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
+                  <button type="button" className="hubQuickCard git" onClick={gitSimulator}>
+                    <span className="hubQuickIcon"><Terminal aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Git &amp; GitHub Terminal</h3>
+                      <p>Practice commits, branches, conflicts, stash &amp; PRs safely.</p>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="hubQuickCard java" onClick={javaSimulator}>
+                    <span className="hubQuickIcon"><CodeXml aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>Java Browser IDE</h3>
+                      <p>Run Main.java examples with Scanner stdin and diagnostics.</p>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="hubQuickCard stm32" onClick={stm32Simulator}>
+                    <span className="hubQuickIcon"><Cpu aria-hidden="true" /></span>
+                    <div className="hubQuickBody">
+                      <h3>STM32 Nucleo HAL Lab</h3>
+                      <p>Interactive PA5, USART2, ADC, PWM, DMA, IWDG &amp; LCD1602.</p>
+                    </div>
+                    <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                  </button>
                 </div>
               </section>
             </div>
           )}
 
         </main>
+      ) : page==="Git" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading Git &amp; GitHub course…</main>}>
+          <GitCourse initialLesson={gitId} initialTab={gitTab} onRoute={(n, t) => syncUrl("Git", n, t, true)} learnerName={user?.name || ""} isGuest={!user} />
+        </Suspense>
+      ) : page==="Java" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading Java course…</main>}>
+          <JavaCourse initialLesson={javaId} initialTab={javaTab} onRoute={(n, t) => syncUrl("Java", n, t, true)} learnerName={user?.name || ""} isGuest={!user} />
+        </Suspense>
+      ) : page==="STM32" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading STM32 Nucleo course…</main>}>
+          <Stm32Course initialLesson={stm32Id} initialTab={stm32Tab} onRoute={(n, t) => syncUrl("STM32", n, t, true)} learnerName={user?.name || ""} isGuest={!user} />
+        </Suspense>
       ) : page==="RPi" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Raspberry Pi 4 course…</main>}>
           <RpiCourse
@@ -2686,15 +2865,21 @@ function App() {
         <article className={page === "Compiler" && activeTrack !== "c" ? "standalone labPage" : "standalone"} key={page}>
           <h1>
             {page === "Compiler"
-              ? activeTrack === "rpi"
-                ? "Raspberry Pi 4 3D Simulator"
-                : activeTrack === "python"
-                  ? "Python 3 Browser Runner"
-                  : activeTrack==="pico" ? "Raspberry Pi Pico 3D Simulator" : activeTrack === "esp32"
-                    ? "ESP32 DevKit V1 3D Simulator"
-                    : activeTrack === "arduino"
-                      ? "Arduino Uno R3 3D Simulator"
-                      : "C Compiler"
+              ? activeTrack === "git"
+                ? "Git & GitHub Terminal"
+                : activeTrack === "java"
+                  ? "Java 21 Browser IDE"
+                  : activeTrack === "stm32"
+                    ? "STM32 Nucleo-F401RE HAL Lab"
+                    : activeTrack === "rpi"
+                      ? "Raspberry Pi 4 3D Simulator"
+                      : activeTrack === "python"
+                        ? "Python 3 Browser Runner"
+                        : activeTrack==="pico" ? "Raspberry Pi Pico 3D Simulator" : activeTrack === "esp32"
+                          ? "ESP32 DevKit V1 3D Simulator"
+                          : activeTrack === "arduino"
+                            ? "Arduino Uno R3 3D Simulator"
+                            : "C Compiler"
               : "Bookmarks"}
           </h1>
           {page === "Compiler" ? (
@@ -2753,6 +2938,15 @@ function App() {
                 <button type="button" aria-pressed={activeTrack==="rpi"} onClick={rpiSimulator}>
                   <Cpu aria-hidden="true"/> Raspberry Pi 4
                 </button>
+                <button type="button" aria-pressed={activeTrack==="stm32"} onClick={stm32Simulator}>
+                  <Cpu aria-hidden="true"/> STM32 Nucleo
+                </button>
+                <button type="button" aria-pressed={activeTrack==="java"} onClick={javaSimulator}>
+                  <CodeXml aria-hidden="true"/> Java 21
+                </button>
+                <button type="button" aria-pressed={activeTrack==="git"} onClick={gitSimulator}>
+                  <Terminal aria-hidden="true"/> Git &amp; GitHub
+                </button>
               </MotionRail>
               <SandboxProjects key={activeTrack + (demo?.id ?? "")} track={activeTrack}
                 disabled={activeTrack === "c" && !!demo}
@@ -2774,7 +2968,19 @@ function App() {
                         : activeTrack === "c" ? "C17 Compiler" : "3D sandbox"
                   }
                 />
-              {activeTrack === "rpi" ? (
+              {activeTrack === "git" ? (
+                <Suspense fallback={<p role="status">Loading Git &amp; GitHub terminal…</p>}>
+                  <GitLab key="git-pg" starter={"git init\ngit status\ngit add .\ngit commit -m \"First commit\"\ngit log --oneline"} title="Git Sandbox Terminal" />
+                </Suspense>
+              ) : activeTrack === "java" ? (
+                <Suspense fallback={<p role="status">Loading Java IDE…</p>}>
+                  <JavaLab key="java-pg" starter={javaLessons[0].code} title="Main.java Sandbox" />
+                </Suspense>
+              ) : activeTrack === "stm32" ? (
+                <Suspense fallback={<p role="status">Loading STM32 Nucleo simulator…</p>}>
+                  <Stm32Lab key="stm32-pg" starter={stm32Lessons[19].code} title="Nucleo-F401RE Smart Monitor" />
+                </Suspense>
+              ) : activeTrack === "rpi" ? (
                 <Suspense fallback={<p role="status">Loading Raspberry Pi 4 simulator…</p>}>
                   <RpiLab key="rpi-pg" exampleName="Traffic light" />
                 </Suspense>
@@ -2982,9 +3188,12 @@ function App() {
         <div>
           <a href="/syllabus/c">C Syllabus</a>
           <a href="/syllabus/python">Python Syllabus</a>
+          <a href="/syllabus/java">Java Syllabus</a>
+          <a href="/syllabus/git">Git Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
           <a href="/syllabus/pico">Pico Syllabus</a>
+          <a href="/syllabus/stm32">STM32 Syllabus</a>
           <a href="/syllabus/rpi">Raspberry Pi Syllabus</a>
           <a href="/learn/">All lessons</a>
           <button type="button" onClick={() => M("contact")}>

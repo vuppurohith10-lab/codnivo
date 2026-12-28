@@ -173,7 +173,7 @@ app.use(
 app.use((req, res, next) => {
   res.set(
     "Permissions-Policy",
-    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), midi=(), serial=(), hid=(), clipboard-read=()",
+    "accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), display-capture=(), midi=(), serial=(), hid=(), clipboard-read=()",
   );
   res.set("X-DNS-Prefetch-Control", "off");
   res.set("X-Permitted-Cross-Domain-Policies", "none");

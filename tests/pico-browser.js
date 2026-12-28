@@ -30,7 +30,7 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const lab = (n) => origin + "/?page=pico&lab=" + n;
   await page.goto(origin + "/syllabus/pico");
-  assert.equal(await page.locator(".mod a[href*='?page=pico']").count(), 20);
+  assert.equal(await page.locator(".mod a[href*='?page=pico']").count(), 25);
   await page.goto(origin + "/?page=library");
   await page.locator(".featuredCard.pico").waitFor();
   await page.screenshot({ path: "/tmp/cod-pico-hub.png", fullPage: true });
@@ -62,7 +62,7 @@ try {
   await button("Courses").click();
   await page.locator(".featuredCard.pico").click();
   await page.locator(".picoHero").waitFor();
-  assert.equal(await page.locator("aside .module:visible").count(), 10);
+  assert.equal(await page.locator("aside .module:visible").count(), 12);
   await page.screenshot({ path: "/tmp/cod-pico-course.png" });
   await button("Start").click();
   await page
@@ -91,11 +91,11 @@ try {
     .getByRole("heading", { name: picoLessons[0].title, exact: true })
     .waitFor();
   await page.reload();
-  await page.getByText("Quiz score · 1 / 20 correct").waitFor();
-  await button("Bookmarks").click();
+  await page.getByText("Quiz score · 1 / 25 correct").waitFor();
+  await button("Saved").click();
   await page.locator(".saved button").first().click();
   await page.locator(".picoHero").waitFor();
-  await button("Simulator").click();
+  await button("Lab").click();
   await page.locator(".benchWorld").waitFor();
   await button("Start").click();
   await page.locator('.bench input[type="range"]').first().fill("4095");

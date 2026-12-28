@@ -83,7 +83,7 @@ function BoardGuide({ lesson }) {
           <strong>Your first Raspberry Pi 4 run</strong>
           <ol>
             <li>
-              Click <b>Launch Raspberry Pi Simulator</b> below — zero board, SD card,
+              The <b>Raspberry Pi 4 3D Simulator</b> loads directly below — zero board, SD card,
               or sign-in required.
             </li>
             <li>

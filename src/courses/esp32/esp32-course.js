@@ -28,6 +28,8 @@ export const esp32ModuleDefs = [
   { name: "Flash & deep sleep", goal: "Persist data in Flash/EEPROM and wake ESP32 on a timer.", stage: 4, ids: [15, 16] },
   { name: "Wi-Fi & networking", goal: "Connect in Station mode and broadcast a SoftAP hotspot.", stage: 5, ids: [17, 18] },
   { name: "Capstone IoT dashboard", goal: "Combine DHT22, button, dial, RGB LED, LCD and Wi-Fi telemetry.", stage: 5, ids: [19] },
+  { name: "OLED, TFT LCD & NeoPixels", goal: "Wire SSD1306 OLED, BME280, ILI9341 SPI TFT, NeoPixels and PIR relay on 3.3V GPIOs.", stage: 5, ids: [20, 21, 22] },
+  { name: "BLE, MQTT & FreeRTOS tasks", goal: "Format BLE advertising packets, MQTT/HTTP JSON telemetry, and dual-core FreeRTOS tasks.", stage: 5, ids: [23, 24, 25] },
 ];
 
 export const esp32Lessons = [
@@ -857,6 +859,292 @@ void loop() {
     exercise: "Add a buzzer on GPIO 18 that chirps when alert == 1.",
     reference: ESP("ESP32 Arduino Docs", ""),
     q: ["What happens on the LCD and RGB LED when temperature meets or exceeds the dial limit?", "LCD shows ALERT: WARM! and RGB turns red", "Wi-Fi disconnects", "The ESP32 enters deep sleep", "Crossing the user-set limit triggers the red alert RGB color and updates row 2 to ALERT: WARM!."],
+  },
+  {
+    id: 20,
+    title: "SSD1306 OLED & BME280 (I²C)",
+    heading: "Compact 3.3V weather telemetry display",
+    example: "Share GPIO 21 (SDA) and GPIO 22 (SCL) across OLED & BME280",
+    detail: "Read temperature, humidity, and pressure from 0x76 and render on 0x3C.",
+    plain:
+      "ESP32's default I²C pins are GPIO 21 (SDA) and GPIO 22 (SCL) — both natively 3.3V, matching modern OLED and BME280 modules directly with zero level shifters needed. One bus carries live atmospheric telemetry straight to your screen.",
+    keywords: {
+      "GPIO 21 / 22": "Default hardware I²C SDA (21) and SCL (22) pins on ESP32 DevKit V1.",
+      "0x76 / 0x3C": "Non-conflicting 7-bit I²C addresses for BME280 and SSD1306.",
+      "Wire.begin()": "Starts the I²C bus on GPIO 21/22.",
+    },
+    code: `#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_BME280.h>
+Adafruit_SSD1306 oled(128, 64);
+Adafruit_BME280 bme;
+
+void setup() {
+  Wire.begin();
+  oled.begin();
+  bme.begin(0x76);
+  Serial.begin(115200);
+  Serial.println("ESP32 I2C OLED + BME280 Ready");
+}
+
+void loop() {
+  float t = bme.readTemperature();
+  float h = bme.readHumidity();
+  float p = bme.readPressure() / 100.0;
+  oled.clearDisplay();
+  oled.setCursor(0, 0);
+  oled.println("ESP32 Weather");
+  oled.print("T: "); oled.print(t); oled.println(" C");
+  oled.print("H: "); oled.print(h); oled.println(" %");
+  oled.print("P: "); oled.print(p); oled.println(" hPa");
+  oled.display();
+  delay(1000);
+}`,
+    parts: [
+      { type: "oled", id: "oled1", label: "SSD1306 OLED (21/22)" },
+      { type: "bme280", id: "bme1", label: "BME280 (0x76)", temp: 25, humidity: 50, pressure: 1012 },
+    ],
+    expected: "OLED displays live temperature, humidity, and pressure from BME280.",
+    exercise: "Add Serial.println(t) to mirror temperature over USB at 115200 baud.",
+    reference: ESP("I2C API", "api/i2c.html"),
+    q: ["Which pins are the default I²C SDA and SCL on ESP32 DevKit V1?", "GPIO 21 (SDA) and GPIO 22 (SCL)", "GPIO 34 and GPIO 35", "A4 and A5", "ESP32 maps default Wire I²C to GPIO 21 (SDA) and GPIO 22 (SCL)."],
+  },
+  {
+    id: 21,
+    title: "ILI9341 SPI TFT LCD",
+    heading: "VSPI full-color dashboard panel",
+    example: "MOSI 23, SCK 18, CS 5, DC 16, RST 17",
+    detail: "Render color UI panels on a 320×240 ILI9341 TFT using ESP32 VSPI.",
+    plain:
+      "ESP32's VSPI bus routes MOSI to GPIO 23, MISO to GPIO 19, SCK to GPIO 18, and CS to GPIO 5. Combined with DC (16) and RST (17), you can drive a vivid 320×240 color display fast enough for live sensor gauges.",
+    keywords: {
+      VSPI: "Default high-speed SPI peripheral on ESP32 (23/19/18/5).",
+      "12-bit LDR": "Reads light intensity from 0 to 4095 on GPIO 34.",
+      "tft.fillRect()": "Redraws only the dynamic value area to avoid screen flicker.",
+    },
+    code: `#include <SPI.h>
+#include <Adafruit_ILI9341.h>
+Adafruit_ILI9341 tft(5, 16, 17);
+
+void setup() {
+  analogReadResolution(12);
+  SPI.begin();
+  tft.begin();
+  tft.fillScreen(0x001F);
+  tft.setCursor(16, 24);
+  tft.println("ESP32 VSPI TFT");
+  tft.setCursor(16, 60);
+  tft.println("320x240 Color Panel");
+  Serial.begin(115200);
+}
+
+void loop() {
+  int light = analogRead(34);
+  tft.fillRect(16, 110, 280, 44, 0x03EF);
+  tft.setCursor(26, 124);
+  tft.print("LDR 12-bit: ");
+  tft.println(light);
+  delay(250);
+}`,
+    parts: [
+      { type: "tft", id: "tft1", label: "ILI9341 TFT LCD", csPin: 5, dcPin: 16, rstPin: 17 },
+      { type: "ldr", id: "ldr1", pin: 34, label: "LDR Sensor (GPIO 34)", value: 2400 },
+    ],
+    expected: "TFT renders the ESP32 header and live 12-bit LDR value bar.",
+    exercise: "Switch fillScreen to 0x0000 (black) for a dark instrument panel.",
+    reference: ESP("SPI API", "api/spi.html"),
+    q: ["What are the default VSPI MOSI and SCK pins on ESP32 DevKit V1?", "GPIO 23 (MOSI) and GPIO 18 (SCK)", "GPIO 21 and GPIO 22", "GPIO 11 and GPIO 13", "ESP32 VSPI defaults to MOSI=23, MISO=19, SCK=18, and CS=5."],
+  },
+  {
+    id: 22,
+    title: "WS2812B NeoPixel & PIR Relay",
+    heading: "Smart motion-reactive room lighting",
+    example: "Trigger addressable strip and relay on motion",
+    detail: "Combine a PIR detector (GPIO 15), WS2812B strip (GPIO 25), and relay (GPIO 26).",
+    plain:
+      "Smart lighting controllers combine motion detection with expressive LED strips and relay switching. Notice how PIR uses INPUT on GPIO 15 while NeoPixels and the relay sit on safe output pins GPIO 25 and 26 — keeping input-only pins free for sensors.",
+    keywords: {
+      "PIR + Relay": "Turn real AC/DC loads on when occupancy is detected.",
+      "WS2812B": "Addressable RGB strip driven smoothly from a single safe GPIO.",
+      "GPIO 25 / 26": "General-purpose ESP32 output pins with no boot-strapping quirks.",
+    },
+    code: `#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel strip(8, 25);
+const int PIR = 15;
+const int RELAY = 26;
+
+void setup() {
+  pinMode(PIR, INPUT);
+  pinMode(RELAY, OUTPUT);
+  strip.begin();
+  Serial.begin(115200);
+}
+
+void loop() {
+  int motion = digitalRead(PIR);
+  digitalWrite(RELAY, motion);
+  strip.clear();
+  for (int i = 0; i < 8; i++) {
+    if (motion) strip.setPixelColor(i, 0, 210, 180);
+    else strip.setPixelColor(i, 12, 18, 35);
+  }
+  strip.show();
+  Serial.println(motion ? "Motion: Relay + Strip ON" : "Idle: Dim standby");
+  delay(250);
+}`,
+    parts: [
+      { type: "pir", id: "pir1", pin: 15, label: "PIR Motion (GPIO 15)" },
+      { type: "relay", id: "rel1", pin: 26, label: "Relay (GPIO 26)" },
+      { type: "neopixel", id: "np1", pin: 25, label: "NeoPixel (GPIO 25)" },
+    ],
+    expected: "Trigger PIR motion to energize the relay and light the 8-LED strip teal.",
+    exercise: "Use red pixels (255, 60, 40) when motion is active.",
+    reference: ESP("GPIO API", "api/gpio.html"),
+    q: ["Why avoid placing the NeoPixel or relay output on GPIO 34–39?", "GPIO 34–39 are input-only pins", "They only run at 5V", "They disable Wi-Fi permanently", "On ESP32, GPIO 34, 35, 36, and 39 lack output drivers and cannot drive LEDs or relays."],
+  },
+  {
+    id: 23,
+    title: "BLE Advertising & Telemetry",
+    heading: "Low-power Bluetooth broadcasting basics",
+    example: "Broadcast service UUID & DHT22 reading packet",
+    detail: "Structure a compact BLE GATT telemetry advertisement for phones.",
+    plain:
+      "Bluetooth Low Energy (BLE) lets phones read ESP32 sensor data directly without a Wi-Fi router or heavy power drain. A peripheral advertises a Service UUID and publishes values in Characteristics (read/notify) using tiny byte payloads (under 31 bytes per advertisement).",
+    keywords: {
+      "GATT Service": "Groups related BLE Characteristics under a 128-bit or 16-bit UUID.",
+      Characteristic: "Individual readable/notifiable data slot (e.g., Temperature).",
+      "BLE Advertising": "Periodic radio beacon announcing device name and service UUID.",
+    },
+    code: `#include <DHT.h>
+DHT dht(4, DHT22);
+const char* DEVICE = "Codnivo-ESP32-BLE";
+const char* SVC_UUID = "0x181A"; // Environmental Sensing
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  Serial.print("BLE Advertising as: ");
+  Serial.println(DEVICE);
+  Serial.print("Service UUID: ");
+  Serial.println(SVC_UUID);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  Serial.print("[BLE Notify 0x2A6E] Temp=");
+  Serial.print(t);
+  Serial.print("C | [0x2A6F] Hum=");
+  Serial.print(h);
+  Serial.println("%");
+  delay(1200);
+}`,
+    parts: [
+      { type: "dht22", id: "dht1", pin: 4, label: "DHT22 (GPIO 4)", temp: 24, humidity: 56 },
+    ],
+    expected: "Serial displays BLE Environmental Sensing UUID (0x181A) and Notify payloads.",
+    exercise: "Check Bluetooth SIG docs for the Battery Service UUID (0x180F).",
+    reference: ESP("BLE Library", "api/ble.html"),
+    q: ["What standard 16-bit BLE Service UUID represents Environmental Sensing?", "0x181A", "0x00FF", "0x2700", "Bluetooth SIG reserves 0x181A for Environmental Sensing, 0x2A6E for Temperature, and 0x2A6F for Humidity."],
+  },
+  {
+    id: 24,
+    title: "HTTP / MQTT JSON Telemetry",
+    heading: "Ship structured sensor data to dashboards",
+    example: "Publish MQTT-style topic + JSON payload over Wi-Fi",
+    detail: "Connect with WiFi.begin() and format clean JSON telemetry frames.",
+    plain:
+      "Real IoT fleets decouple sensors from web apps with MQTT topics (like codnivo/node1/telemetry) or HTTP POST JSON requests. Keeping keys short, units explicit, and reconnect logic non-blocking keeps memory stable on long-running ESP32 nodes.",
+    keywords: {
+      MQTT: "Lightweight publish/subscribe broker protocol designed for IoT devices.",
+      "JSON payload": "Structured key-value text easily parsed by web and mobile dashboards.",
+      "Topic hierarchy": "Slash-separated routing path like codnivo/lab1/env.",
+    },
+    code: `#include <WiFi.h>
+#include <DHT.h>
+DHT dht(4, DHT22);
+int seq = 0;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin("Codnivo-IoT", "demo-pass");
+  Serial.print("Connected IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  seq++;
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  Serial.print("PUB codnivo/esp32/telemetry ");
+  Serial.print("{\\"seq\\":"); Serial.print(seq);
+  Serial.print(",\\"temp\\":"); Serial.print(t);
+  Serial.print(",\\"rh\\":"); Serial.print(h);
+  Serial.println("}");
+  delay(1000);
+}`,
+    parts: [
+      { type: "dht22", id: "dht1", pin: 4, label: "DHT22 (GPIO 4)", temp: 26, humidity: 48 },
+    ],
+    expected: "Wi-Fi connects and publishes sequential JSON payloads every second.",
+    exercise: "Add a WiFi.RSSI() or chip uptime field (millis() / 1000) to the JSON frame.",
+    reference: ESP("Wi-Fi API", "api/wifi.html"),
+    q: ["Why is MQTT preferred over polling HTTP for battery-powered ESP32 sensors?", "Lightweight pub/sub header overhead and instant push delivery", "MQTT bypasses Wi-Fi encryption", "MQTT only works on Arduino Uno", "MQTT uses tiny binary packets over persistent TCP connections, saving RAM, bandwidth, and battery."],
+  },
+  {
+    id: 25,
+    title: "Dual-Core FreeRTOS Tasks",
+    heading: "Split UI & sensor work across Core 0 and Core 1",
+    example: "Heartbeat scheduler pattern mirroring xTaskCreatePinnedToCore",
+    detail: "Learn how ESP-IDF schedules Wi-Fi on Core 0 and Arduino loop() on Core 1.",
+    plain:
+      "Because ESP32 has two 240 MHz cores running FreeRTOS, Espressif reserves Core 0 for Wi-Fi/BLE radio tasks while your Arduino loop() runs on Core 1. Using non-blocking millis() slices or pinned tasks (xTaskCreatePinnedToCore) keeps blinking, buttons, and networking responsive simultaneously.",
+    keywords: {
+      FreeRTOS: "Real-time operating system built into ESP32 Arduino Core.",
+      "Core 0 vs Core 1": "Core 0 services Wi-Fi/BLE stacks; Core 1 runs Arduino setup()/loop().",
+      "xTaskCreatePinnedToCore": "Espressif API that launches an independent task on a chosen CPU core.",
+    },
+    code: `const int LED = 2;
+unsigned long lastCore0 = 0, lastCore1 = 0;
+int ledState = LOW;
+int netBeats = 0;
+
+void core0Telemetry() {
+  netBeats++;
+  Serial.print("[Core 0 · WiFi Task] beat #");
+  Serial.println(netBeats);
+}
+
+void core1Blink() {
+  ledState = !ledState;
+  digitalWrite(LED, ledState);
+  Serial.print("[Core 1 · Loop Task] LED=");
+  Serial.println(ledState ? "ON" : "OFF");
+}
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("Dual-Core FreeRTOS Scheduler Demo");
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (now - lastCore1 >= 400) {
+    lastCore1 = now;
+    core1Blink();
+  }
+  if (now - lastCore0 >= 1000) {
+    lastCore0 = now;
+    core0Telemetry();
+  }
+}`,
+    parts: [{ type: "led", id: "led1", pin: 2, color: "blue", label: "Core 1 LED (GPIO 2)" }],
+    expected: "Core 1 toggles GPIO 2 every 400 ms while Core 0 logs telemetry beats every 1000 ms.",
+    exercise: "Shorten the Core 0 telemetry interval to 600 ms without slowing down the LED blink.",
+    reference: ESP("FreeRTOS", "tutorials/preferences.html"),
+    q: ["By default, which CPU core runs Arduino setup() and loop() on an ESP32?", "Core 1 (while Wi-Fi/BLE uses Core 0)", "Core 3", "It only has one core", "ESP32 pins the Arduino sketch to Core 1 so the wireless stacks stay smooth on Core 0."],
   },
 ];
 

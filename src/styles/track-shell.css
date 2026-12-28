@@ -1,0 +1,398 @@
+/* Shared sleek 2-column course shell for Git, Java & STM32 tracks (matches Arduino / Pi 4). */
+.courseShell {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  min-height: calc(100svh - 72px);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+.courseShell.compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+.courseShell.compact .courseSide {
+  display: none;
+}
+.courseSide {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  padding: 20px 14px 32px;
+  height: calc(100svh - 72px);
+  position: sticky;
+  top: 72px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sideTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sideTop h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.sideTop p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.courseSide .progressBar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--soft);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.courseSide .progressBar > div {
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: var(--blue);
+  transition: transform 250ms ease;
+}
+.stageBlock {
+  margin-bottom: 14px;
+}
+.stageLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 4px 8px 6px;
+}
+.courseSide .mod {
+  margin-bottom: 6px;
+}
+.modHead {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.modHead:hover {
+  background: var(--soft);
+}
+.modHead span {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--peach);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.courseMain header.hero {
+  --pcb: #164da1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: clamp(24px, 3vw, 38px) clamp(20px, 3.5vw, 42px);
+  margin-bottom: 22px;
+  color: #fff;
+  background: linear-gradient(112deg, #0b1e3d 12%, var(--pcb)) !important;
+  box-shadow: var(--surface-shadow);
+}
+.courseMain header.hero.gitHero {
+  --pcb: #c2410c;
+  --pins: #fed7aa;
+  background: linear-gradient(112deg, #271005 12%, #c2410c) !important;
+}
+.courseMain header.hero.javaHero {
+  --pcb: #1d4ed8;
+  --pins: #fde68a;
+  background: linear-gradient(112deg, #0b1e3d 12%, #1d4ed8) !important;
+}
+.courseMain header.hero.stmHero {
+  --pcb: #0369a1;
+  --pins: #bae6fd;
+  background: linear-gradient(112deg, #082f49 12%, #0369a1) !important;
+}
+.courseMain .hero strong {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--pins, #93c5fd);
+  margin-bottom: 8px;
+}
+.courseMain .hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 2.8vw, 40px);
+  line-height: 1.15;
+  color: #fff !important;
+  letter-spacing: -0.04em;
+}
+.courseMain .hero .meta a {
+  color: #fff !important;
+}
+.courseMain .hero .meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 13.5px;
+  color: #e2eeff;
+}
+.courseMain .hero .meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.courseMain .hero .meta svg {
+  width: 15px;
+  height: 15px;
+}
+.modHead strong {
+  font-weight: 650;
+  line-height: 1.3;
+  font-size: 13px;
+  color: var(--ink);
+}
+.modHead svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transition: transform 180ms ease;
+}
+.modHead[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.modList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 6px 12px;
+}
+.modList a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+  text-decoration: none;
+}
+.modList a:hover {
+  background: var(--soft);
+}
+.modList a.active {
+  background: var(--peach);
+  color: var(--accent);
+  font-weight: 650;
+}
+.modList a svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.7;
+}
+.courseMain {
+  min-width: 0;
+  padding: 20px clamp(16px, 3vw, 40px) 64px;
+}
+.courseCrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.courseCrumb .moduleTabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.courseCrumb .moduleTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.courseCrumb .moduleTabs button svg {
+  width: 15px;
+  height: 15px;
+}
+.crumbTools {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.iconBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.iconBtn:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--accent);
+}
+.iconBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.iconBtn svg {
+  width: 16px;
+  height: 16px;
+}
+.lessonCopy {
+  margin: 22px 0;
+  display: grid;
+  gap: 14px;
+}
+.lessonCopy h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 26px);
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+.lessonCopy p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--text);
+  max-width: 72ch;
+}
+.kwBox {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.kwBox h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.kwBox dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.kwBox dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.kwBox dl > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.kwBox dt code {
+  font-size: 12.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--peach);
+  color: var(--accent);
+}
+.kwBox dd {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.quizCard {
+  margin-top: 18px;
+  padding: clamp(20px, 2.5vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--surface-shadow);
+}
+.quizCard h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.quizQ {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+.quizOpts {
+  display: grid;
+  gap: 10px;
+}
+.quizOpts button {
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.quizOpts button:hover {
+  border-color: var(--accent);
+}
+.quizOpts button.good {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.quizOpts button.bad {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.quizWhy {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .courseShell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .courseSide {
+    position: static;
+    height: auto;
+    max-height: 280px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .kwBox dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

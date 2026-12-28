@@ -5,6 +5,9 @@ import { esp32Lessons, esp32Modules } from "../courses/esp32/esp32-course.js";
 import { picoLessons, picoModules } from "../courses/pico/pico-course.js";
 import { pythonLessons, pythonModules } from "../courses/python/python-course.js";
 import { rpiLessons, rpiModules } from "../courses/rpi/rpi-course.js";
+import { gitLessons, gitModules } from "../courses/git/git-course.js";
+import { javaLessons, javaModules } from "../courses/java/java-course.js";
+import { stm32Lessons, stm32Modules } from "../courses/stm32/stm32-course.js";
 import {
   cModuleNotes,
   arduinoModuleNotes,
@@ -12,10 +15,16 @@ import {
   picoModuleNotes,
   pythonModuleNotes,
   rpiModuleNotes,
+  gitModuleNotes,
+  javaModuleNotes,
+  stm32ModuleNotes,
 } from "../data/technical-notes.js";
 import { explainArduinoCode } from "../simulators/hardware/arduino-explain.js";
 import { explainPythonCode } from "../courses/python/python-explain.js";
 import { explainRpiCode } from "../courses/rpi/rpi-explain.js";
+import { explainGitCommand } from "../courses/git/git-explain.js";
+import { explainJavaCode } from "../courses/java/java-explain.js";
+import { explainStm32Code } from "../courses/stm32/stm32-explain.js";
 
 const courses = {
   c: { name: "C17", pool: lessons, modules, notes: cModuleNotes },
@@ -48,6 +57,24 @@ const courses = {
     pool: rpiLessons,
     modules: rpiModules,
     notes: rpiModuleNotes,
+  },
+  git: {
+    name: "Git & GitHub",
+    pool: gitLessons,
+    modules: gitModules,
+    notes: gitModuleNotes,
+  },
+  java: {
+    name: "Java 21",
+    pool: javaLessons,
+    modules: javaModules,
+    notes: javaModuleNotes,
+  },
+  stm32: {
+    name: "STM32 Nucleo-F401RE",
+    pool: stm32Lessons,
+    modules: stm32Modules,
+    notes: stm32ModuleNotes,
   },
 };
 
@@ -94,21 +121,27 @@ function moduleFor(track, lesson) {
 
 export function matchLesson(track, id, question) {
   const q = String(question || "").toLowerCase().replace(/wi-fi/g, "wifi");
-  const target = /\b(raspberry\s*pi\s*4|pi\s*4|rpi|bcm2711|gpiozero|picamera|mcp3008|nanodet|yunet|opencv|canny|qr\s*code)\b/.test(q)
-    ? "rpi"
-    : /\b(python|pyqt5?|py|decorator|list\s+comprehension|__init__)\b/.test(q)
-      ? "python"
-      : /\b(pico|rp2040)\b/.test(q)
-        ? "pico"
-        : /\b(esp32|esp-32|ledc|touchread|deep\s*sleep|softap)\b/.test(q)
-          ? "esp32"
-          : /\b(uno|arduino\s+uno|atmega328p)\b/.test(q)
-            ? "arduino"
-            : /\b(c17|c\s+language|in\s+c|printf|scanf|malloc|segfault|segmentation\s+fault|pointers?|struct)\b/.test(q)
-              ? "c"
-              : /\barduino\b/.test(q)
-                ? "arduino"
-                : null;
+  const target = /\b(stm32|nucleo|f401re|hal_gpio|cubeide|cubemx|exti|iwdg)\b/.test(q)
+    ? "stm32"
+    : /\b(java|jdk|scanner|arraylist|hashmap|timertask)\b/.test(q)
+      ? "java"
+      : /\b(git|github|rebase|stash|pull\s+request|merge\s+conflict|commit)\b/.test(q)
+        ? "git"
+        : /\b(raspberry\s*pi\s*4|pi\s*4|rpi|bcm2711|gpiozero|picamera|mcp3008|nanodet|yunet|opencv|canny|qr\s*code)\b/.test(q)
+          ? "rpi"
+          : /\b(python|pyqt5?|py|decorator|list\s+comprehension|__init__)\b/.test(q)
+            ? "python"
+            : /\b(pico|rp2040)\b/.test(q)
+              ? "pico"
+              : /\b(esp32|esp-32|ledc|touchread|deep\s*sleep|softap)\b/.test(q)
+                ? "esp32"
+                : /\b(uno|arduino\s+uno|atmega328p)\b/.test(q)
+                  ? "arduino"
+                  : /\b(c17|c\s+language|in\s+c|printf|scanf|malloc|segfault|segmentation\s+fault|pointers?|struct)\b/.test(q)
+                    ? "c"
+                    : /\barduino\b/.test(q)
+                      ? "arduino"
+                      : null;
   const tokens = terms(
     q.replace(
       /\b(rpi|gpiozero|picamera|python|pyqt5?|esp32|devkit|raspberry|pi|rp2040|pico|arduino|uno|r3|c17)\b/g,
@@ -178,6 +211,18 @@ function walkthroughFor(track, code) {
     const exp = explainArduinoCode(code, track === "esp32" ? "esp32" : track === "pico" ? "pico" : "uno");
     const lines = exp.steps.slice(0, 10).map((s) => `• **L${s.line}** \`${s.code}\` — ${s.text}`);
     return exp.overview + (lines.length ? "\n\n" + lines.join("\n") : "");
+  }
+  if (track === "git") {
+    const exp = explainGitCommand(code);
+    return exp.overview + "\n\n" + exp.steps.map((s) => `• \`${s.line}\` — ${s.text}`).join("\n");
+  }
+  if (track === "java") {
+    const exp = explainJavaCode(code);
+    return exp.overview + "\n\n" + exp.steps.map((s) => `• \`${s.line}\` — ${s.text}`).join("\n");
+  }
+  if (track === "stm32") {
+    const exp = explainStm32Code(code);
+    return exp.overview + "\n\n" + exp.steps.map((s) => `• \`${s.line}\` — ${s.text}`).join("\n");
   }
   if (track === "rpi") {
     const exp = explainRpiCode(code);

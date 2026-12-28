@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Git &amp; GitHub Syllabus — Codnivo</title><meta name="description" content="34 timestamped lessons across 9 modules and 6 stages." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/git" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f6f7fa; color: #181a29; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; text-decoration: none; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  a { color: #0047ff; text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+  .cta { background: #0047ff; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .cta:hover { text-decoration: none; background: #0039cc; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
+  .badge.ard { color: #0b6e85; background: #e0f5f9; }
+  .badge.esp { color: #5b21b6; background: #ede9fe; }
+  .badge.py { color: #92400e; background: #fef3c7; }
+  .badge.rpi { color: #9f1239; background: #ffe4e6; }
+  h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
+  .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
+  .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
+  .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
+  .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
+  .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
+  .tabs a.active.py { color: #b45309; border-bottom-color: #f59e0b; }
+  .tabs a.active.rpi { color: #be123c; border-bottom-color: #be123c; }
+  .tabs a:hover { text-decoration: none; color: #0f172a; }
+  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
+  .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
+  .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
+  .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
+  .trackCard.py:hover { border-color: #f59e0b; box-shadow: 0 14px 32px -18px rgba(245, 158, 11, .28); }
+  .trackCard.rpi:hover { border-color: #be123c; box-shadow: 0 14px 32px -18px rgba(190, 18, 60, .28); }
+  .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
+  .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
+  .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
+  .trackCard.ard .go { color: #0b6e85; }
+  .trackCard.esp .go { color: #6d28d9; }
+  .trackCard.py .go { color: #b45309; }
+  .trackCard.rpi .go { color: #be123c; }
+  article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
+  pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  dl { display: grid; gap: 8px; margin: 0; }
+  dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
+  dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
+  dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #11121a; color: #f6f6fe; }
+    .brand, .trackCard h2 { color: #f8fafc; }
+    article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
+    .trackCard p, dd { color: #d5d6e6; }
+    dl div { background: #252638; }
+    .tabs, footer { border-color: #303243; }
+    footer { color: #94a3b8; }
+    a { color: #60a5fa; }
+    .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tabs a.active.esp { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .tabs a.active.py { color: #fbbf24; border-bottom-color: #fbbf24; }
+    .tabs a:hover { color: #fff; }
+    .badge { background: #1e293b; color: #93c5fd; }
+    .badge.ard { background: #12343d; color: #7dd3fc; }
+    .badge.esp { background: #2e1065; color: #c4b5fd; }
+    .badge.py { background: #451a03; color: #fcd34d; }
+  }
+</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>
+<header><div data-nosnippet style="display:contents">
+  <a class="brand" href="/">
+    <img src="/mark.svg" alt="" />
+    Codnivo
+  </a>
+  <a class="cta" href="/?page=git&amp;lesson=0">Start Git Course →</a>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">Track 7 · Version Control</span><h1>Git &amp; GitHub Syllabus</h1><p>34 timestamped lessons across 9 modules and 6 stages.</p><section><h2>Stage 1: Foundations &amp; Setup</h2><p>Understand version control, Git vs GitHub, local vs remote, and install Git.</p><section class="mod"><h3>01 · Version control foundations</h3><p>Learn what Git and GitHub do and how local/remote architecture works.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=0">Introduction to the Course</a></li>
+            <li><a href="/?page=git&amp;lesson=1">What is Git &amp; Version Control?</a></li>
+            <li><a href="/?page=git&amp;lesson=2">Git vs. GitHub Explained</a></li>
+            <li><a href="/?page=git&amp;lesson=3">Git Architecture: Local vs. Remote</a></li></ul></section>
+<section class="mod"><h3>02 · Install &amp; start a project</h3><p>Install Git, verify the terminal, create files, and initialize a repo.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=4">Installing Git (Windows, Mac, Linux)</a></li>
+            <li><a href="/?page=git&amp;lesson=5">Terminal Setup &amp; Verifying Installation</a></li>
+            <li><a href="/?page=git&amp;lesson=6">Creating a Local Project &amp; Files</a></li>
+            <li><a href="/?page=git&amp;lesson=7">git init: Initializing a Repository</a></li></ul></section></section>
+<section><h2>Stage 2: Core Local Workflow</h2><p>Initialize repos, clone, check status, stage changes, unstage, and commit.</p><section class="mod"><h3>03 · GitHub remotes &amp; cloning</h3><p>Create a remote repository and clone it locally.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=8">Creating a Remote Repository on GitHub</a></li>
+            <li><a href="/?page=git&amp;lesson=9">git clone: Cloning a Repository</a></li></ul></section>
+<section class="mod"><h3>04 · Staging &amp; tracking files</h3><p>Track edits with status, add variations, and unstage with reset.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=10">git status: Tracking Changes</a></li>
+            <li><a href="/?page=git&amp;lesson=11">git add: Staging Changes</a></li>
+            <li><a href="/?page=git&amp;lesson=12">git add Variations (., -A, specific files)</a></li>
+            <li><a href="/?page=git&amp;lesson=13">git reset: Unstaging Files</a></li></ul></section></section>
+<section><h2>Stage 3: Managing History &amp; Files</h2><p>Configure identity, undo commits, remove files safely, and inspect git log.</p><section class="mod"><h3>05 · Commits, identity &amp; cleanup</h3><p>Commit permanently, set user identity, undo commits, remove files, and read logs.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=14">git commit: Saving Changes Permanently</a></li>
+            <li><a href="/?page=git&amp;lesson=15">Configuring Git User Name &amp; Email</a></li>
+            <li><a href="/?page=git&amp;lesson=16">git reset HEAD: Undoing Last Commit</a></li>
+            <li><a href="/?page=git&amp;lesson=17">git rm: Deleting Files</a></li>
+            <li><a href="/?page=git&amp;lesson=18">git rm --cached: Stop Tracking Files</a></li>
+            <li><a href="/?page=git&amp;lesson=19">git log: Viewing Commit History</a></li></ul></section></section>
+<section><h2>Stage 4: Branching &amp; Merging</h2><p>Create branches, switch, merge changes, and resolve real merge conflicts.</p><section class="mod"><h3>06 · Branches &amp; merge conflicts</h3><p>Work on isolated branches, switch, merge, and solve conflicts.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=20">Git Branching Explained</a></li>
+            <li><a href="/?page=git&amp;lesson=21">git checkout: Switching Branches</a></li>
+            <li><a href="/?page=git&amp;lesson=22">git merge: Combining Branches</a></li>
+            <li><a href="/?page=git&amp;lesson=23">Resolving Merge Conflicts</a></li></ul></section></section>
+<section><h2>Stage 5: Remote Sync &amp; Diffs</h2><p>Time-travel commits, read diffs, push, fetch, and pull cleanly.</p><section class="mod"><h3>07 · Time travel &amp; diffs</h3><p>Inspect older commits and compare line-by-line differences.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=24">Checking Out Previous Commits (Time Travel)</a></li>
+            <li><a href="/?page=git&amp;lesson=25">git diff: Comparing Commits</a></li></ul></section>
+<section class="mod"><h3>08 · Push, fetch &amp; pull</h3><p>Sync local commits with GitHub remotes reliably.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=26">Understanding Push, Fetch, and Pull</a></li>
+            <li><a href="/?page=git&amp;lesson=27">git push: Uploading to GitHub</a></li>
+            <li><a href="/?page=git&amp;lesson=28">git fetch vs. git pull</a></li></ul></section></section>
+<section><h2>Stage 6: Safe Undo &amp; Collaboration</h2><p>Restore, stash, revert, rebase, and open Pull Requests like a team.</p><section class="mod"><h3>09 · Undo, rebase &amp; Pull Requests</h3><p>Restore, stash, revert, rebase, and collaborate via Pull Requests.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=29">git restore: Discarding Local Changes</a></li>
+            <li><a href="/?page=git&amp;lesson=30">git stash: Saving Unfinished Work</a></li>
+            <li><a href="/?page=git&amp;lesson=31">git revert: Undoing Commits Safely</a></li>
+            <li><a href="/?page=git&amp;lesson=32">git rebase: Cleaning Up History</a></li>
+            <li><a href="/?page=git&amp;lesson=33">Pull Requests (PR) &amp; Collaboration</a></li></ul></section></section><footer><div data-nosnippet style="display:contents">
+  <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
+  <span>
+    <a href="/syllabus">Syllabus</a> ·
+    <a href="/contact">Contact me</a> ·
+    <a href="/security">Security</a> ·
+    <a href="/wiring">Wiring guide</a>
+  </span>
+</div></footer></main></body></html>

@@ -114,6 +114,15 @@
   .featuredCard.pico {
     view-transition-name: course-pico;
   }
+  .featuredCard.git {
+    view-transition-name: course-git;
+  }
+  .featuredCard.java {
+    view-transition-name: course-java;
+  }
+  .featuredCard.stm32 {
+    view-transition-name: course-stm32;
+  }
   .hubSeparateLists {
     view-transition-name: study-panels;
   }
@@ -157,12 +166,19 @@
 @media (max-width: 940px) {
   .featuredHub .featuredTabs.motionRail {
     width: 100%;
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .featuredHub .featuredTabs.motionRail::-webkit-scrollbar {
+    display: none;
   }
   .featuredTabs.motionRail button {
-    flex: 1 0 auto;
-    padding: 11px 9px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 14px;
     font-size: 13px;
   }
 }

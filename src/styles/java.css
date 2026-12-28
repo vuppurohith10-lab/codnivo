@@ -1,0 +1,143 @@
+.workspace .hero.javaHero {
+  --pcb: #1d4ed8;
+  --pins: #fde68a;
+}
+.javaHero .meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  text-decoration: underline;
+  margin-left: 14px;
+}
+.javaLab {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow: var(--surface-shadow);
+  margin: 22px 0;
+}
+.javaBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.javaBar strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.javaActions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.javaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.javaBtn svg { width: 15px; height: 15px; }
+.javaBtn.primary { background: #1d4ed8; color: #fff; }
+.javaBtn.primary:hover { background: #1e40af; }
+.javaBtn.ghost { background: var(--panel); border-color: var(--line); color: var(--ink); }
+.javaEditorWrap {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  background: #0f172a;
+}
+.javaGutter {
+  padding: 12px 6px;
+  text-align: right;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #64748b;
+  user-select: none;
+  border-right: 1px solid #1e293b;
+}
+.javaGutter span { display: block; }
+.javaGutter span.errLine { color: #f87171; font-weight: 700; }
+.javaArea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  padding: 12px 14px;
+  background: #0f172a;
+  color: #f1f5f9;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.javaIo {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.javaIo label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.javaIo textarea {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+}
+.javaOutHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.okBadge { color: #059669; }
+.errBadge { color: #dc2626; }
+.javaOut pre {
+  margin: 0;
+  padding: 10px 12px;
+  min-height: 68px;
+  border-radius: 9px;
+  background: #0b1220;
+  color: #e2e8f0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+.javaExplain {
+  border-top: 1px solid var(--line);
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.javaExplain summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.javaExplain ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.featuredCard.java .featuredProgressBar > div { background: #1d4ed8; }
+.hubQuickCard.java .hubQuickIcon { background: #dbeafe; color: #1d4ed8; }
+@media (max-width: 720px) {
+  .javaIo { grid-template-columns: minmax(0, 1fr); }
+}

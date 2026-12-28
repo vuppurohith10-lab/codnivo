@@ -186,13 +186,53 @@ export function Devices({ sim, parts, settings, onSample, edit, frame, ai }) {
                       : sim.cameraSource === "virtual"
                         ? "Generated landscape"
                         : sim.cameraStatus === "live"
-                          ? "Live · System camera"
+                          ? "Live · System camera ready"
                           : sim.cameraStatus === "requesting"
-                            ? "Waiting for camera permission…"
+                            ? "Allow camera access in your browser popup…"
                             : sim.cameraStatus === "unavailable"
-                              ? "Camera unavailable. Check permissions or select Virtual scene."
-                              : "Python can access your camera when you run trusted code. Video only."}
+                              ? sim.cameraError ||
+                                "Camera unavailable. Allow permissions or switch to Virtual scene."
+                              : "Click Enable camera (or Run) to request camera permission. Video only."}
                   </div>
+                  {sim.cameraSource === "system" && (
+                    <div className="camera-actions">
+                      <button
+                        type="button"
+                        className="soft"
+                        disabled={sim.cameraStatus === "requesting"}
+                        onClick={() => sim.requestCamera?.(sim.cameraFacing || "user")}
+                      >
+                        <Camera />
+                        {sim.cameraStatus === "live"
+                          ? "Camera ready"
+                          : sim.cameraStatus === "requesting"
+                            ? "Requesting…"
+                            : "Enable camera"}
+                      </button>
+                      <button
+                        type="button"
+                        className="soft"
+                        disabled={sim.cameraStatus === "requesting"}
+                        onClick={() =>
+                          sim.requestCamera?.(
+                            sim.cameraFacing === "environment" ? "user" : "environment",
+                          )
+                        }
+                        title="Switch between front and rear camera"
+                      >
+                        {sim.cameraFacing === "environment" ? "Front cam" : "Rear cam"}
+                      </button>
+                      {sim.cameraStatus === "live" && !sim.active && (
+                        <button
+                          type="button"
+                          className="soft"
+                          onClick={() => sim.stopCamera?.()}
+                        >
+                          Turn off
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className={"camera-frame"+(frame?" ready":sim.active?" loading":"")}>
                   {frame ? (
                     <Preview frame={frame} />

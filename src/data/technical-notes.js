@@ -833,6 +833,49 @@ myServo.write(angle);
       AVR("ATmega328P Architecture"),
     ],
   },
+  // 12: I²C OLED, BME280 & automation
+  {
+    summary:
+      "Share one two-wire I²C bus (A4 SDA, A5 SCL) between SSD1306 OLED (0x3C) and BME280 (0x76), and automate loads with LDR light sensing, PIR motion, and relays.",
+    points: [
+      "Multiple I²C peripherals share SDA/SCL safely as long as their 7-bit addresses differ.",
+      "Always call oled.display() to flush pixel updates from RAM to the SSD1306 panel.",
+      "Pair low-current LDR/PIR readings with an isolated relay module for external lamps or fans.",
+    ],
+    syntax: `Wire.begin();
+oled.begin();
+bme.begin(0x76);`,
+    watchOut: [
+      "Add pull-up resistors (usually built into breakout boards) on I²C SDA/SCL lines.",
+      "Never switch mains AC power directly from an Arduino pin — always isolate with a relay.",
+    ],
+    sources: [
+      ARD("Wire Library", "learn/communication/wire/"),
+      guides["arduino-uno"],
+    ],
+  },
+  // 13: SPI TFT LCD, NeoPixels & MAX7219
+  {
+    summary:
+      "Drive high-speed color ILI9341 TFT LCDs and MAX7219 8×8 LED matrices over hardware SPI (D10–D13), plus addressable WS2812B NeoPixel strips on one signal pin.",
+    points: [
+      "SPI uses MOSI (D11), MISO (D12), SCK (D13), and an active-LOW Chip Select (CS) per device.",
+      "ILI9341 adds DC (data vs command) and RST pins for fast 16-bit RGB565 graphics.",
+      "WS2812B NeoPixels daisy-chain RGB color data over a single pin via strip.show().",
+    ],
+    syntax: `digitalWrite(CS, LOW);
+SPI.transfer(row + 1);
+SPI.transfer(mask);
+digitalWrite(CS, HIGH);`,
+    watchOut: [
+      "Only pull one SPI device's CS pin LOW at a time on a shared bus.",
+      "Use an external 5V supply with common GND for long NeoPixel strips.",
+    ],
+    sources: [
+      ARD("SPI Library", "programming/language-reference/functions/communication/spi/"),
+      AVR("ATmega328P Architecture"),
+    ],
+  },
 ];
 
 const ESP_DOC = (label, path = "") => [
@@ -1066,6 +1109,46 @@ if (temp >= limit) setRgb(255, 40, 40);`,
       guides["esp32-devkit-c-v4"],
     ],
   },
+  // 10: OLED, TFT LCD & NeoPixels
+  {
+    summary:
+      "Use ESP32's native 3.3V I²C (GPIO 21/22) and VSPI (GPIO 23/18/5) buses to drive SSD1306 OLED, BME280, ILI9341 color TFT, WS2812B NeoPixels, and PIR relays.",
+    points: [
+      "GPIO 21 (SDA) and GPIO 22 (SCL) match 3.3V OLED and BME280 boards directly.",
+      "VSPI defaults to MOSI=23, MISO=19, SCK=18, CS=5 with DC=16 and RST=17.",
+      "Keep output loads like NeoPixels and relays on safe GPIOs (25, 26), never input-only 34–39.",
+    ],
+    syntax: `Adafruit_ILI9341 tft(5, 16, 17);
+SPI.begin();
+tft.begin();`,
+    watchOut: [
+      "Avoid strapping pins (GPIO 0, 2, 12, 15) when external hardware might hold them wrong at boot.",
+    ],
+    sources: [
+      ESP_DOC("I2C API", "api/i2c.html"),
+      ESP_DOC("SPI API", "api/spi.html"),
+    ],
+  },
+  // 11: BLE, MQTT & FreeRTOS tasks
+  {
+    summary:
+      "Publish compact BLE GATT environmental telemetry (0x181A), structured MQTT/HTTP JSON frames over Wi-Fi, and split workloads across Core 0 and Core 1 with FreeRTOS.",
+    points: [
+      "BLE peripherals advertise standard UUIDs (0x181A env, 0x2A6E temp, 0x2A6F humidity).",
+      "MQTT topic trees like codnivo/esp32/telemetry keep packets tiny and dashboard-ready.",
+      "ESP32 runs Wi-Fi/BLE stacks on Core 0 and Arduino setup()/loop() on Core 1 by default.",
+    ],
+    syntax: `// Core 1 runs loop(); use millis() or xTaskCreatePinnedToCore()
+if (now - lastBeat >= 1000) { publishJson(); }`,
+    watchOut: [
+      "Protect shared variables between FreeRTOS cores with mutexes or queues.",
+      "Never block Core 0 or disable the task watchdog with infinite busy loops.",
+    ],
+    sources: [
+      ESP_DOC("BLE API", "api/ble.html"),
+      ESP_DOC("Wi-Fi API", "api/wifi.html"),
+    ],
+  },
 ];
 
 const PICO_DOC = (label, path = "") => [
@@ -1286,6 +1369,39 @@ int limit = map(analogRead(26), 0, 4095, 18, 40);`,
       "Overwrite padded LCD rows to avoid screen flicker.",
     ],
     sources: [PICO_DOC("Overview", ""), guides["pi-pico"]],
+  },
+  // 10: OLED, TFT LCD & NeoPixels
+  {
+    summary:
+      "Connect SSD1306 OLED & BME280 on I2C0 (GP4/GP5), ILI9341 color TFT & MAX7219 on SPI0 (GP16–GP21), and WS2812B NeoPixels on GP15 — all natively at 3.3V.",
+    points: [
+      "I2C0 shares GP4 (SDA) and GP5 (SCL) cleanly between 0x3C OLED and 0x76 BME280.",
+      "SPI0 routes SCK=GP18, MOSI=GP19, MISO=GP16, and CSn=GP17 for fast displays.",
+      "WS2812B NeoPixels pair effortlessly with RP2040 timing on a single GPIO line.",
+    ],
+    syntax: `Adafruit_ILI9341 tft(17, 20, 21);
+Adafruit_NeoPixel strip(8, 15);`,
+    watchOut: [
+      "All Pico GPIOs are 3.3V only — never feed 5V signals straight into MISO or RX.",
+    ],
+    sources: [PICO_DOC("Wire (I2C)", "wire.html"), PICO_DOC("SPI", "spi.html")],
+  },
+  // 11: RP2040 Multicore & PIO
+  {
+    summary:
+      "Unlock RP2040's dual ARM Cortex-M0+ cores with setup1()/loop1() and explore the 8 deterministic Programmable I/O (PIO) state machines.",
+    points: [
+      "arduino-pico runs setup()/loop() on Core 0 and setup1()/loop1() on Core 1 automatically.",
+      "RP2040 includes 2 PIO blocks × 4 state machines (8 total) with just 9 opcodes.",
+      "PIO delivers jitter-free hardware waveforms for NeoPixels, I2S audio, and custom protocols.",
+    ],
+    syntax: `// Core 1 runs in parallel with Core 0 in arduino-pico
+void setup1() { pinMode(25, OUTPUT); }
+void loop1() { digitalWrite(25, !digitalRead(25)); delay(300); }`,
+    watchOut: [
+      "Use rp2040.fifo or mutex locks when sharing mutable data between Core 0 and Core 1.",
+    ],
+    sources: [PICO_DOC("Multicore", "multicore.html"), PICO_DOC("PIO", "pio.html")],
   },
 ];
 
@@ -1745,4 +1861,46 @@ export const rpiModuleNotes = [
       ["Raspberry Pi Docs", "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"],
     ],
   },
+];
+
+const GIT_SRC = [["Pro Git Book", "https://git-scm.com/book/en/v2"], ["Git Reference", "https://git-scm.com/docs"]];
+export const gitModuleNotes = [
+  { summary: "Version control tracks file history safely; Git runs locally while GitHub hosts shared cloud repos.", points: ["Git records complete project snapshots inside .git/.", "Working Tree → Staging Area → Local Repo → Remote Repo.", "Verify local vs remote roles before pushing."], watchOut: ["Avoid naming copies final_v2_REAL.zip — commit instead."], syntax: "git --version", sources: GIT_SRC },
+  { summary: "Install Git on Windows, macOS, or Linux, verify CLI commands, create starter files, and run git init.", points: ["git init initializes a hidden .git/ database.", "touch and ls manage local starter files cleanly."], watchOut: ["Never delete the hidden .git/ folder unless intentionally erasing history."], syntax: "git init\ngit status", sources: GIT_SRC },
+  { summary: "Link existing repos to GitHub with remote add origin, or copy remote projects with git clone.", points: ["origin is the standard nickname for your primary remote.", "git clone downloads files, history, and remote links in one step."], watchOut: ["Leave a new GitHub repo empty when pushing an existing local repo."], syntax: "git remote add origin <url>\ngit clone <url>", sources: GIT_SRC },
+  { summary: "Check edits with git status, choose files with add / add . / add -A, and unstage mistakes with git reset.", points: ["Run git status constantly before committing.", "git reset <file> unstages safely without deleting local work."], watchOut: ["Review untracked files so secrets like .env never get staged."], syntax: "git status\ngit add .\ngit reset <file>", sources: GIT_SRC },
+  { summary: "Record permanent commits with author identity, undo last commits cleanly, remove or untrack files, and inspect log history.", points: ["Configure user.name and user.email globally once.", "git rm --cached untracks a file while keeping it on disk."], watchOut: ["Never run destructive reset --hard on shared commits."], syntax: "git commit -m \"message\"\ngit log --oneline", sources: GIT_SRC },
+  { summary: "Develop safely on lightweight branches, switch with checkout/switch, merge back into main, and resolve conflicts calmly.", points: ["Branches are tiny pointers to commits.", "Remove <<<, ===, and >>> markers when resolving merge conflicts."], watchOut: ["Always check which branch you are on before running git merge."], syntax: "git checkout -b feat\ngit merge feat", sources: GIT_SRC },
+  { summary: "Inspect historical snapshots via detached HEAD and audit line-by-line changes with git diff.", points: ["git diff shows + additions and - removals before committing.", "Return to main after inspecting an older commit hash."], watchOut: ["Do not commit directly while on detached HEAD unless you branch first."], syntax: "git diff\ngit checkout <hash>", sources: GIT_SRC },
+  { summary: "Synchronize local and GitHub branches using push, fetch (safe preview), and pull (fetch + merge).", points: ["Only committed changes upload via git push.", "Prefer fetch first when reviewing active team branches."], watchOut: ["Avoid force-pushing over teammates' commits on main."], syntax: "git fetch\ngit pull\ngit push origin main", sources: GIT_SRC },
+  { summary: "Recover cleanly with restore, stash, non-destructive revert, linear rebase, and team Pull Requests.", points: ["git stash shelves unfinished work while you switch tasks.", "git revert safely undoes public commits without rewriting history."], watchOut: ["Never rebase commits already shared on public main."], syntax: "git stash\ngit revert HEAD\ngit rebase main", sources: GIT_SRC },
+];
+
+const JAVA_SRC = [["Oracle Java 21 Docs", "https://docs.oracle.com/en/java/javase/21/"]];
+export const javaModuleNotes = [
+  { summary: "Write Main.java, declare primitive/String variables, read Scanner input, perform arithmetic, and build Mad Libs & Shopping Cart.", points: ["Every Java program starts in public static void main(String[] args).", "Use int, double, boolean, char, and String explicitly."], watchOut: ["Always match your public class name to Main.java and end statements with semicolons."], syntax: 'System.out.println("Hello, Java!");', sources: JAVA_SRC },
+  { summary: "Branch logic with if/else, generate random values, call Math helpers, format with printf, and calculate compound interest.", points: ["printf placeholders: %s (text), %d (int), %.2f (2-decimal double).", "Math.pow(a, b) computes exponents cleanly."], watchOut: ["Integer division drops decimals (5 / 2 == 2)."], syntax: 'System.out.printf("Total: %.2f\\n", amt);', sources: JAVA_SRC },
+  { summary: "Refine branching with nested ifs, manipulate strings and substrings, and build weight/temperature converters.", points: ["Strings are immutable — methods return new String values.", "substring(start, end) excludes the end index."], watchOut: ["Compare Strings using .equals(), not ==."], syntax: "email.substring(0, 7).toUpperCase();", sources: JAVA_SRC },
+  { summary: "Simplify choices with ternary ?: operators, enhanced switch arrows, calculators, and logical && / || / !.", points: ["Enhanced switch avoids accidental fall-through bugs.", "&& requires both true; || requires at least one true."], watchOut: ["Guard division by zero inside calculator branches."], syntax: 'String out = (n % 2 == 0) ? "Even" : "Odd";', sources: JAVA_SRC },
+  { summary: "Repeat work safely with while, guessing loops, counted for loops, break/continue, and nested grids.", points: ["Use for when iteration count is known, while for open-ended conditions."], watchOut: ["Always update the loop counter to avoid infinite loops."], syntax: "for (int i = 1; i <= 5; i++) { System.out.println(i); }", sources: JAVA_SRC },
+  { summary: "Extract reusable methods, overload parameter lists, manage local scope, and ship banking & dice roller apps.", points: ["Overloaded methods share one name with different parameter signatures."], watchOut: ["Variables declared inside a method stay scoped to that method."], syntax: "static double add(double a, double b) { return a + b; }", sources: JAVA_SRC },
+  { summary: "Store sequences in 1D/2D arrays, accept varargs, search elements, and build quiz, RPS, and slot machine games.", points: ["Array indices run 0 to array.length - 1.", "Varargs (int... nums) accept flexible argument counts."], watchOut: ["Accessing index == length throws ArrayIndexOutOfBoundsException."], syntax: "int[] scores = {82, 91, 95};", sources: JAVA_SRC },
+  { summary: "Model real entities with classes, constructors, overloading, object arrays, static members, inheritance, super, and toString.", points: ["Constructors initialize objects; super() invokes the parent constructor.", "Override toString() for readable debug output."], watchOut: ["Use static only for class-wide state shared across instances."], syntax: "class Dog extends Animal { @Override void speak() {} }", sources: JAVA_SRC },
+  { summary: "Write flexible architectures via abstraction, interfaces, polymorphism, encapsulation getters/setters, aggregation, and composition.", points: ["Interfaces define capability contracts independent of inheritance.", "Composition models 'has-a' ownership cleanly."], watchOut: ["Keep fields private and expose validated getters/setters."], syntax: "interface Sensor { double read(); }", sources: JAVA_SRC },
+  { summary: "Adopt wrapper classes, resizable ArrayLists, try/catch exception handling, file read/write, music player, and Hangman.", points: ["ArrayList<T> grows dynamically unlike fixed arrays.", "Close file streams cleanly with try-with-resources."], watchOut: ["Always catch specific exceptions instead of silencing everything."], syntax: "ArrayList<String> list = new ArrayList<>();", sources: JAVA_SRC },
+  { summary: "Ship modern Java apps using LocalDate/Time, anonymous classes, TimerTask, generics, HashMaps, enums, and multithreading.", points: ["HashMap<K, V> delivers fast key-value lookups.", "Enums restrict choices to named compile-time constants."], watchOut: ["Synchronize shared mutable state across multiple threads."], syntax: "HashMap<String, Integer> map = new HashMap<>();", sources: JAVA_SRC },
+];
+
+const STM_SRC = [["ST Nucleo-F401RE", "https://www.st.com/en/evaluation-tools/nucleo-f401re.html"], ["ST RM0368 Reference", "https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf"]];
+export const stm32ModuleNotes = [
+  { summary: "Meet the Nucleo-F401RE (Cortex-M4 @ 84 MHz, onboard ST-LINK), set up STM32CubeMX/IDE, and blink LD2 (PA5).", points: ["All GPIOs run strictly at 3.3V.", "ST-LINK/V2-1 handles flashing, debugging, and USB virtual COM port."], watchOut: ["Remember to enable GPIO port clocks before configuring pins in raw registers."], syntax: "HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\nHAL_Delay(500);", sources: STM_SRC },
+  { summary: "Wire external LEDs (PA8/PA9) with resistors and debounce the active-LOW blue B1 button (PC13) plus PA10.", points: ["PC13 reads GPIO_PIN_RESET (LOW) when pressed.", "Use internal pull-ups for clean button edges."], watchOut: ["Always use 220–330 Ω resistors in series with external LEDs."], syntax: "if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET) {}", sources: STM_SRC },
+  { summary: "Stream printf logs over USART2 (PA2 TX / PA3 RX) via ST-LINK VCP and handle serial LED commands.", points: ["USART2 routes straight over USB on Nucleo boards.", "Retarget __io_putchar to enable standard printf."], watchOut: ["Match terminal baud rate (115200 8N1) to CubeMX settings."], syntax: 'HAL_UART_Transmit(&huart2, (uint8_t*)"Hi\\r\\n", 4, 100);', sources: STM_SRC },
+  { summary: "Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.", points: ["Convert volts via raw * 3.3f / 4095.0f.", "Use TS_CAL1/TS_CAL2 factory constants for die °C."], watchOut: ["Never apply more than 3.3V to PA0."], syntax: "uint32_t raw = HAL_ADC_GetValue(&hadc1);", sources: STM_SRC },
+  { summary: "Configure hardware timer PSC, ARR, and CCR registers to fade LEDs and mix RGB colors on PB4, PC7, and PB0.", points: ["Duty cycle equals CCR / (ARR + 1).", "TIM3 can drive all three RGB channels simultaneously."], watchOut: ["Set timer clock frequency accurately in CubeMX Clock Configuration."], syntax: "__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, duty);", sources: STM_SRC },
+  { summary: "Print live sensor text on I2C1 LCD1602 (PB8 SCL, PB9 SDA) and play PWM tones on PB10 buzzer.", points: ["Common PCF8574 backpack addresses are 0x27 and 0x3F.", "Change ARR/PSC at 50% duty to shift pitch."], watchOut: ["Shift I2C logic levels if using a 5V LCD1602 backpack."], syntax: "HAL_I2C_Master_Transmit(&hi2c1, 0x27<<1, buf, 1, 100);", sources: STM_SRC },
+  { summary: "Interface DHT22 (PB5), HC-SR04 ultrasonic (Trig PC0, Echo PC1), and 50 Hz servo PWM (PB6).", points: ["Use a microsecond timer for DHT22 pulses and Echo duration.", "Standard servos expect 1–2 ms pulses inside a 20 ms frame."], watchOut: ["CRITICAL: Always use a voltage divider on 5V HC-SR04 Echo before PC1."], syntax: "float cm = pulse_us / 58.0f;", sources: STM_SRC },
+  { summary: "Replace polling with EXTI/NVIC button callbacks and background ADC/UART DMA ring buffers.", points: ["Keep ISR callbacks ultra-short — set flags instead of calling HAL_Delay.", "DMA moves data straight to RAM with zero CPU stall."], watchOut: ["Never call blocking HAL_Delay() inside an interrupt handler."], syntax: "HAL_ADC_Start_DMA(&hadc1, dmaBuf, 8);", sources: STM_SRC },
+  { summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh IWDG regularly so hung firmware auto-recovers.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
+  { summary: "Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.", points: ["Separate NORMAL, WARNING, and ALARM states cleanly.", "Feed IWDG at the end of every non-blocking cycle."], watchOut: ["Verify every peripheral shares a common ground before powering up."], syntax: "HAL_IWDG_Refresh(&hiwdg); // bottom of main state loop", sources: STM_SRC },
 ];

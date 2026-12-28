@@ -30,6 +30,8 @@ export const arduinoModuleDefs = [
   { name: "Memory & low-level bits", goal: "Save data in EEPROM and inspect bits & port registers.", stage: 4, ids: [26, 27] },
   { name: "Smart station projects", goal: "Build a parking assistant and climate monitor.", stage: 5, ids: [28, 30] },
   { name: "Capstone dashboard", goal: "Combine button, pot, servo, RGB LED, LCD and Serial into one Uno project.", stage: 5, ids: [29] },
+  { name: "I²C OLED, BME280 & automation", goal: "Draw crisp graphics on SSD1306 OLED, read BME280 pressure, and wire LDR/PIR relays.", stage: 5, ids: [31, 32, 33] },
+  { name: "SPI TFT LCD, NeoPixels & MAX7219", goal: "Drive high-speed SPI displays, addressable WS2812B strips, and 8×8 LED matrices.", stage: 5, ids: [34, 35, 36] },
 ];
 
 export const arduinoLessons = [
@@ -1395,6 +1397,272 @@ void loop() {
     exercise: "Also alert when humidity climbs above 75% using || (OR).",
     reference: guides["dht22"],
     q: ["What happens when the DHT22 reading reaches 32 C in this climate monitor?", "LCD shows HOT! and D10 LED turns HIGH", "The Uno resets automatically", "LCD turns off its backlight", "At 32.0 C or higher, the sketch displays STATUS: HOT!, lights D10 and sounds a short 980 Hz beep."],
+  },
+  {
+    id: 31,
+    title: "SSD1306 I²C OLED Display",
+    heading: "Two-wire graphics with Wire & I²C",
+    example: "Render a live status screen at address 0x3C",
+    detail: "Share SDA (A4) and SCL (A5) to draw text on a crisp 128×64 monochrome OLED.",
+    plain:
+      "Unlike a 16×2 character LCD, an SSD1306 OLED controls 128×64 individual pixels over just two wires: SDA (A4) and SCL (A5). Every I²C device answers to a unique 7-bit address (usually 0x3C for OLEDs), so you can wire multiple sensors and screens to the same two pins.",
+    keywords: {
+      "I²C (Wire)": "Two-wire serial bus using SDA (data) and SCL (clock) with 7-bit addresses.",
+      "0x3C": "Standard I²C bus address for SSD1306 128×64 OLED modules.",
+      "oled.display()": "Flushes the frame buffer in RAM out to the OLED screen.",
+    },
+    code: `#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+Adafruit_SSD1306 oled(128, 64);
+
+int tick = 0;
+
+void setup() {
+  Wire.begin();
+  oled.begin();
+  Serial.begin(9600);
+  Serial.println("SSD1306 OLED Ready (0x3C)");
+}
+
+void loop() {
+  tick++;
+  oled.clearDisplay();
+  oled.setCursor(0, 0);
+  oled.println("Codnivo Uno R3");
+  oled.println("I2C OLED 128x64");
+  oled.print("Uptime tick: ");
+  oled.println(tick);
+  oled.display();
+  delay(800);
+}`,
+    parts: [{ type: "oled", id: "oled1", label: "SSD1306 OLED (A4/A5)" }],
+    expected: "SSD1306 OLED displays Codnivo Uno R3 and incrementing uptime ticks.",
+    exercise: "Add a second oled.print() line showing your own project status label.",
+    reference: ARD("Wire (I2C)", "programming/language-reference/functions/communication/wire/"),
+    q: ["Which Arduino Uno R3 pins form the hardware I²C bus (SDA, SCL)?", "A4 (SDA) and A5 (SCL)", "D11 and D13", "D0 and D1", "On Arduino Uno R3, A4 carries I²C data (SDA) and A5 carries the clock (SCL)."],
+  },
+  {
+    id: 32,
+    title: "BME280 Weather Sensor (I²C)",
+    heading: "Share one I²C bus between sensor and display",
+    example: "Read temperature, humidity & barometric pressure",
+    detail: "Connect BME280 (0x76) and SSD1306 OLED (0x3C) simultaneously on A4/A5.",
+    plain:
+      "The Bosch BME280 measures temperature, relative humidity, and atmospheric pressure in hPa from one tiny chip. Because its I²C address (0x76) differs from the OLED (0x3C), both share the exact same A4/A5 wires without conflicting.",
+    keywords: {
+      BME280: "3-in-1 I²C environmental sensor measuring temp, humidity, and pressure.",
+      "0x76": "Default I²C address of most BME280 breakout boards.",
+      "hPa": "Hectopascals — standard pressure unit (~1013 hPa at sea level).",
+    },
+    code: `#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_BME280.h>
+Adafruit_SSD1306 oled(128, 64);
+Adafruit_BME280 bme;
+
+void setup() {
+  Wire.begin();
+  oled.begin();
+  bme.begin(0x76);
+  Serial.begin(9600);
+  Serial.println("BME280 + OLED Shared I2C Ready");
+}
+
+void loop() {
+  float t = bme.readTemperature();
+  float h = bme.readHumidity();
+  float p = bme.readPressure() / 100.0;
+  oled.clearDisplay();
+  oled.setCursor(0, 0);
+  oled.println("BME280 Weather");
+  oled.print("T: "); oled.print(t); oled.println(" C");
+  oled.print("H: "); oled.print(h); oled.println(" %");
+  oled.print("P: "); oled.print(p); oled.println(" hPa");
+  oled.display();
+  Serial.print("P="); Serial.println(p);
+  delay(1000);
+}`,
+    parts: [
+      { type: "oled", id: "oled1", label: "SSD1306 OLED (0x3C)" },
+      { type: "bme280", id: "bme1", label: "BME280 (0x76)", temp: 24, humidity: 52, pressure: 1013 },
+    ],
+    expected: "OLED displays live temperature, humidity, and pressure shared over A4/A5.",
+    exercise: "Raise pressure above 1020 hPa in the sensor controls and watch the OLED update.",
+    reference: ARD("Wire Library", "learn/communication/wire/"),
+    q: ["Why can BME280 and SSD1306 OLED share pins A4 and A5 without conflict?", "They have different 7-bit I²C addresses (0x76 vs 0x3C)", "They run on alternating power rails", "Uno automatically swaps pins", "I²C lets multiple peripherals share SDA/SCL as long as each responds to a unique address."],
+  },
+  {
+    id: 33,
+    title: "LDR Night-Light & PIR Relay",
+    heading: "Automate real loads safely with light & motion",
+    example: "Switch relay when motion occurs in low light",
+    detail: "Combine an analog LDR divider with a digital PIR motion sensor and relay.",
+    plain:
+      "A Light-Dependent Resistor (LDR) lowers its resistance in bright light, turning room brightness into an analog reading (0–1023 on A0). Pair it with a Passive Infrared (PIR) sensor and a relay module to switch lamps or fans automatically without high current touching the Uno pins.",
+    keywords: {
+      LDR: "Photoresistor whose resistance drops as light intensity increases.",
+      "PIR sensor": "Detects infrared heat movement and outputs a digital HIGH pulse.",
+      "Relay module": "Electrically isolated switch controlled by a low-current GPIO pin.",
+    },
+    code: `const int LDR = A0;
+const int PIR = 2;
+const int RELAY = 8;
+const int LED = 10;
+
+void setup() {
+  pinMode(PIR, INPUT);
+  pinMode(RELAY, OUTPUT);
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("LDR + PIR Relay Ready");
+}
+
+void loop() {
+  int light = analogRead(LDR);
+  int motion = digitalRead(PIR);
+  int on = (motion == HIGH && light < 500);
+  digitalWrite(RELAY, on);
+  digitalWrite(LED, on);
+  Serial.print("Light="); Serial.print(light);
+  Serial.print(" Motion="); Serial.print(motion);
+  Serial.println(on ? " -> LAMP ON" : " -> LAMP OFF");
+  delay(400);
+}`,
+    parts: [
+      { type: "ldr", id: "ldr1", pin: "A0", label: "LDR Sensor (A0)", value: 320 },
+      { type: "pir", id: "pir1", pin: 2, label: "PIR Motion (D2)" },
+      { type: "relay", id: "relay1", pin: 8, label: "Relay (D8)" },
+      { type: "led", id: "led1", pin: 10, color: "yellow", label: "Lamp LED (D10)" },
+    ],
+    expected: "With LDR below 500 and PIR triggered, the relay and lamp turn ON.",
+    exercise: "Lower the threshold from 500 to 300 for darker rooms.",
+    reference: ARD("Analog Read", "built-in-examples/analog/AnalogReadSerial/"),
+    q: ["Why use a relay module instead of wiring a room lamp straight to an Uno pin?", "It electrically isolates high voltage/current from the 5V pin", "Relays double ADC accuracy", "Relays replace setup()", "An Arduino pin safely delivers ~20 mA at 5V; relays isolate mains or heavy loads."],
+  },
+  {
+    id: 34,
+    title: "ILI9341 SPI TFT LCD",
+    heading: "High-speed color graphics over SPI",
+    example: "Draw color banner and live potentiometer readout",
+    detail: "Wire MOSI (11), SCK (13), CS (10), DC (9), and RST (8) to a 320×240 TFT.",
+    plain:
+      "Serial Peripheral Interface (SPI) transfers data much faster than I²C — ideal for full-color TFT screens. It uses MOSI (data out), SCK (clock), CS (chip select), and DC (data vs command). The ILI9341 renders crisp 16-bit RGB565 colors at 320×240 pixels.",
+    keywords: {
+      SPI: "Fast synchronous bus using MOSI, MISO, SCK, and a CS pin per device.",
+      "DC pin": "Tells the TFT controller whether incoming SPI bytes are commands or pixel data.",
+      "RGB565": "16-bit color encoding (5 bits red, 6 green, 5 blue), e.g., 0x001F for blue.",
+    },
+    code: `#include <SPI.h>
+#include <Adafruit_ILI9341.h>
+Adafruit_ILI9341 tft(10, 9, 8);
+
+void setup() {
+  SPI.begin();
+  tft.begin();
+  tft.fillScreen(0x001F);
+  tft.setCursor(16, 24);
+  tft.println("Arduino Uno R3");
+  tft.setCursor(16, 62);
+  tft.println("ILI9341 SPI TFT");
+  Serial.begin(9600);
+}
+
+void loop() {
+  int val = analogRead(A0);
+  tft.fillRect(16, 110, 280, 44, 0x03EF);
+  tft.setCursor(26, 124);
+  tft.print("A0 Dial: ");
+  tft.println(val);
+  delay(250);
+}`,
+    parts: [
+      { type: "tft", id: "tft1", label: "ILI9341 TFT LCD", csPin: 10, dcPin: 9, rstPin: 8 },
+      { type: "pot", id: "pot1", pin: "A0", label: "Dial (A0)", value: 512 },
+    ],
+    expected: "TFT displays a blue header and live A0 readout bar updated over SPI.",
+    exercise: "Change 0x001F to 0xF800 (bright red) for an alert theme.",
+    reference: ARD("SPI Library", "programming/language-reference/functions/communication/spi/"),
+    q: ["What does the DC (Data/Command) pin control on an ILI9341 SPI TFT display?", "Whether SPI bytes are display commands or pixel data", "Supply voltage regulation", "Audio volume", "DC separates register commands (LOW) from RGB pixel/text data (HIGH)."],
+  },
+  {
+    id: 35,
+    title: "WS2812B NeoPixel Strip",
+    heading: "Addressable RGB LEDs on one signal pin",
+    example: "Animated dual-color chase on 8 NeoPixels",
+    detail: "Control individual RGB colors and brightness using a single data wire (D8).",
+    plain:
+      "Traditional RGB LEDs need 3 PWM pins each. Addressable WS2812B NeoPixels embed a tiny controller chip inside every LED so one single Arduino pin drives an entire chain of 8, 30, or 100+ independently colored pixels via strict microsecond timing.",
+    keywords: {
+      WS2812B: "Individually addressable RGB LED with integrated shift/PWM driver.",
+      "strip.setPixelColor()": "Stages an RGB color in RAM for a single LED index.",
+      "strip.show()": "Transmits the staged color array down the single data wire.",
+    },
+    code: `#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel strip(8, 8);
+int idx = 0;
+
+void setup() {
+  strip.begin();
+  Serial.begin(9600);
+  Serial.println("NeoPixel Chase Started");
+}
+
+void loop() {
+  strip.clear();
+  strip.setPixelColor(idx, 0, 190, 255);
+  strip.setPixelColor((idx + 1) % 8, 255, 110, 40);
+  strip.show();
+  idx = (idx + 1) % 8;
+  delay(180);
+}`,
+    parts: [
+      { type: "neopixel", id: "np1", pin: 8, label: "WS2812B Strip (D8)" },
+    ],
+    expected: "A bright cyan and amber pair glides smoothly across the 8 NeoPixels.",
+    exercise: "Add a third trailing green pixel using (idx + 2) % 8.",
+    reference: ARD("PWM & LEDs", "learn/microcontrollers/analog-output/"),
+    q: ["How many Arduino digital data pins are needed to drive a chain of 8 WS2812B NeoPixels?", "1 data pin", "24 PWM pins", "8 analog pins", "NeoPixels daisy-chain data internally, needing only one digital signal pin."],
+  },
+  {
+    id: 36,
+    title: "MAX7219 8×8 LED Matrix (SPI)",
+    heading: "Shift-register SPI scanning for LED matrices",
+    example: "Animated row bars via raw SPI.transfer()",
+    detail: "Use chip select (D10) and SPI.transfer() to address rows 1–8 directly.",
+    plain:
+      "The MAX7219 IC drives 64 LEDs in an 8×8 grid over just 3 pins (DIN, SCK, CS). Pulling CS LOW selects the chip, sending a register address byte (row 1–8) followed by an 8-bit pixel mask updates the LEDs, and raising CS latches the frame.",
+    keywords: {
+      MAX7219: "SPI LED matrix driver IC controlling up to 64 individual LEDs.",
+      "SPI.transfer()": "Clocks out one 8-bit byte over MOSI while reading MISO.",
+      "CS (Chip Select)": "Active-LOW pin that selects which SPI peripheral listens.",
+    },
+    code: `#include <SPI.h>
+const int CS = 10;
+int row = 0;
+
+void setup() {
+  SPI.begin();
+  pinMode(CS, OUTPUT);
+  digitalWrite(CS, HIGH);
+  Serial.begin(9600);
+  Serial.println("MAX7219 Matrix Ready");
+}
+
+void loop() {
+  digitalWrite(CS, LOW);
+  SPI.transfer(row + 1);
+  SPI.transfer(0xFF >> (row % 4));
+  digitalWrite(CS, HIGH);
+  row = (row + 1) % 8;
+  delay(220);
+}`,
+    parts: [
+      { type: "max7219", id: "mx1", label: "MAX7219 8x8 (D10)", csPin: 10 },
+    ],
+    expected: "Rows light sequentially on the 8×8 LED matrix over hardware SPI.",
+    exercise: "Replace 0xFF >> (row % 4) with 0xAA (checkerboard bit pattern).",
+    reference: ARD("SPI Transfer", "programming/language-reference/functions/communication/spi/transfer/"),
+    q: ["What state must the MAX7219 CS (Chip Select) pin be held in during SPI.transfer()?", "LOW", "HIGH", "Floating INPUT", "SPI Chip Select is active-LOW; raising CS back HIGH latches the transferred command."],
   },
 ];
 

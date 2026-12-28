@@ -6,13 +6,19 @@ import { arduinoLessons } from "../courses/arduino/arduino-course.js";
 import { esp32Lessons } from "../courses/esp32/esp32-course.js";
 import { picoLessons } from "../courses/pico/pico-course.js";
 import { rpiLessons } from "../courses/rpi/rpi-course.js";
+import { gitLessons } from "../courses/git/git-course.js";
+import { javaLessons } from "../courses/java/java-course.js";
+import { stm32Lessons } from "../courses/stm32/stm32-course.js";
 
 export const tracks = [
   ["c", "C Programming", core],
   ["python", "Python 3", pythonLessons],
+  ["java", "Java", javaLessons],
+  ["git", "Git & GitHub", gitLessons],
   ["arduino", "Arduino Uno R3", arduinoLessons],
   ["esp32", "ESP32", esp32Lessons],
   ["pico", "Raspberry Pi Pico", picoLessons],
+  ["stm32", "STM32 Nucleo", stm32Lessons],
   ["rpi", "Raspberry Pi 4", rpiLessons],
 ];
 

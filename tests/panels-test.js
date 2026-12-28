@@ -80,7 +80,7 @@ try {
       });
       await p.reload();
       await p.locator(".featuredCard.arduino").waitFor();
-      for (const [track, expected] of [["arduino", "2 of 31"], ["esp32", "2 of 20"]]) {
+      for (const [track, expected] of [["arduino", "2 of 37"], ["esp32", "2 of 26"]]) {
         assert.match(
           await p.locator(".featuredCard." + track + " .featuredProgress").innerText(),
           new RegExp(expected),

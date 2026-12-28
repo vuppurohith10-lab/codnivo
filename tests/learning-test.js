@@ -20,8 +20,8 @@ const { rows, bank } = catalog({
     answers: { 0: "wrong" },
   },
 });
-assert.equal(rows.length, 319);
-assert.equal(bank.length, 258);
+assert.equal(rows.length, 461);
+assert.equal(bank.length, 400);
 assert.equal(new Set(bank.map((q) => q.id)).size, bank.length);
 for (const [id] of tracks)
   assert.ok(bank.filter((q) => q.row.track === id).length >= 5);
@@ -69,5 +69,5 @@ assert.equal(next.reviews["pico:2"].due, monday + 2);
 assert.equal(weekStats(next, monday + 1).reached, true);
 assert.equal(weekStats(next, monday + 7).count, 0);
 console.log(
-  "All 319 catalog entries, 258 practice questions, five paths, local-week boundaries and review intervals passed.",
+  `All ${rows.length} catalog entries, ${bank.length} practice questions, five paths, local-week boundaries and review intervals passed.`,
 );

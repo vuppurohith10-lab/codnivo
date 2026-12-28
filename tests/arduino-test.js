@@ -10,8 +10,8 @@ import { promptFor, studyNotes } from "../src/ai/tutor.js";
 
 // 1. Curriculum integrity checks
 assert.equal(arduinoStages.length, 6);
-assert.equal(arduinoModules.length, 12);
-assert.equal(arduinoLessons.length, 31);
+assert.equal(arduinoModules.length, 14);
+assert.equal(arduinoLessons.length, 37);
 const seenIds = new Set();
 for (const m of arduinoModules) {
   for (const id of m.ids) {
@@ -34,7 +34,7 @@ for (const [idx, l] of arduinoLessons.entries()) {
   assert.equal(diagram.version, 1);
   assert.equal(diagram.parts[0].type, "arduino-uno");
 }
-console.log("Arduino curriculum & circuit diagrams verified (31 lessons, 12 modules).");
+console.log(`Arduino curriculum & circuit diagrams verified (${arduinoLessons.length} lessons, ${arduinoModules.length} modules).`);
 
 // 2. Parse + execute every sketch cleanly (zero-eval AST interpreter)
 for (const l of arduinoLessons) {
@@ -48,7 +48,7 @@ for (const l of arduinoLessons) {
   await p;
   assert.equal(err, null, `Sketch ${l.id} (${l.title}) failed: ${err?.message}`);
 }
-console.log("All 31 Arduino sketches parsed and ran cleanly (zero-eval).");
+console.log(`All ${arduinoLessons.length} Arduino sketches parsed and ran cleanly (zero-eval).`);
 
 // 3. Interactive hardware checks
 // 3a. Serial command controller (Lesson 11)

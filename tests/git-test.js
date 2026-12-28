@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { gitStages, gitModules, gitLessons } from "../src/courses/git/git-course.js";
+import { createGitState, runGitCommand } from "../src/courses/git/git-sim.js";
+import { explainGitCommand } from "../src/courses/git/git-explain.js";
+
+assert.equal(gitStages.length, 6);
+assert.equal(gitModules.length, 9);
+assert.equal(gitLessons.length, 34);
+
+const seen = new Set();
+for (const m of gitModules) for (const id of m.ids) { assert.ok(!seen.has(id)); seen.add(id); }
+assert.equal(seen.size, 34);
+
+for (const [idx, l] of gitLessons.entries()) {
+  assert.equal(l.id, idx);
+  assert.ok(l.videoUrl.startsWith("https://www.youtube.com/watch?v=mAFoROnOfHs"));
+  assert.equal(l.q.length, 5);
+  assert.ok(l.q[0].endsWith("?"));
+  assert.ok(explainGitCommand(l.code).steps.length > 0);
+}
+
+// Exercise real virtual Git workflow
+let s = createGitState();
+s = runGitCommand(s, "git init").state;
+assert.equal(s.initialized, true);
+s = runGitCommand(s, 'git config --global user.name "Rohith"').state;
+s = runGitCommand(s, "git add .").state;
+let r = runGitCommand(s, 'git commit -m "init"');
+s = r.state;
+assert.equal(r.ok, true);
+assert.equal(s.commits.length, 1);
+
+s = runGitCommand(s, "git checkout -b feat").state;
+assert.equal(s.head.ref, "feat");
+s = runGitCommand(s, "touch new.c").state;
+s = runGitCommand(s, "git add new.c").state;
+s = runGitCommand(s, 'git commit -m "add new"').state;
+s = runGitCommand(s, "git checkout main").state;
+r = runGitCommand(s, "git merge feat");
+s = r.state;
+assert.equal(r.ok, true);
+assert.ok("new.c" in s.files);
+
+// Test push / stash / revert
+r = runGitCommand(s, "git push origin main");
+s = r.state;
+assert.equal(r.ok, true);
+s = runGitCommand(s, 'echo "wip" > README.md').state;
+s = runGitCommand(s, "git stash").state;
+assert.equal(s.stash.length, 1);
+s = runGitCommand(s, "git stash pop").state;
+assert.equal(s.stash.length, 0);
+
+console.log("Git & GitHub course & virtual terminal verified (34 lessons, 9 modules).");
