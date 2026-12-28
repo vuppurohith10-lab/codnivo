@@ -281,7 +281,8 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
   const graded = tab === "coding" || tab === "quiz";
   function close() {
     open(false);
-    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+    const launcher = sandbox ? workspace.launcher : button;
+    requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
   }
   function stop() {
     const pending = request.current;
@@ -497,17 +498,19 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
   const last = history.at(-1);
   return createPortal(
     <div className={"tutor " + (opened ? "expanded" : "")}>
-      <button
-        ref={button}
-        className="askNivo"
-        aria-expanded={opened}
-        aria-controls="nivo"
-        onClick={() => open(true)}
-        inert={opened}
-      >
-        <Sparkles aria-hidden="true" />
-        Ask Nivo AI<kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd>
-      </button>
+      {!sandbox && (
+        <button
+          ref={button}
+          className="askNivo"
+          aria-expanded={opened}
+          aria-controls="nivo"
+          onClick={() => open(true)}
+          inert={opened}
+        >
+          <Sparkles aria-hidden="true" />
+          Ask Nivo AI<kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd>
+        </button>
+      )}
       <section
         className="chat"
         id="nivo"

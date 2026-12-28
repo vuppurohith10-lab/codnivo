@@ -50,7 +50,7 @@ try {
     page.getByRole("button", { name, exact: true }).click();
   const field = page.getByLabel("Ask Nivo", { exact: true });
   const preview = page.getByLabel("Code preview");
-  const open = () => page.locator(".askNivo").click();
+  const open = () => page.locator(".askNivo, .sandboxProjects button").click();
   const shot = (name) =>
     page.locator(".chat").screenshot({ path: "/tmp/nivo-" + name + ".png" });
   await page.goto(origin + "/?lesson=0");
@@ -136,7 +136,7 @@ try {
     assert.equal(bodies.at(-1).track, track);
     assert(!bodies.at(-1).attachment);
     await page.keyboard.press("Escape");
-    await page.locator(".askNivo").waitFor();
+    await page.locator(".sandboxProjects button:focus").waitFor();
   }
   assert.deepEqual(errors, []);
   console.log(

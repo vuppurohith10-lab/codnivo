@@ -104,6 +104,14 @@ try {
     await p.locator(".compilerSwitch[data-placed]").waitFor();
     await p.locator(".compilerSwitch").getByText("Arduino Uno R3").click();
     await p.locator(".benchWorld").waitFor();
+    assert.equal(await p.locator(".tutor .askNivo").count(), 0);
+    await p.getByRole("button", { name: "Build with Nivo" }).click();
+    await p.locator("#nivo-question:focus").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator(".sandboxProjects button:focus").waitFor();
+    await p.keyboard.press("Control+k");
+    await p.locator("#nivo-question:focus").waitFor();
+    await p.keyboard.press("Escape");
     assert(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

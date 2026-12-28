@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useRef, useState } from "react";
 import { FolderOpen, Sparkles } from "lucide-react";
 
 const Sandbox = createContext({});
@@ -37,6 +37,7 @@ export default function SandboxProjects({ track, onTrack, children, disabled }) 
 }
 
 function ProjectShelf({ track, onTrack, children }) {
+  const launcher = useRef(null);
   const [index, setIndex] = useState(() => readIndex(track));
   const [project, setProject] = useState(() => readProject(index));
   const [error, setError] = useState("");
@@ -77,7 +78,7 @@ function ProjectShelf({ track, onTrack, children }) {
   }
 
   return (
-    <Sandbox.Provider value={{ create, project }}>
+    <Sandbox.Provider value={{ create, project, launcher }}>
       <div className="sandboxProjects">
         <label>
           <FolderOpen aria-hidden="true" />
@@ -87,7 +88,14 @@ function ProjectShelf({ track, onTrack, children }) {
           </select>
         </label>
         <span role="status">{error || (project ? "Saved on this device" : "")}</span>
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("codnivo:ask-nivo"))}>
+        <button
+          ref={launcher}
+          type="button"
+          aria-controls="nivo"
+          aria-keyshortcuts="Control+k Meta+k"
+          title="Ask Nivo AI or build a project (Ctrl K / ⌘ K)"
+          onClick={() => window.dispatchEvent(new CustomEvent("codnivo:ask-nivo"))}
+        >
           <Sparkles aria-hidden="true" /> Build with Nivo
         </button>
       </div>
