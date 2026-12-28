@@ -92,6 +92,13 @@ writeFileSync(
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=86400
 
+/ads.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/privacy
+  Cache-Control: public, max-age=300
+
 /pi-lab/*
   ! Content-Security-Policy
   ! X-Frame-Options

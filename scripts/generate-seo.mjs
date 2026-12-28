@@ -202,6 +202,7 @@ const footerHtml = `<footer><div data-nosnippet style="display:contents">
   <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
   <span>
     <a href="/syllabus">Syllabus</a> ·
+    <a href="/privacy">Privacy</a> ·
     <a href="/contact">Contact me</a> ·
     <a href="/security">Security</a> ·
     <a href="/wiring">Wiring guide</a>
@@ -267,6 +268,7 @@ function renderLessonPage({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>${esc(pageTitle)}</title>
     <script type="application/ld+json">${JSON.stringify(crumbs).replaceAll("<","\\u003c")}</script>
     <meta property="og:site_name" content="Codnivo" />
@@ -436,6 +438,7 @@ const learnIndex = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>All Embedded Systems Lessons — Codnivo</title>
     <meta name="description" content="Browse ${cPages.length} C lessons and ${aPages.length+ePages.length+picoPages.length} Arduino Uno, ESP32 and Raspberry Pi Pico labs with interactive 3D simulations." />
     <link rel="canonical" href="${site}/learn/" />
@@ -621,6 +624,7 @@ const syllabusHub = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>Embedded Systems Syllabus — C, Arduino, ESP32 &amp; Pico | Codnivo</title>
     <meta
       name="description"
@@ -706,6 +710,7 @@ const syllabusC = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>C Programming Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -748,6 +753,7 @@ const syllabusArduino = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>Arduino Uno R3 Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -789,6 +795,7 @@ const syllabusEsp32 = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>ESP32 DevKit V1 Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -829,6 +836,7 @@ const syllabusPico = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>Raspberry Pi Pico Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -878,6 +886,7 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/stm32`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
+  { loc: `${site}/privacy`, priority: "0.4" },
   { loc: `${site}/wiring`, priority: "0.7" },
   { loc: `${site}/security`, priority: "0.4" },
   ...cPages.map((p) => ({ loc: `${site}${p.urlPath}`, priority: "0.7" })),
@@ -938,6 +947,7 @@ const syllabusPython = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>Python 3 Syllabus (Beginner to Advanced) — Codnivo</title>
     <meta
       name="description"
@@ -1007,6 +1017,7 @@ const syllabusRpi = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <title>Raspberry Pi 4 Syllabus — Codnivo Embedded &amp; Linux Systems</title>
     <meta name="description" content="Complete Raspberry Pi 4 syllabus (${rpiModules.length} modules, ${rpiLessons.length} labs) covering GPIO, I2C, SPI TFT LCD, MCP3008, WS2812B & AI Camera vision." />
     <meta name="robots" content="index, follow" />
@@ -1047,7 +1058,7 @@ function buildExtraSyllabus(slug, title, badge, intro, stageList, modList, launc
     }).join("\n");
     return `<section><h2>Stage ${sIdx + 1}: ${esc(stageName)}</h2><p>${esc(summary)}</p>${mods}</section>`;
   }).join("\n");
-  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="google-adsense-account" content="ca-pub-4765907697256018" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
 }
 writeFileSync(path.join(syllabusDir, "git.html"), buildExtraSyllabus("git", "Git & GitHub Syllabus", "Track 7 · Version Control", `${gitLessons.length} timestamped lessons across ${gitModules.length} modules and ${gitStages.length} stages.`, gitStages, gitModules, "/?page=git&lesson=0", "Start Git Course"));
 writeFileSync(path.join(syllabusDir, "java.html"), buildExtraSyllabus("java", "Java 21 Syllabus", "Track 8 · OOP & JVM", `${javaLessons.length} lessons across ${javaModules.length} modules and ${javaStages.length} stages with hands-on projects.`, javaStages, javaModules, "/?page=java&lesson=0", "Start Java Course"));

@@ -748,6 +748,7 @@ function Auth({ config, login, guest, dark, toggle }) {
         <Syllabi />
         <div>
           <a href="/security"><ShieldCheck aria-hidden="true" />Security status</a>
+          <a href="/privacy">Privacy</a>
           <a href="/contact">Contact me</a>
         </div>
       </footer>

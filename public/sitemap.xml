@@ -66,6 +66,11 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/privacy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/wiring</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
