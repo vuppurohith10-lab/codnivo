@@ -16,6 +16,7 @@ function scripts(r) {
     "'wasm-unsafe-eval'",
     "https://accounts.google.com",
     "https://static.cloudflareinsights.com",
+    "https://nap5k.com",
   ];
   return (
     sources.includes("'self'") &&
