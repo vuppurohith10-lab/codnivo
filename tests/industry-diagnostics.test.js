@@ -72,6 +72,16 @@ test("buildBomCsv outputs valid CSV header, board row, and part rows", () => {
   assert.ok(lines[2].includes('"Status, Red LED"'));
 });
 
+test("buildBomCsv doubles quotes in a component label containing a comma", () => {
+  const parts = [
+    { type: "led", id: "l1", pin: 10, color: "red", label: 'Status "A", red' },
+  ];
+  const lines = buildBomCsv(boards.uno, parts).split("\r\n");
+  assert.equal(lines.length, 3);
+  assert.ok(lines[1].includes("Arduino Uno R3"));
+  assert.ok(lines[2].startsWith('1,"Status ""A"", red",'));
+});
+
 test("industry mastery covers all 9 tracks from Beginner to Industry Capstone", () => {
   assert.equal(TRACK_ORDER.length, 9);
   const stats = progressionStats();
