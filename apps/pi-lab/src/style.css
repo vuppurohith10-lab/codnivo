@@ -1497,3 +1497,16 @@ dialog::backdrop {
     font-size: 9.5px;
   }
 }
+
+.piSource {
+  width: min(92vw, 760px);
+  padding: 16px;
+  border: 1px solid #53739b;
+  border-radius: 12px;
+  color: #f1f5ff;
+  background: #101a2a;
+}
+.piSource::backdrop { background: #0a1229a6; }
+.piSource form { display: flex; justify-content: space-between; align-items: center; }
+.piSource button { color: white; background: #325ba8; padding: 9px 13px; border-radius: 7px; }
+.piSource pre { max-height: 68vh; overflow: auto; font: 14px/1.6 monospace; }

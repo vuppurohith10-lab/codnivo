@@ -2,6 +2,8 @@
 // Runs purely via a lexer -> recursive-descent parser -> cooperative async AST evaluator,
 // so it works under strict Content Security Policy (no `eval`, `Function`, or `unsafe-eval`).
 
+import { boards, i2cAddresses } from "./boards.js";
+
 const TYPE_WORDS = new Set([
   "const",
   "volatile",
@@ -569,7 +571,7 @@ export function createArduinoRuntime({
   const analog = isStm32
     ? { 0: 2048, A0: 2048 }
     : isEsp32
-      ? { 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
+      ? { ...Object.fromEntries(boards.esp32.adc.map(pin => [pin, 0])), 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
       : isPico
         ? { 26: 2048, 27: 1500, 28: 1024, A0: 2048, A1: 1500, A2: 1024 }
         : { A0: 512, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
@@ -703,12 +705,26 @@ export function createArduinoRuntime({
       return tMap[p] ?? 4;
     }
     const n = Number(p);
-    if (!isEsp32 && !isPico && n >= 14 && n <= 19) return "A" + (n - 14);
+    if (board === "uno" && n >= 14 && n <= 19) return "A" + (n - 14);
     if (isPico && (p === "A0" || p === "A1" || p === "A2")) {
       return 26 + Number(p[1]);
     }
     return n;
   };
+  const bus = new Set(initialParts.map(p => i2cAddresses[p.type]).filter(Number.isInteger));
+  let destination = null;
+  function updatePort(port, mask, transform) {
+    if (!(mask & 0xffff)) return;
+    for (let bit = 0; bit < 16; bit++) {
+      if (!(mask & (1 << bit))) continue;
+      const pin = pins[Number(port) + bit];
+      if (!pin) continue;
+      pin.mode = "OUTPUT";
+      pin.digital = transform(pin.digital) ? 1 : 0;
+      pin.pwm = pin.digital * 255;
+    }
+    emit();
+  }
   let serialLine = "";
   function formatValue(text, fmt) {
     if (typeof text === "number") {
@@ -763,26 +779,16 @@ export function createArduinoRuntime({
     HAL_GetTick: () => Math.round(advanceClock()),
     async HAL_Delay(ms = 100) { await sleep(Math.max(10, Number(ms) || 100)); },
     HAL_GPIO_TogglePin(port, mask) {
-      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
-      if (p in pins) {
-        pins[p].mode = "OUTPUT";
-        pins[p].digital = pins[p].digital ? 0 : 1;
-        pins[p].pwm = pins[p].digital ? 255 : 0;
-        emit();
-      }
+      updatePort(port, mask, (old) => !old);
     },
     HAL_GPIO_WritePin(port, mask, state) {
-      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
-      if (p in pins) {
-        pins[p].mode = "OUTPUT";
-        pins[p].digital = state ? 1 : 0;
-        pins[p].pwm = state ? 255 : 0;
-        emit();
-      }
+      updatePort(port, mask, () => state);
     },
     HAL_GPIO_ReadPin(port, mask) {
-      const p = Number(port) + Math.round(Math.log2(Number(mask) || 1));
-      return p in pins ? (pins[p].digital ? 1 : 0) : 0;
+      return Object.entries(pins).some(([n, pin]) => {
+        const bit = Number(n) - Number(port);
+        return bit >= 0 && bit < 16 && (mask & (1 << bit)) && pin.digital;
+      }) ? 1 : 0;
     },
     HAL_ADC_GetValue: () => Math.round(analog[0] ?? 2048),
     HAL_UART_Transmit(_h, data) {
@@ -937,7 +943,7 @@ export function createArduinoRuntime({
           0,
           Math.min(
             adcMax,
-            Math.round(isPico ? (analog[k] * adcMax) / maxAdc : analog[k]),
+            Math.round(isPico || isEsp32 ? (analog[k] * adcMax) / maxAdc : analog[k]),
           ),
         );
       }
@@ -1121,9 +1127,14 @@ export function createArduinoRuntime({
       begin() {},
       setSDA() {},
       setSCL() {},
-      beginTransmission() {},
+      beginTransmission(address) { destination = Number(address); },
       write: (v) => (typeof v === "string" ? v.length : 1),
-      endTransmission: () => 0,
+      endTransmission() {
+        const code = bus.has(destination) ? 0 : 2;
+        destination = null;
+        return code;
+      },
+      // Only address probes are modeled here. Raw register reads have no data.
       requestFrom: () => 0,
       available: () => 0,
       read: () => 0,
@@ -1609,6 +1620,11 @@ export function createArduinoRuntime({
     async start(code) {
       if (running) return;
       const ast = parseProgram(code);
+      if (isPico && (ast.functions.setup1 || ast.functions.loop1)) {
+        throw Error("Core 1 entry points need physical Pico hardware. In the preview call a second task from loop() using millis().");
+      }
+      destination = null;
+      adcMax = isPico ? 1023 : maxAdc;
       runId++;
       running = true;
       lastWallTime = Date.now();
@@ -1670,7 +1686,7 @@ export function createArduinoRuntime({
       if (k in analog) {
         analog[k] = Math.max(
           0,
-          Math.min(isPico ? maxAdc : adcMax, Math.round(Number(value) || 0)),
+          Math.min(isPico || isEsp32 ? maxAdc : adcMax, Math.round(Number(value) || 0)),
         );
         emit(true);
       }

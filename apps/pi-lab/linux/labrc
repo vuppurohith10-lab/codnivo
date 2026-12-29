@@ -1,0 +1,29 @@
+shopt -s checkwinsize
+set -o ignoreeof
+PS1='\[\e[38;5;85m\]lab@codnivo:\w\$\[\e[0m\] '
+bind 'set enable-bracketed-paste off'
+echo "Linux $(uname -r) / $(uname -m)   Bash $BASH_VERSION"
+# Receive script and pin snapshot over the virtual serial console.
+# The payload is data, never interpolated into a command.
+lab() {
+  local line payload rc
+  stty -echo
+  printf '\033]900;upload\007'
+  while IFS= read -rt 12 line; do
+    if [[ $line == . ]]; then
+      stty echo
+      printf '%s' "$payload" | base64 -d > "$HOME/lab.sh" || return 1
+      bash "$HOME/lab.sh" sensor-1
+      rc=$?
+      printf '\n[exit %d]\n' "$rc"
+      return "$rc"
+    elif [[ $line == @* ]]; then
+      printf '%s' "${line#@}" | base64 -d > "$HOME/gpio.tsv"
+    else
+      payload+=$line
+    fi
+  done
+  stty echo
+  echo 'Transfer timed out. Run again.'
+}
+PROMPT_COMMAND="printf '\033]900;ready\007'"

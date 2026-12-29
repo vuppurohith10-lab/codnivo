@@ -1,5 +1,8 @@
 // Header order runs from the USB end, with the board seen from above.
 const range = (n) => Array.from({ length: n }, (_, i) => i);
+// Fixed, seven-bit addresses of the modules modeled on the MCU workbench.
+export const i2cAddresses = { lcd: 0x27, oled: 0x3c, bme280: 0x76 };
+
 export const boards = {
   uno: {
     id: "uno",
@@ -65,7 +68,7 @@ export const boards = {
       0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27,
       32, 33, 34, 35, 36, 39,
     ],
-    adc: [34, 35, 32, 33, 36, 39, 4, 0, 2, 15, 13, 12, 14, 27, 25, 26],
+    adc: [34, 35, 32, 33, 36, 39, 4, 2, 15, 13, 12, 14, 27, 25, 26],
     inputOnly: [34, 35, 36, 39],
     i2c: [21, 22],
     spi: { mosi: 23, miso: 19, sck: 18, cs: 5, dc: 16, rst: 17 },

@@ -106,11 +106,12 @@ try {
       await page.locator("textarea[name=sketch]").inputValue(),
       original,
     );
-    await click("Build circuit");
-    await click("Start empty");
+    const enter = name => b(name).press("Enter");
+    await enter("Build circuit");
+    await enter("Start empty");
     for (const type of ["LED", "Potentiometer", "Servo Motor"]) {
-      await click(type);
-      await click("Add to board");
+      await enter(type);
+      await enter("Add to board");
       await ready();
     }
     const search = page.getByRole("searchbox", { name: "Search components" });
@@ -119,25 +120,30 @@ try {
     await click("Clear search");
     const move = page.locator('.builtRow button[aria-label^="Move "]').first();
     const bank = await move.getAttribute("aria-label");
-    await move.click();
+    await page.getByRole("button", { name: /^Disconnect / }).last().press("Enter");
+    await ready();
+    await page.locator(".builtRow button:focus").waitFor();
+    await enter("Undo");
+    await ready();
+    await move.press("Enter");
     await ready();
     assert.notEqual(await move.getAttribute("aria-label"), bank);
-    await click("Undo");
+    await enter("Undo");
     await ready();
     assert.equal(await move.getAttribute("aria-label"), bank);
-    await page.locator(".builtRow button").first().click();
+    await page.locator(".builtRow button").first().press("Enter");
     assert.match(await page.locator(".placementGuide").innerText(), /GND → [AJ]\d+/);
     await page.locator("canvas[data-focus]").waitFor();
     await click("Reset view");
     await page
       .getByRole("button", { name: /^Rewire / })
       .first()
-      .click();
+      .press("Enter");
     const pin = page
       .locator(".padButtons button:not(:disabled)[aria-pressed=false]")
       .first();
-    await pin.click();
-    await click("Update connection");
+    await pin.press("Enter");
+    await enter("Update connection");
     await ready();
     await page.getByRole("button", { name: /^Studio lighting:/ }).click();
     if (!live) {
@@ -164,7 +170,7 @@ try {
       ),
     );
     await page.getByRole("checkbox", { name: /Generate starter/ }).check();
-    await click("Apply circuit");
+    await enter("Apply circuit");
     await ready();
     const generated = await page.locator("textarea[name=sketch]").inputValue();
     assert.match(generated, /Codnivo simulator/);
@@ -187,8 +193,8 @@ try {
       await page.locator("textarea[name=sketch]").inputValue(),
       original,
     );
-    await click("Build circuit");
-    await click("Start empty");
+    await enter("Build circuit");
+    await enter("Start empty");
     await click("Pushbutton");
     await click("Add to board");
     await click("Apply circuit");

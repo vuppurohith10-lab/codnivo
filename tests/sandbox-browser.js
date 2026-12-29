@@ -91,6 +91,12 @@ try {
   for (const board of ["arduino", "pico", "esp32", "stm32", "rpi"]) {
     await page.setViewportSize(board === "arduino" ? {width:390,height:844} : {width:1400,height:980});
     await open(board);
+    const previous = await shelf.inputValue();
+    await ask(prompt);
+    await wizard.getByRole("button", { name: "Cancel" }).click();
+    await wizard.waitFor({ state:"detached" });
+    await button("Close tutor").click();
+    assert.equal(await shelf.inputValue(), previous);
     await ask(prompt + ' at 40% threshold 75% header "DIAL" amber 250 ms');
     assert.equal(await wizard.locator(".nivoWizardParts span").count(), 2);
     assert.equal(await field("tftTitle").inputValue(), "DIAL");

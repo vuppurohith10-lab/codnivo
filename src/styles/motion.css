@@ -1164,3 +1164,23 @@ main.featuredHub {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.electronicsLab {
+  display:grid; gap:12px; font-size:14px; line-height:1.55; min-width:0;
+  color:var(--text); overflow-wrap:anywhere;
+}
+.electronicsLab h2, .electronicsLab p { margin:0; }
+.electronicsLab > div { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+.electronicsLab input:not([type=checkbox]), .electronicsLab output {
+  display:block; background:var(--panel); color:var(--ink); padding:10px;
+  border:1px solid var(--line); width:100%; border-radius:8px; font:14px/1.6 monospace;
+}
+.electronicsLab button {
+  justify-self:start; border:0; background:#1752b5; color:white;
+  border-radius:8px; padding:11px 16px; cursor:pointer;
+}
+.electronicsLab button:disabled {opacity:0.55;}
+.builtRow button:focus-visible, .builderLibrary :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}

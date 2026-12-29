@@ -22,7 +22,7 @@ const { rows, bank } = catalog({
   },
 });
 assert.equal(rows.length, 473);
-assert.equal(paths.length, 9);
+assert.equal(paths.length, 10);
 assert.equal(tracks.length, 9);
 for (const row of rows) assert.ok(row.topic && Number.isInteger(row.module), row.key);
 assert.equal(bank.length, 412);

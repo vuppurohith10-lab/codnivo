@@ -90,6 +90,7 @@ async function check(code, input, ok, label) {
   assert.deepEqual(result.errors, [], label);
   assert.equal(result.exitCode === 0, ok, label + " returned " + result.output);
 }
+await check(notes.cModuleNotes[16].practice.code, "", true, "Embedded event queue");
 for (const [id, invalid] of [
   [15, ["", "0", "101", "3x", "1".repeat(57)]],
   [17, ["abc", "a".repeat(24) + " X"]],

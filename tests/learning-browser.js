@@ -154,6 +154,31 @@ try {
   assert.match(await practiceAnswer.innerText(), /getppid/);
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await practice.locator("pre").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await page.goto(base + "/?lesson=94&tab=notes");
+  const tool = page.locator(".electronicsLab");
+  await tool.getByRole("button", {name:"Swap bytes"}).press("Enter");
+  assert.equal(await tool.getByLabel("Decimal").inputValue(), "13330");
+  await tool.getByLabel("Hex").fill("");
+  assert.equal(await tool.getByLabel("Hex").getAttribute("aria-invalid"), "true");
+  await page.goto(base + "/?page=arduino&lab=6&tab=notes");
+  assert.match(await tool.locator("output").innerText(), /1.5 V/);
+  await tool.getByLabel("R2 (Ω)").fill("2000");
+  assert.match(await tool.locator("output").innerText(), /2 V/);
+  await page.goto(base + "/?lesson=15");
+  await page.locator(".industryToggle").waitFor();
+  const tabs = page.locator(".industryTabs [role=tab]");
+  if (!await tabs.first().isVisible()) await page.locator(".industryToggle").press("Enter");
+  await tabs.first().click();
+  for (const [key, target] of [["ArrowLeft",tabs.last()],["ArrowRight",tabs.first()],["End",tabs.last()],["Home",tabs.first()]]) {
+    await page.keyboard.press(key);
+    assert.equal(await target.getAttribute("aria-selected"),"true");
+    assert.ok(await target.evaluate(el=>el===document.activeElement));
+    assert.equal(await page.locator('.industryTabs [tabindex="0"]').count(), 1);
+  }
+  await page.keyboard.press("Tab");
+  assert.ok(await page.locator(".industryLab").evaluate(el=>el===document.activeElement));
+  await tabs.last().click();
+  assert.equal(await tabs.last().getAttribute("aria-selected"), "true");
   assert.deepEqual(errors, []);
   console.log(
     "Track practice, retry, grade separation, mobile layout and Arduino navigation passed",

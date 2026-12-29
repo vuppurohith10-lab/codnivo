@@ -20,6 +20,7 @@ export default defineConfig({
     {
       name: "local-python",
       configResolved() {
+        copyFileSync("node_modules/v86/build/v86.wasm", "public/linux/v86.wasm");
         mkdirSync("public/python", { recursive: true });
         for (const name of readdirSync("wheels"))
           if (name.endsWith(".whl"))

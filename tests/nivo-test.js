@@ -91,6 +91,21 @@ assert.ok(rpiSpec && rpiSpec.parts.includes("tft") && rpiSpec.parts.includes("po
 const rpiBuilt = buildSandboxProject(rpiSpec, { title: "Pi Weather TFT", tftTitle: "PI WEATHER" });
 assert.ok(rpiBuilt.code.includes("ili9341") && rpiBuilt.code.includes("spidev") && JSON.parse(rpiBuilt.piJson).parts.length === 3);
 const { parseProject } = await import("../apps/pi-lab/src/circuits.js");
+const { inspectCircuit, starterSketch } = await import("../src/simulators/hardware/circuit-builder.js");
+const { boards } = await import("../src/simulators/hardware/boards.js");
+for (const track of ["arduino", "esp32", "pico", "stm32", "rpi"]) {
+  for (const pair of ["TFT and potentiometer", "LED and button", "OLED and BME280", "LED and MAX7219"]) {
+    const seed = buildSandboxProject(detectProjectRequest("build a project with " + pair, track));
+    if (track === "rpi") {
+      assert.equal(parseProject(seed.piJson).parts.length, 2, pair);
+    } else {
+      assert.equal(seed.parts.length, 2, pair);
+      const board = boards[seed.board];
+      assert.deepEqual(inspectCircuit(board, seed.parts).issues, [], track + " " + pair);
+      assert.ok(starterSketch(board, seed.parts).includes("setup("));
+    }
+  }
+}
 assert.equal(parseProject(rpiBuilt.piJson).parts.length, 3, "Generated Pi 4 JSON must pass parseProject()");
 
 const pySpec = detectProjectRequest("make a calculator program", "python");

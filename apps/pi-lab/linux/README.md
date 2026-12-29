@@ -1,0 +1,8 @@
+# Rebuild the optional Linux guest
+
+The source bundle is [available here](https://github.com/vuppurohith10-lab/codnivo/releases/download/linux-guest-v1/codnivo-linux-source-v1.tar.gz).
+It includes the Alpine x86 source packages and their Alpine aports revisions, plus the SeaBIOS source and configuration. Each package directory contains its APKBUILD, upstream archives and local patches. Build using Alpine abuild on x86 with the listed build dependencies. For SeaBIOS use the included config and build script from copy/v86. The guest runs unmodified binaries from the packages in packages.sha256. No modules from the host OS are loaded.
+
+To assemble the boot images using those packages, run `bash linux/build.sh` from apps/pi-lab on a Linux system with bash, curl, coreutils, GNU tar, GNU cpio and gzip. Alternatively pass a directory containing the matching packages and seabios.bin as the first argument. The source archive includes a cache for reproducibility if the Alpine mirror retires a version. To rebuild from the archive alone create public/linux next to the linux directory and run `bash linux/build.sh packages`. Rebuild and verify the guest after changing init or labrc. Preserve notices and provide matching source for future versions.
+
+The guest runs under v86 using a virtual serial console. It has no network backend, host filesystem, credentials, persistent disk or device bridge. Only explicit runs copy editor text and numeric simulated pin levels into guest memory. Reset discards that memory. Never enter credentials. This is a teaching environment with a shared kernel image, separate from Pi GPIO and CPython.

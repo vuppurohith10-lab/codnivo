@@ -15,7 +15,7 @@ jobs:
       - run: npm ci
       - run: npm --prefix apps/pi-lab ci && npm --prefix apps/pi-lab run build
       - run: npm run lint
-      - run: node --test tests/industry-diagnostics.test.js
+      - run: node --test tests/industry-diagnostics.test.js tests/embedded.test.js
       - run: npm run test:cloud && npm run test:pages && npm run test:arduino && npm run test:esp32 && npm run test:pico && npm run test:python && npm run test:rpi && npm run test:git && npm run test:java && npm run test:stm32 && npm run test:nivo
       - run: npm test && npm run test:assessments && node tests/learning-test.js
       - run: npm run build && node tests/circuit-test.js && node tests/academy-test.js

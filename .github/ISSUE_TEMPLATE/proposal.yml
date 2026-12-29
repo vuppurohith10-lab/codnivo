@@ -1,0 +1,50 @@
+name: Propose a lesson
+description: Teach a new embedded concept with a small reproducible exercise.
+title: "[Lesson] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: Use original examples and public sources. Remove private course material, credentials and personal details.
+  - type: input
+    id: prerequisite
+    attributes:
+      label: Prerequisite and suggested place in the course
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board revision, simulator or software target
+    validations:
+      required: true
+  - type: input
+    id: goal
+    attributes:
+      label: What should the learner be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup, wiring, code and steps
+    validations:
+      required: true
+  - type: textarea
+    id: prediction
+    attributes:
+      label: Predicted output and how to check it
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Common failure and how to recover
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources or original test evidence
+    validations:
+      required: true

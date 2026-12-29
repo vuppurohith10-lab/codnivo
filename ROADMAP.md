@@ -2,7 +2,15 @@
 
 This is a triage snapshot for contributors. The [issue tracker](https://github.com/vuppurohith10-lab/codnivo/issues) has current status and acceptance checks. Start with reproducible defects. Proposals and experiments have no committed release date.
 
-## Reproduced simulator defects
+## Next tests and features
+
+- [#25](https://github.com/vuppurohith10-lab/codnivo/issues/25) BME280 register reads
+- [#26](https://github.com/vuppurohith10-lab/codnivo/issues/26) Android and iOS guest measurements
+- [#27](https://github.com/vuppurohith10-lab/codnivo/issues/27) GPIO trace validation
+
+See [the embedded lab guide](docs/embedded.md) and [benchmark results](docs/embedded-validation.md). The entries below include work already delivered. Follow each issue for its current status.
+
+## Simulator fixes
 
 - [#6](https://github.com/vuppurohith10-lab/codnivo/issues/6) STM32 combined GPIO writes and toggles
 - [#7](https://github.com/vuppurohith10-lab/codnivo/issues/7) ESP32 input scaling after a resolution change
@@ -32,7 +40,7 @@ This is a triage snapshot for contributors. The [issue tracker](https://github.c
 - [#22](https://github.com/vuppurohith10-lab/codnivo/issues/22) Searchable questions and answers by board
 - [#23](https://github.com/vuppurohith10-lab/codnivo/issues/23) Explore binary, hexadecimal and byte order
 
-## Experiments requiring design review
+## Simulator experiments
 
 - [#16](https://github.com/vuppurohith10-lab/codnivo/issues/16) Isolated Linux guest feasibility and resource limits
 - [#18](https://github.com/vuppurohith10-lab/codnivo/issues/18) DC circuit solver starting with a voltage divider

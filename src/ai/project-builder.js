@@ -284,6 +284,7 @@ function allocateBoardParts(board, reqTypes, values) {
     reserve(board.spi.dc);
     reserve(board.spi.rst);
   }
+  if (reqTypes.includes("max7219") && board.spi) reserve(board.spi.cs);
   const inputOnly = new Set((board.inputOnly || []).map(String));
   const pickOut = () => {
     const candidates = [...board.outputs, ...board.digital];

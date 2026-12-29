@@ -41,7 +41,7 @@ function runPi(args) {
   const result = spawnSync(npmCmd, args, { cwd: piLabDir, stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-if (!existsSync(path.join(piLabDir, "node_modules", "pyodide", "pyodide.mjs"))) {
+if (["pyodide/pyodide.mjs", "v86/build/v86.wasm", "@xterm/xterm", "@xterm/addon-fit"].some(file => !existsSync(path.join(piLabDir, "node_modules", file)))) {
   runPi(["ci", "--no-audit", "--no-fund"]);
 }
 runPi(["run", "build", "--", "--configLoader", "native"]);

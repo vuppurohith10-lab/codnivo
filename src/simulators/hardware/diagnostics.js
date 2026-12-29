@@ -81,6 +81,12 @@ export function analyzeCircuit(board, parts = [], snap = null) {
   const findings = [];
 
   for (const issue of inspected.issues) {
+    if (issue.startsWith("I²C address")) {
+      findings.push({ severity: "error", code: "I2C_ADDRESS", title: issue,
+        detail: "Two modules respond to this address.",
+        fix: "Remove one duplicate. Each simulated module type uses a fixed address." });
+      continue;
+    }
     findings.push({
       severity: "error",
       code: "PIN_CONFLICT",
@@ -320,8 +326,8 @@ export function buildBomCsv(board, parts = []) {
   return [header, ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
 }
 
-// Pico retains 12-bit inputs while analogRead uses the sketch's resolution.
+// Pico and ESP32 retain 12-bit inputs while analogRead uses the sketch's resolution.
 export function adcReading(boardId, value, maxAdc) {
-  const raw = boardId === "pico" ? Math.round(value * maxAdc / 4095) : Number(value);
+  const raw = boardId === "pico" || boardId === "esp32" ? Math.round(value * maxAdc / 4095) : Number(value);
   return Math.max(0, Math.min(raw, maxAdc));
 }

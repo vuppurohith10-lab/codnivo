@@ -61,3 +61,11 @@ git push -u origin improve-signal-guide
 Use `git add path/to/file` for a new file before committing. Open a pull request from your fork to `vuppurohith10-lab/codnivo` on `main`. Link the issue, explain what changed and share the checks you ran. If a check could not run, say why. Push follow-up edits to the same branch.
 
 Please contribute work you have the right to share under the [ISC license](LICENSE). Credit third-party sources and include any required notices. See [Contributors](CONTRIBUTORS.md) for recognition.
+
+## Propose a lesson without running the site
+
+Use the [lesson form](https://github.com/vuppurohith10-lab/codnivo/issues/new?template=proposal.yml). Preview the Markdown and check each public link before submitting. A reviewer can post the proposed exercise as a comment or link a rendered Markdown file from a fork. Ask a second person to predict the result before reading the answer. Record the tested board or compiler and any untested assumptions. Use only material you can share publicly.
+
+For example, after C arrays, ask learners to [debug a four-slot queue](https://codnivo.in/?lesson=153&tab=notes). Use the C17 example in Notes. Start empty and insert 7, 8 and 9. Predict why 10 fails. Pop 7 and retry. The next reads are 8, 9 and 10. Losing the final item suggests the full check or retry is missing. The exercise models an interrupt with ordinary function calls. Reviewers can compare the [original lesson and assertions](src/data/technical-notes.js) with the compiler output.
+
+Maintainers check teaching order, accuracy, permissions, mobile layout and tests before merging and publishing. Keep existing lesson IDs, checklist keys and saved progress stable. Use [community Q&A](docs/community-qa.md) for questions and the lesson correction form for existing errors.

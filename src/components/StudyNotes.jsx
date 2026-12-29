@@ -1,3 +1,4 @@
+import { ByteLab, DividerLab } from "./EmbeddedTools.jsx";
 import React from "react";
 import {
   FileText,
@@ -115,6 +116,8 @@ export default function StudyNotes({
         </section>
       )}
 
+      {note.tool === "bytes" && <ByteLab />}
+      {note.tool === "divider" && <DividerLab />}
       {note.syntax && (
         <div className="notesCard syntaxCard">
           <h2>

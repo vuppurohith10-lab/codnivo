@@ -210,6 +210,23 @@ function Pinout({ parts, levels, selected, select, edit, unavailable }) {
   );
 }
 
+const LinuxLab = React.lazy(() => import("./LinuxLab"));
+
+class LinuxBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed) {
+      return this.props.active ? (
+        <p role="alert">Linux could not load. Use Pi Screen, or save your work and reload to retry.</p>
+      ) : null;
+    }
+    return this.props.children;
+  }
+}
+
 export default function Workbench({
   parts,
   sim,
@@ -230,6 +247,7 @@ export default function Workbench({
     screenActionRef = useRef(),
     bootTimer = useRef();
   editor.current = edit;
+  const [linux, openLinux] = useState(false);
   const [view, setView] = useState("3d");
   useEffect(() => {
     if (
@@ -386,10 +404,7 @@ export default function Workbench({
         sim.log(`OS: Raspberry Pi OS (Codnivo Sim) · Python ${sim.version}`);
         sim.log(`Display: HDMI-A-1 1024×600 · Attached parts: ${parts.length}`);
       } else if (lower === "cat main.py") {
-        code
-          .split("\n")
-          .slice(0, 14)
-          .forEach((line) => sim.log(line));
+        sim.log("Opened main.py • " + code.split("\n").length + " lines");
       } else if (lower === "gpio readall") {
         if (!parts.length) {
           sim.log("No components attached.", "info");
@@ -575,6 +590,15 @@ export default function Workbench({
             <Grid2X2 />
             Pinout
           </button>
+          <button
+            aria-pressed={view === "linux"}
+            onClick={() => {
+              openLinux(true);
+              setView("linux");
+            }}
+          >
+            Linux
+          </button>
         </Selection>
         <button
           className="icon expand"
@@ -685,6 +709,18 @@ export default function Workbench({
           </div>
         )}
       </div>
+      {linux && (
+        <LinuxBoundary active={view === "linux"}>
+          <React.Suspense fallback={view === "linux" ? <p>Loading Linux…</p> : null}>
+            <LinuxLab
+              active={view === "linux"}
+              levels={sim.levels}
+              parts={parts.filter(isGPIO)}
+              pressed={sim.pressed}
+            />
+          </React.Suspense>
+        </LinuxBoundary>
+      )}
       {view === "devices" && (
         <Devices
           ai={code.includes("codnivo_vision")}
@@ -698,6 +734,7 @@ export default function Workbench({
       )}
       {view === "screen" && (
         <PiScreenPanel
+          code={code}
           screenState={screenState}
           onAction={handleScreenAction}
           onCommand={handleTerminalCommand}
@@ -714,7 +751,7 @@ export default function Workbench({
           unavailable={failed}
         />
       )}
-      <div className="parts" hidden={view === "devices"}>
+      <div className="parts" hidden={view === "devices" || view === "linux"}>
         <div className="parts-title">
           <h3>
             Components <span>{parts.length}</span>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { Award, Check, ChevronDown, Copy, Layers, ShieldCheck } from "lucide-react";
 import { getTrackMastery } from "../data/industry-mastery.js";
 import "../styles/industry.css";
@@ -13,6 +13,7 @@ function readDone(storageKey) {
 }
 
 export default function IndustryTrack({ trackId, defaultOpen = false }) {
+  const tabs = useId();
   const data = getTrackMastery(trackId);
   const [open, setOpen] = useState(defaultOpen);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -107,6 +108,21 @@ export default function IndustryTrack({ trackId, defaultOpen = false }) {
                   key={lab.id}
                   type="button"
                   role="tab"
+                  id={tabs + "-" + idx}
+                  aria-controls={tabs + "-panel"}
+                  tabIndex={idx === activeIdx ? 0 : -1}
+                  onKeyDown={event => {
+                    const n = data.labs.length;
+                    const next = { ArrowLeft: (idx + n - 1) % n, ArrowRight: (idx + 1) % n,
+                      Home: 0, End: n - 1 }[event.key];
+                    if (!Number.isInteger(next)) return;
+                    event.preventDefault();
+                    setActiveIdx(next);
+                    setCopied(false);
+                    const target = document.getElementById(tabs + "-" + next);
+                    target.focus({preventScroll: true});
+                    target.scrollIntoView({block: "nearest", inline: "nearest"});
+                  }}
                   aria-selected={idx === activeIdx}
                   className={idx === activeIdx ? "active" : ""}
                   onClick={() => {
@@ -123,7 +139,7 @@ export default function IndustryTrack({ trackId, defaultOpen = false }) {
             })}
           </div>
 
-          <article className="industryLab" role="tabpanel">
+          <article className="industryLab" role="tabpanel" id={tabs + "-panel"} aria-labelledby={tabs + "-" + activeIdx} tabIndex={0}>
             <div className="industryLabHead">
               <div>
                 <span className="labTier">{activeLab.level}</span>

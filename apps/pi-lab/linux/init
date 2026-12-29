@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+export PATH=/usr/bin:/bin:/sbin:/usr/sbin
+/bin/busybox --install -s
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+hostname codnivo
+echo 'root:x:0:0:Lab:/home/pi:/bin/bash' > /etc/passwd
+echo 'root:x:0:' > /etc/group
+export TERM=vt100 HOME=/home/pi
+cd /home/pi
+echo "Starting Bash"
+while true; do
+  setsid -c /bin/bash --noprofile --rcfile /etc/labrc -i </dev/ttyS0 >/dev/ttyS0 2>&1
+done

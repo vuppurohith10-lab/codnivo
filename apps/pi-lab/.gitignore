@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.local
 public/python/
+public/linux/v86.wasm

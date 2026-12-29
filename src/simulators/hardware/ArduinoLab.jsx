@@ -418,7 +418,7 @@ const ESP_OUTPUT_PINS = [
   2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33,
 ];
 const ESP_INPUT_PINS = [...ESP_OUTPUT_PINS, 34, 35, 36, 39];
-const ESP_ANALOG_PINS = [32, 33, 34, 35, 36, 39];
+const ESP_ANALOG_PINS = boards.esp32.adc;
 const ESP_TOUCH_PINS = [4, 12, 13, 14, 15, 27, 32, 33];
 
 const PART_TYPES = [
@@ -817,7 +817,7 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
             }
           />
           <small>
-            {val} / {maxVal} · {volts} V
+            ADC {adcReading(board, val, snap.maxAdc ?? maxVal)} / {snap.maxAdc ?? maxVal} · {volts} V
           </small>
         </div>
       </>,
@@ -967,13 +967,13 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
     );
   }
   if (part.type === "ldr") {
-    const maxAdc = snap.maxAdc ?? (board === "uno" ? 1023 : 4095);
+    const maxAdc = boards[board].max;
     const val = snap.analog?.[part.pin] ?? part.value ?? (maxAdc === 4095 ? 2048 : 512);
     return wrap(
       <div className="ardPartMeta" style={{ width: "100%" }}>
         <b>{part.label}</b>
         <label className="ardSliderRow">
-          <span>Lux</span>
+          <span>Light</span>
           <input
             type="range"
             min="0"
@@ -982,7 +982,7 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
             aria-label={part.label + " level"}
             onChange={(e) => runtime.current?.setAnalog(part.pin, Number(e.target.value))}
           />
-          <small>{val}</small>
+          <small>ADC {adcReading(board, val, snap.maxAdc ?? maxAdc)}</small>
         </label>
       </div>,
       "ardPartWide",
@@ -1682,7 +1682,14 @@ function Session({
   function handleRemovePart(partId) {
     const keep = parts.filter((p) => p.id !== partId);
     persistParts(keep);
-    if (draft) selectDraftType(draftType, keep);
+    if (draft) {
+      selectDraftType(draftType, keep);
+      requestAnimationFrame(() => {
+        const bench = benchRef.current;
+        (bench?.querySelector(".builtRow button:not(:disabled)") ??
+          bench?.querySelector(".partSearch input"))?.focus();
+      });
+    }
   }
 
   function handleEditPart(updated) {
@@ -2094,8 +2101,13 @@ function Session({
       </div>
       {pinConflict && (
         <small className="benchPickerHint" role="status">
-          {pinConflict}. Choose an unused pin or move the conflicting component.
+          {pinConflict}. {pinConflict.includes("I²C address")
+            ? "Remove the duplicate module. These addresses are fixed."
+            : "Choose an unused pin or move the conflicting component."}
         </small>
+      )}
+      {isEsp32 && ["pot", "ldr"].includes(draftType) && (
+        <small className="benchPickerHint">Use GPIO32–39 for Wi-Fi projects. The preview does not model ADC2 contention with Wi-Fi.</small>
       )}
       {draftType === "lcd" && (
         <small className="benchPickerHint">
@@ -2579,7 +2591,7 @@ function Session({
                 benchRef.current?.scrollIntoView({block:"start"})}>
                 Component library
               </button>
-              <div className="placementGuide">
+              <div className="placementGuide" aria-live="polite" aria-atomic="true">
                 {selectedPlace ? (
                   <>
                     <div className="libraryHeading">

@@ -105,6 +105,19 @@ export const paths = [
     steps: [0,11,184,12,13,15,21,32,28,40,62,173,101,185,82,187,188,50,186,51,52,150,193,48,189,192,53,55,194,190,191,195,177].map(id => "c:" + id),
   },
   {
+    id: "embedded",
+    title: "Embedded systems · GPIO to Linux",
+    goal: "Build a sensor monitor in stages. Open Notes for experiments with bits, timing, interrupts, Linux and image builds.",
+    steps: [
+      "c:0", "c:12", "c:21", "c:40", "c:94",
+      "arduino:0", "arduino:3", "arduino:6", "arduino:23",
+      "esp32:0", "esp32:4", "esp32:13", "esp32:17",
+      "c:139", "c:46", "c:153", "pico:0", "pico:4", "pico:23",
+      "stm32:0", "stm32:4", "stm32:6", "stm32:15", "stm32:17", "stm32:19",
+      "rpi:0", "rpi:7", "rpi:10", "rpi:12", "rpi:18", "rpi:21", "rpi:25",
+    ],
+  },
+  {
     id: "vision",
     title: "Python to computer vision",
     goal: "Use loops and functions, then process camera images on a Raspberry Pi.",

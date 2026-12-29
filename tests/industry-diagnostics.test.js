@@ -98,7 +98,10 @@ test("industry mastery covers all 9 tracks from Beginner to Industry Capstone", 
     assert.ok(track.standards.length >= 4);
     assert.ok(track.labs.length >= 2);
     assert.ok(track.capstone.length > 20);
+    const ids = new Set();
     for (const lab of track.labs) {
+      assert.ok(!ids.has(lab.id), "Duplicate lab ID " + lab.id + " in " + id);
+      ids.add(lab.id);
       assert.ok(lab.id && lab.title && lab.level && lab.goal && lab.architecture);
       assert.ok(lab.code.trim().length > 40);
       assert.ok(lab.checklist.length >= 3);

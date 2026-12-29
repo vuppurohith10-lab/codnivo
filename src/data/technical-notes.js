@@ -269,6 +269,7 @@ if (isdigit((unsigned char)ch)) {
   },
   // 10: Types, bits & precision
   {
+    tool: "bytes",
     practice: {
       title: "Change one bit without losing the others",
       question: "An 8-bit status byte starts at 0xA4. Set bit 1 and then clear bit 2. What value follows each step? Count from bit 0 on the right.",
@@ -436,6 +437,12 @@ arr = NULL;`,
   },
   // 16: Linked records
   {
+    practice: {
+      title: "Debug a queue that loses a button press",
+      question: "Run this C17 model in the C sandbox. It uses a fixed array instead of allocating a node on each press. Head is the next write, tail the next read. Start at (0,0). Enqueue 7, 8, 9 and 10 without reading. Which event is dropped? Why is the usable capacity three?",
+      answer: "After three writes the indices are (3,0). Advancing head would make it equal to tail, the empty state. The fourth write returns false. Reading 7 frees one slot. Retrying 10 wraps head to 0 and preserves 8, 9, 10. Change the producer to count failed writes. On a real target, keep the interrupt short and protect shared indices with target-appropriate atomics or a critical section. Volatile alone cannot synchronize the two contexts.",
+      code: "#include <assert.h>\n#include <stdio.h>\nenum { N = 4 };\nstatic unsigned q[N], head, tail;\nstatic int push(unsigned x) {\n    unsigned next = (head + 1) % N;\n    if (next == tail) return 0;\n    q[head] = x;\n    head = next;\n    return 1;\n}\nstatic int pop(void) {\n    if (tail == head) return -1;\n    int x = (int)q[tail];\n    tail = (tail + 1) % N;\n    return x;\n}\nint main(void) {\n    assert(pop() == -1);\n    for (unsigned x = 7; x <= 10; x++)\n        if (!push(x)) printf(\"Dropped %u\\n\", x);\n    int first = pop();\n    assert(first == 7);\n    int ok = push(10);\n    assert(ok && head == 0);\n    for (int i = 8; i <= 10; i++) {\n        int x = pop();\n        assert(x == i);\n        printf(\"Read %d\\n\", x);\n    }\n    assert(pop() == -1);\n}",
+    },
     summary:
       "A linked list connects nodes with pointers. With the head available, inserting a prepared node at the front takes constant time. Nodes may have automatic, static or allocated storage.",
     points: [
@@ -619,6 +626,7 @@ if (digitalRead(2) == LOW) {
   },
   // 2: PWM & analog signals
   {
+    tool: "divider",
     practice: {
       title: "Compare a dial with a PWM output",
       question: "A dial on A0 reads 512 out of 1023. Predict the PWM value on D9 and the approximate fraction of each cycle spent high.",
@@ -1102,6 +1110,11 @@ esp_deep_sleep_start();`,
   },
   // 8: Wi-Fi & networking
   {
+    practice: {
+      title: "Recover a disconnected monitor",
+      question: "A temperature monitor retries a failed connection inside a blocking loop. What happens to the local alarm while the network is down?",
+      answer: "The application cannot sample the sensor inside that loop. Schedule sampling and retries independently using elapsed time. Try 250 ms for sampling and five seconds for reconnecting. Log sample timestamps during a simulated outage and verify the gaps remain near 250 ms.",
+    },
     summary:
       "ESP32 connects to existing routers in Station (STA) mode or creates its own local configuration hotspot in SoftAP mode.",
     points: [
@@ -1430,6 +1443,12 @@ Adafruit_NeoPixel strip(8, 15);`,
   },
   // 11: RP2040 Multicore & PIO
   {
+    practice: {
+      title: "Predict the effect of a blocked task",
+      question: "In the single-loop preview, count ticks for one second with a 100 ms delay in the same loop. On hardware, what changes if the delay moves to Core 1 and the counter stays on Core 0?",
+      answer: "Expect about ten ticks per simulated second in the preview. Hardware Core 0 can continue while Core 1 waits. Two cores incrementing the same counter can both read 4 and write 5. Instead, give one core ownership of the count and send it events through a FIFO. Test what happens when the FIFO fills.",
+      code: "unsigned long startAt = 0;\nint ticks = 0;\nvoid setup() { Serial.begin(115200); }\nvoid loop() {\n  ticks++;\n  delay(100);\n  if (millis() - startAt >= 1000) {\n    Serial.println(ticks);\n    ticks = 0;\n    startAt = millis();\n  }\n}",
+    },
     summary:
       "Unlock RP2040's dual ARM Cortex-M0+ cores with setup1()/loop1() and explore the 8 deterministic Programmable I/O (PIO) state machines.",
     points: [
@@ -1718,7 +1737,7 @@ export const rpiModuleNotes = [
     practice: {
       title: "Find the program on the Pi desktop",
       question: "In the Pi sandbox, open Pi Screen and choose Terminal. Which command identifies your current directory? Which one lists the Python program?",
-      answer: "pwd prints /home/pi/codnivo and ls lists main.py. The preview handles a limited command list. On hardware, Raspberry Pi OS is based on Debian Linux. Python programs run in user space and request kernel services for operations such as reading a file.",
+      answer: "pwd prints /home/pi/codnivo and ls lists main.py. Pi Screen handles a limited command list. Select Linux for a separate x86 Linux guest with Bash. On hardware, Raspberry Pi OS is based on Debian Linux. Python programs run in user space and request kernel services for operations such as reading a file.",
       code: "help\npwd\nls\nwhoami",
     },
     summary: "Understand Raspberry Pi 4 (BCM2711) as a full Linux SBC, compare BCM vs BOARD pin numbering, and blink LEDs safely at 3.3V.",
@@ -1772,7 +1791,7 @@ export const rpiModuleNotes = [
   {
     practice: {
       title: "Identify a process and its parent",
-      question: "In a Linux terminal with Bash, run the command below twice. Which ID usually changes? This exercise needs Linux outside the Pi preview.",
+      question: "Open Linux in the Pi simulator. At the Bash prompt run the command twice. Which ID usually changes?",
       answer: "Each child shell normally receives a fresh process ID. The parent ID stays the same if both commands start from the same interactive shell. In a Linux program, getpid() and getppid() return these identifiers. The single quotes keep the parent from expanding the variables first.",
       code: "bash -c 'echo \"child=$$ parent=$PPID\"'",
     },
@@ -1793,6 +1812,12 @@ export const rpiModuleNotes = [
     ],
   },
   {
+    practice: {
+      title: "Trace a failed file read through Linux",
+      question: "In the Linux tab, run the script and predict both statuses. Which layer decides whether the second file exists?",
+      answer: "Bash starts cat in user space. Opening the path asks the kernel to look up the file. The kernel reports a missing path for the second request, and cat reports failure to Bash. Expect 0 then a nonzero status. Create the missing file and repeat.",
+      code: "printf '42\\n' > reading\ncat reading\necho \"$?\"\ncat missing-reading\necho \"$?\"",
+    },
     summary: "Measure HC-SR04 ultrasonic range safely, detect infrared motion with PIR, and isolate loads through relays.",
     points: [
       "HC-SR04 ECHO outputs 5V — ALWAYS drop it to ~3.3V with a resistor divider before GPIO.",
@@ -1872,6 +1897,12 @@ export const rpiModuleNotes = [
     ],
   },
   {
+    practice: {
+      title: "Follow an application into a Yocto image",
+      question: "Read this simplified Yocto Scarthgap (5.0) example targeting qemux86-64. A layer provides the recipe, but the image manifest lists only busybox and base-files. Why is /usr/bin/capture missing? This is a paper exercise. It does not build an image in the simulator.",
+      answer: "After enabling the layer, BitBake can discover the recipe. The install task stages the tool into the package. An image must also select that package. Add the final line in the image configuration, rebuild and check the new manifest for capture and the filesystem for /usr/bin/capture. A real Pi image also needs the appropriate board support layer and machine configuration.",
+      code: "# meta-lab/recipes-lab/capture/capture_1.0.bb\nSUMMARY = \"Capture a test reading\"\nLICENSE = \"CLOSED\"\ndo_install() {\n    install -d ${D}${bindir}\n    printf '#!/bin/sh\\necho 42\\n' > ${D}${bindir}/capture\n    chmod 0755 ${D}${bindir}/capture\n}\n# Manifest excerpt before the fix\n# busybox   x86_64\n# base-files   x86_64\n# In local.conf\nIMAGE_INSTALL:append = \" capture\"",
+    },
     summary: "Capture CSI camera frames with Picamera2 and run offline OpenCV Canny edge detection, QR decoding, and HSV color tracking.",
     points: [
       "Picamera2 returns frames directly as NumPy arrays (height × width × channels).",
@@ -1883,6 +1914,7 @@ export const rpiModuleNotes = [
     ],
     syntax: "edges = cv2.Canny(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 60, 130)",
     sources: [
+      ["Yocto 5.0 recipes", "https://docs.yoctoproject.org/5.0/dev-manual/new-recipe.html"],
       ["Camera Software", "https://www.raspberrypi.com/documentation/computers/camera_software.html"],
       ["OpenCV Tutorials", "https://docs.opencv.org/4.x/da/d22/tutorial_py_canny.html"],
     ],
@@ -1964,7 +1996,13 @@ export const stm32ModuleNotes = [
   { summary: "Meet the Nucleo-F401RE (Cortex-M4 @ 84 MHz, onboard ST-LINK), set up STM32CubeMX/IDE, and blink LD2 (PA5).", points: ["All GPIOs run strictly at 3.3V.", "ST-LINK/V2-1 handles flashing, debugging, and USB virtual COM port."], watchOut: ["Remember to enable GPIO port clocks before configuring pins in raw registers."], syntax: "HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\nHAL_Delay(500);", sources: STM_SRC },
   { summary: "Wire external LEDs (PA8/PA9) with resistors and debounce the active-LOW blue B1 button (PC13) plus PA10.", points: ["PC13 reads GPIO_PIN_RESET (LOW) when pressed.", "Use internal pull-ups for clean button edges."], watchOut: ["Always use 220–330 Ω resistors in series with external LEDs."], syntax: "if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET) {}", sources: STM_SRC },
   { summary: "Stream printf logs over USART2 (PA2 TX / PA3 RX) via ST-LINK VCP and handle serial LED commands.", points: ["USART2 routes straight over USB on Nucleo boards.", "Retarget __io_putchar to enable standard printf."], watchOut: ["Match terminal baud rate (115200 8N1) to CubeMX settings."], syntax: 'HAL_UART_Transmit(&huart2, (uint8_t*)"Hi\\r\\n", 4, 100);', sources: STM_SRC },
-  { summary: "Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.", points: ["Convert volts via raw * 3.3f / 4095.0f.", "Use TS_CAL1/TS_CAL2 factory constants for die °C."], watchOut: ["Never apply more than 3.3V to PA0."], syntax: "uint32_t raw = HAL_ADC_GetValue(&hadc1);", sources: STM_SRC },
+  {
+    practice: {
+      title: "Choose a threshold with hysteresis",
+      question: "A fan switches on above 2000 ADC counts and off below 2000. Trace samples 1999, 2001, 1998, 2005. How would you stop the output chattering?",
+      answer: "Use two thresholds and retain state between them. Start off, switch on above 2050 and off below 1950. All four samples leave the fan off. Append 2060, 2000, 1940 and check for on, on, off.",
+    },
+    summary: "Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.", points: ["Convert volts via raw * 3.3f / 4095.0f.", "Use TS_CAL1/TS_CAL2 factory constants for die °C."], watchOut: ["Never apply more than 3.3V to PA0."], syntax: "uint32_t raw = HAL_ADC_GetValue(&hadc1);", sources: STM_SRC },
   { summary: "Configure hardware timer PSC, ARR, and CCR registers to fade LEDs and mix RGB colors on PB4, PC7, and PB0.", points: ["Duty cycle equals CCR / (ARR + 1).", "TIM3 can drive all three RGB channels simultaneously."], watchOut: ["Set timer clock frequency accurately in CubeMX Clock Configuration."], syntax: "__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, duty);", sources: STM_SRC },
   { summary: "Print live sensor text on I2C1 LCD1602 (PB8 SCL, PB9 SDA) and play PWM tones on PB10 buzzer.", points: ["Common PCF8574 backpack addresses are 0x27 and 0x3F.", "Change ARR/PSC at 50% duty to shift pitch."], watchOut: ["Shift I2C logic levels if using a 5V LCD1602 backpack."], syntax: "HAL_I2C_Master_Transmit(&hi2c1, 0x27<<1, buf, 1, 100);", sources: STM_SRC },
   { summary: "Interface DHT22 (PB5), HC-SR04 ultrasonic (Trig PC0, Echo PC1), and 50 Hz servo PWM (PB6).", points: ["Use a microsecond timer for DHT22 pulses and Echo duration.", "Standard servos expect 1–2 ms pulses inside a 20 ms frame."], watchOut: ["CRITICAL: Always use a voltage divider on 5V HC-SR04 Echo before PC1."], syntax: "float cm = pulse_us / 58.0f;", sources: STM_SRC },
@@ -1975,6 +2013,12 @@ export const stm32ModuleNotes = [
       answer: "Eight samples remain until wraparound, giving about 8 ms. Interrupt latency and other work consume part of this budget. A handler that waits 12 ms can lose data. This is a timing calculation. The preview fills the array without modeling those deadlines.",
     },
     summary: "Replace polling with EXTI/NVIC button callbacks and background ADC/UART DMA ring buffers.", points: ["Keep ISR callbacks ultra-short — set flags instead of calling HAL_Delay.", "DMA transfers samples to memory while the CPU can do other work. Both can compete for bus access."], watchOut: ["Never call blocking HAL_Delay() inside an interrupt handler."], syntax: "HAL_ADC_Start_DMA(&hadc1, dmaBuf, 8);", sources: STM_SRC },
-  { summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh IWDG regularly so hung firmware auto-recovers.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
+  {
+    practice: {
+      title: "Detect a stalled sensor",
+      question: "A timer interrupt feeds the watchdog every 100 ms even when sensor acquisition has stalled. Why does the monitor stay unresponsive?",
+      answer: "The interrupt keeps reporting success. Feed only after all required tasks show progress during the monitoring interval. In a trace with samples at 0, 250 and 500 ms followed by silence, mark the first missed deadline and budget restart time. Real watchdog reset timing must be validated on hardware.",
+    },
+    summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh IWDG regularly so hung firmware auto-recovers.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
   { summary: "Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.", points: ["Separate NORMAL, WARNING, and ALARM states cleanly.", "Feed IWDG at the end of every non-blocking cycle."], watchOut: ["Verify every peripheral shares a common ground before powering up."], syntax: "HAL_IWDG_Refresh(&hiwdg); // bottom of main state loop", sources: STM_SRC },
 ];

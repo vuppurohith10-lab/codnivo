@@ -24,15 +24,15 @@ Codnivo is an open-source platform for learning embedded systems and programming
 
 ## From input to output
 
-- **Arduino, ESP32, Pico and STM32** — Open **Build circuit**, choose a component, select a compatible pin and choose **Add to board**. Tap the part to inspect its sockets. Apply the circuit and press **Start**. The signal inspector samples the displayed state and can miss fast changes.
-- **Raspberry Pi 4** — Choose a Python example, run it and inspect the virtual peripherals. Open **Pi Screen** and choose **Terminal**. Try `help`, `pwd` and `ls`. The Pi preview implements selected commands. The [process ID exercise](https://codnivo.in/?page=rpi&lesson=7&tab=notes) uses a separate Linux terminal with Bash.
+- **Arduino, ESP32, Pico and STM32** — Open **Build circuit**, choose a component, select a compatible pin and choose **Add to board**. Tap the part to inspect its sockets. Apply the circuit and press **Start**. Try the [first signal experiment](docs/first-signal.md) to record a button press and export a CSV.
+- **Raspberry Pi 4** — Choose a Python example, run it and inspect the virtual peripherals. Open **Pi Screen** and choose **Terminal**. Try `help`, `pwd` and `ls`. The Pi preview implements selected commands. Select **Linux** to boot a temporary Alpine x86 guest. Choose **Processes** and **Run Bash** for the [process ID exercise](https://codnivo.in/?page=rpi&lesson=7&tab=notes). The guest has no network and receives a one-way snapshot of simulated GPIO values on each run. See [source and licenses](apps/pi-lab/public/linux/NOTICE.txt).
 - **Build with Nivo** — Ask for “a TFT LCD and potentiometer” in a board sandbox. Review the proposed pins and values before loading the project.
 
 The simulators model selected APIs and devices. Timing, electrical behavior and peripheral support can differ from hardware. Check the board documentation before connecting physical parts.
 
 ## Learn the firmware behind a circuit
 
-Start with a [status byte](https://codnivo.in/?lesson=94&tab=notes), follow a [pointer through sensor readings](https://codnivo.in/?lesson=139&tab=notes), then [decode a three-byte packet](https://codnivo.in/?lesson=46&tab=notes). Predict each result before opening **Check your answer**. Finish by [reviewing a staged firmware change](https://codnivo.in/?page=git&lesson=10&tab=notes).
+Follow [Embedded systems · GPIO to Linux](docs/embedded.md) through 31 steps. Start with a [status byte](https://codnivo.in/?lesson=94&tab=notes), follow a [pointer through sensor readings](https://codnivo.in/?lesson=139&tab=notes), then [decode a three-byte packet](https://codnivo.in/?lesson=46&tab=notes). Predict each result before opening **Check your answer**. Finish by [reviewing a staged firmware change](https://codnivo.in/?page=git&lesson=10&tab=notes).
 
 ## Find a first contribution
 
@@ -40,12 +40,12 @@ You can help by teaching one concept, testing an edge case or improving the inte
 
 | If you enjoy… | Start here |
 | --- | --- |
-| Teaching electronics | [Walk a learner through a button press and a signal trace](https://github.com/vuppurohith10-lab/codnivo/issues/1) |
-| Testing hardware | Record a real and simulated button press in [#19](https://github.com/vuppurohith10-lab/codnivo/issues/19) |
-| Raspberry Pi | Keep long Python files readable in the terminal in [#11](https://github.com/vuppurohith10-lab/codnivo/issues/11) |
-| Embedded Linux | Design a process and shell exercise in [#15](https://github.com/vuppurohith10-lab/codnivo/issues/15) |
-| Working with course data | [Protect saved checklists from duplicate lab IDs](https://github.com/vuppurohith10-lab/codnivo/issues/3) |
-| React and accessibility | [Add keyboard navigation to the industry lab tabs](https://github.com/vuppurohith10-lab/codnivo/issues/4) |
+| Teaching electronics | [Propose a hands-on lesson](https://github.com/vuppurohith10-lab/codnivo/issues/new?template=proposal.yml) |
+| Hardware testing | Use the [five-board comparison log](docs/hardware-comparison.md) |
+| Raspberry Pi | [Compare GPIO snapshots with hardware](https://github.com/vuppurohith10-lab/codnivo/issues/27) |
+| Embedded Linux | [Test a phone](https://github.com/vuppurohith10-lab/codnivo/issues/26) |
+| I²C drivers | [Model a register read](https://github.com/vuppurohith10-lab/codnivo/issues/25) |
+| Accessibility | [Test the builder with a screen reader](https://github.com/vuppurohith10-lab/codnivo/issues/13) |
 
 [Open first issues](https://github.com/vuppurohith10-lab/codnivo/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/vuppurohith10-lab/codnivo/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Suggest a change](https://github.com/vuppurohith10-lab/codnivo/issues/new/choose)
 

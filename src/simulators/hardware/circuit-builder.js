@@ -1,4 +1,4 @@
-import { signals, pinName } from "./boards.js";
+import { i2cAddresses, signals, pinName } from "./boards.js";
 import { onboard, wiring } from "./circuit.js";
 
 // Keep hardware SPI data/clock fixed. Reserve all free defaults before
@@ -14,6 +14,7 @@ export function spiControls(board, type, occupied, outputs) {
 }
 
 export function inspectCircuit(board, parts) {
+  const addresses = new Map();
   const pins = new Map(),
     issues = [];
   const i2cPins = new Set((board.i2c || []).map(String));
@@ -23,6 +24,15 @@ export function inspectCircuit(board, parts) {
   let links = 0,
     grounds = 0;
   for (const part of parts) {
+    if (isI2cPart(part)) {
+      const address = i2cAddresses[part.type];
+      const name = (part.label || part.type) + (part.id ? " (" + part.id + ")" : "");
+      if (addresses.has(address)) {
+        issues.push("I²C address 0x" + address.toString(16).toUpperCase() +
+          " is shared by " + addresses.get(address) + " and " + name);
+      }
+      addresses.set(address, name);
+    }
     const internal = onboard(board, part);
     for (const [sigName, pin] of Object.entries(signals(board, part))) {
       const key = String(pin);

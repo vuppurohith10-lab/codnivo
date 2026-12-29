@@ -25,6 +25,7 @@
     "test:python": "node tests/python-test.js",
     "test:python-browser": "node tests/python-browser.js",
     "test:camera": "node tests/camera-browser.js",
+    "test:linux": "node tests/linux-browser.js",
     "test:rpi": "node tests/rpi-test.js",
     "test:frames": "node tests/frame-browser.js",
     "test:git-browser": "node tests/git-browser.js",

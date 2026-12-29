@@ -1,0 +1,76 @@
+.linuxLab:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  padding: 10px 14px;
+  gap: 7px;
+  grid-template-rows: auto minmax(135px, 1fr) auto auto minmax(
+      85px,
+      0.52fr
+    ) auto;
+  overflow: auto;
+  background: #f4f7fc;
+  color: #203652;
+  font-size: 13px;
+}
+.linuxLab .linuxConsole,
+.linuxLab textarea {
+  min-width: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: #101a2a;
+  padding: 10px;
+  color: #e2ebf8;
+  border: 1px solid #364d6b;
+  overflow: hidden;
+}
+.linuxLab textarea {
+  resize: none;
+  overflow: auto;
+  font:
+    13px/1.5 "JetBrains Mono",
+    monospace;
+}
+.linuxLab small {
+  line-height: 1.4;
+  font-size: 12px;
+}
+.linuxTools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.linuxTools span {
+  color: #216653;
+  margin-right: auto;
+}
+.linuxTools button,
+.linuxTools select {
+  min-height: 32px;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid #c5d3e3;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: white;
+  color: #203652;
+}
+.linuxTools .linuxRun {
+  margin-left: auto;
+  color: white;
+  background: #136747;
+}
+.linuxTools button:disabled {
+  opacity: 0.55;
+}
+.linuxLab .xterm {
+  height: 100%;
+}
+@media (max-width: 630px) {
+  .linuxLab:not([hidden]) {
+    flex: none;
+    height: 610px;
+    padding: 8px;
+  }
+}

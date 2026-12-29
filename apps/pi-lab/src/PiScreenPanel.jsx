@@ -20,11 +20,13 @@ import {
 } from "./piScreen";
 
 export default function PiScreenPanel({
+  code,
   screenState,
   onAction,
   onCommand,
   onUpdateScreen,
 }) {
+  const file = useRef(null);
   const canvasRef = useRef(null);
   const inputRef = useRef(null);
   const [cmd, setCmd] = useState("");
@@ -71,6 +73,7 @@ export default function PiScreenPanel({
     const trimmed = cmd.trim();
     if (!trimmed) return;
     onCommand(trimmed);
+    if (trimmed.toLowerCase() === "cat main.py") file.current.showModal();
     setCmd("");
   };
 
@@ -79,6 +82,10 @@ export default function PiScreenPanel({
 
   return (
     <div className="piscreen-panel">
+      <dialog ref={file} className="piSource" aria-label="main.py contents" onClose={()=>inputRef.current?.focus()}>
+        <form method="dialog"><strong>main.py</strong><button>Close file</button></form>
+        <pre tabIndex={0} aria-label="Python source">{code}</pre>
+      </dialog>
       <div className="piscreen-bezel">
         <div className="piscreen-glass">
           <canvas
