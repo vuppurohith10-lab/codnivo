@@ -125,6 +125,23 @@ try {
     assert.match(csv, /^elapsed_ms,value,scale_max\r?\n0,/);
     assert.ok(csv.trim().split("\n").length >= 3);
     await button(dialog, "New capture").click();
+    if (track === "arduino") {
+      await dialog.getByLabel("Signal channel").selectOption("D2");
+      await button(dialog, "Record on board").click();
+      const key = page.locator(".ardBtn").first();
+      await key.focus();
+      await page.keyboard.down("Space");
+      await page.waitForTimeout(420);
+      await page.keyboard.up("Space");
+      await page.waitForTimeout(5000);
+      await button(scope, "Signal inspector").click();
+      await dialog.locator("output").filter({ hasText: "Frozen" }).waitFor();
+      assert.deepEqual(await stats.locator("b").allTextContents(), [
+        "1",
+        "0",
+        "1",
+      ]);
+    }
     await button(dialog, "Close signal inspector").click();
     await fit();
     console.log(track, "signal recording, freeze and CSV passed");
@@ -132,5 +149,5 @@ try {
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
-  server?.kill();
+  if (server) server.kill();
 }

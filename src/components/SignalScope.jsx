@@ -9,14 +9,18 @@ export default function SignalScope({ running, read }) {
     latest = useRef(read);
   latest.current = read;
   const [open, setOpen] = useState(false);
+  const [background, setBackground] = useState(false);
   return (
     <>
       <button
         type="button"
         aria-label="Signal inspector"
-        title="Signal inspector"
+        className={background ? "scopeArmed" : undefined}
+        title={background ? "View signal capture" : "Signal inspector"}
         onClick={() => {
+          dialog.current.returnValue = "";
           dialog.current.showModal();
+          setBackground(false);
           setOpen(true);
         }}
       >
@@ -37,7 +41,10 @@ export default function SignalScope({ running, read }) {
           className="signalScope"
           ref={dialog}
           aria-label="Signal inspector"
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            if (dialog.current.returnValue === "capture") setBackground(true);
+            else setOpen(false);
+          }}
         >
           <header>
             <strong>Signal inspector</strong>
@@ -49,7 +56,14 @@ export default function SignalScope({ running, read }) {
               Close
             </button>
           </header>
-          {open && <Recording running={running} latest={latest} />}
+          {open && (
+            <Recording
+              running={running}
+              latest={latest}
+              background={background}
+              minimize={() => dialog.current.close("capture")}
+            />
+          )}
         </dialog>,
         document.body,
       )}
@@ -57,14 +71,15 @@ export default function SignalScope({ running, read }) {
   );
 }
 
-function Recording({ running, latest }) {
+function Recording({ running, latest, background, minimize }) {
   const [name, select] = useState("");
   const [samples, record] = useState([]);
   const [hold, freeze] = useState(false);
   const [channels, setChannels] = useState(() => latest.current());
-  const active = Object.hasOwn(channels, name)
-    ? name
-    : Object.keys(channels)[0];
+  const active = name || Object.keys(channels)[0];
+  useEffect(() => {
+    if (!name && active) select(active);
+  }, [active, name]);
   const max = channels[active]?.max || 1;
   useEffect(() => {
     if (hold || !running) return;
@@ -84,6 +99,13 @@ function Recording({ running, latest }) {
     const timer = setInterval(sample, 50);
     return () => clearInterval(timer);
   }, [active, hold, running, latest]);
+  useEffect(() => {
+    if (!background) return;
+    if (!running) freeze(true);
+    const end = setTimeout(() => freeze(true), 5000);
+    return () => clearTimeout(end);
+  }, [background, running]);
+  if (background) return null;
   const first = samples[0]?.[0] ?? 0;
   const span = Math.max(1, (samples.at(-1)?.[0] ?? 0) - first);
   const values = samples.map(([, v]) => v);
@@ -168,9 +190,18 @@ function Recording({ running, latest }) {
       </div>
       <p>
         Samples the displayed levels about every 50 ms of real time. Fast edges
-        can be missed. PWM shows the duty command. Full scale is {max}.
+        can be missed. PWM shows the duty command. Full scale is {max}. Use
+        “Record on board” to adjust inputs for five seconds, then reopen this
+        tool to see the trace.
       </p>
       <footer>
+        <button
+          type="button"
+          disabled={!active || !running || hold}
+          onClick={minimize}
+        >
+          Record on board
+        </button>
         <button
           type="button"
           disabled={!samples.length || !running}

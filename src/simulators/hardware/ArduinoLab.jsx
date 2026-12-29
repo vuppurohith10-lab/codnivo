@@ -247,7 +247,12 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
             if (p.mode==="INPUT" && !parts.some(part=>String(part.pin)===k && ["button","pir"].includes(part.type))) continue;
             result[label(k)+(p.isPwm?" PWM":"")] = {value: p.isPwm?p.pwm:p.digital,max:p.isPwm?255:1};
           }
-          for (const [k,v] of Object.entries(snap.analog)) result[label(k)+" ADC"]={value:v,max:snap.maxAdc};
+          for (const [k,v] of Object.entries(snap.analog)) {
+            // Match analogRead, including Pico's adjustable conversion width.
+            if(snap.board !== "uno" && k.startsWith("A")) continue;
+            const raw = snap.board === "pico" ? Math.round(v * snap.maxAdc / 4095) : v;
+            result[label(k)+" ADC"]={value:Math.min(raw,snap.maxAdc),max:snap.maxAdc};
+          }
           return result;
         }}/>
         {tool(

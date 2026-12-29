@@ -103,3 +103,9 @@ dialog.signalScope footer {
 dialog.signalScope footer button:last-child {
   background: #2360dd;
 }
+
+:is(.benchTools, .camtools) button.scopeArmed {
+  background: #093b44;
+  color: #86f6dd;
+  box-shadow: inset 0 0 0 2px #38caa9;
+}
