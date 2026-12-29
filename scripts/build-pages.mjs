@@ -52,7 +52,7 @@ writeFileSync(
   path.join(dist, "_headers"),
   `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://cloudflareinsights.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com https://nap5k.com https://n6wxm.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

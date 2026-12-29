@@ -1,20 +1,17 @@
 "use strict";
 (function () {
   var path = location.pathname;
-  var allowed =
-    path === "/syllabus" ||
-    path.indexOf("/syllabus/") === 0 ||
-    path.indexOf("/learn/") === 0;
-  if (!allowed) return;
-  if (
-    navigator.doNotTrack === "1" ||
-    window.doNotTrack === "1" ||
-    navigator.globalPrivacyControl === true
-  ) {
-    return;
-  }
+  var blocked =
+    path === "/security" ||
+    path === "/admin" ||
+    path === "/contact" ||
+    path === "/privacy" ||
+    path === "/wiring" ||
+    path.indexOf("/pi-lab") === 0 ||
+    path.indexOf("/api/") === 0;
+  if (blocked) return;
+  if (navigator.globalPrivacyControl === true) return;
   if (window.__codnivoMonetagLoaded) return;
-  window.__codnivoMonetagLoaded = true;
 
   function inject(src, zone) {
     var s = document.createElement("script");
@@ -25,22 +22,38 @@
   }
 
   function start() {
-    // Load after initial content paint so reading speed and Core Web Vitals stay crisp.
+    if (window.__codnivoMonetagLoaded) return;
+    window.__codnivoMonetagLoaded = true;
     inject("https://nap5k.com/tag.min.js", "12591796");
     inject("https://n6wxm.com/vignette.min.js", "12591882");
   }
 
-  function schedule() {
-    if (typeof window.requestIdleCallback === "function") {
-      window.requestIdleCallback(start, { timeout: 2500 });
-    } else {
-      window.setTimeout(start, 1800);
+  function isDesktopAuthScreen() {
+    return (
+      path === "/" &&
+      window.innerWidth >= 960 &&
+      !!document.querySelector(".launch, .authBox, .login")
+    );
+  }
+
+  function checkAndStart() {
+    if (!isDesktopAuthScreen()) {
+      window.setTimeout(start, 300);
+      return;
     }
+    // Keep desktop sign-in header clear; activate once the learner enters courses.
+    var obs = new MutationObserver(function () {
+      if (!isDesktopAuthScreen()) {
+        obs.disconnect();
+        window.setTimeout(start, 300);
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   if (document.readyState === "complete") {
-    schedule();
+    checkAndStart();
   } else {
-    window.addEventListener("load", schedule, { once: true });
+    window.addEventListener("load", checkAndStart, { once: true });
   }
 })();
