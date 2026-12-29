@@ -137,15 +137,20 @@ try {
       });
       await row.getByText("Now 1", { exact: true }).waitFor();
       await button(dialog, "Record on board").click();
+      // The rolling window ends five seconds after the dialog closes.
+      // Keep some idle samples inside it even if the last timer tick is late.
+      await page.locator(".benchTools .scopeArmed").waitFor();
+      await page.waitForTimeout(500);
       const key = page.locator(".ardBtn").first();
       await key.focus();
       await page.keyboard.down("Space");
+      await page.locator(".ardBtn[aria-pressed=true]").waitFor();
       await page.waitForTimeout(420);
       await page.keyboard.up("Space");
       await page.waitForTimeout(5000);
       await button(scope, "Signal inspector").click();
       await dialog.locator("output").filter({ hasText: "Frozen" }).waitFor();
-      await row.getByText("Edges 2", { exact: true }).waitFor();
+      assert.match(await row.innerText(), /Edges\s+2\b/);
       assert.match(await row.innerText(), /Min\s+0\s+Max\s+1/);
     }
     await button(dialog, "Close signal inspector").click();
