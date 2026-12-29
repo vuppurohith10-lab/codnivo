@@ -82,7 +82,7 @@ export default function PiScreenPanel({
 
   return (
     <div className="piscreen-panel">
-      <dialog ref={file} className="piSource" aria-label="main.py contents" onClose={()=>inputRef.current?.focus()}>
+      <dialog ref={file} className="piSource" aria-label="main.py contents">
         <form method="dialog"><strong>main.py</strong><button>Close file</button></form>
         <pre tabIndex={0} aria-label="Python source">{code}</pre>
       </dialog>

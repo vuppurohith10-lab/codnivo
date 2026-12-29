@@ -63,7 +63,22 @@ try {
   const file = pi.getByLabel("Python source", { exact: true });
   assert.ok((await file.innerText()).split("\n").length > 14);
   await file.press("Control+End");
-  await file.press("Escape");
+  // The browser restores the prompt on close. A delayed close handler must
+  // not grab focus back if the user has already switched to the editor.
+  assert.ok(
+    await file.evaluate(async (el) => {
+      const doc = el.ownerDocument;
+      el.closest("dialog").close();
+      const restored =
+        doc.activeElement?.getAttribute("aria-label") === "Pi terminal command";
+      const editor = doc.querySelector(".cm-content");
+      editor.focus();
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      return restored && doc.activeElement === editor;
+    }),
+  );
   // Re-open after editing, including blank lines and the end of a long file.
   const editor = pi.locator(".cm-content").first();
   for (const source of [
