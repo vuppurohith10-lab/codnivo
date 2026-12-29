@@ -31,7 +31,16 @@
       a.val:hover { text-decoration: underline; }
       .cta { background: #0047ff; color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 650; text-decoration: none; font-size: 14px; }
       .cta:hover { background: #0039cc; }
+      .supportCard { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
+      .supportCard > div { flex: 1 1 240px; min-width: 0; }
+      .supportCard strong { display: block; font-size: 16px; color: #181a29; }
+      .supportCard span { display: block; font-size: 13.5px; color: #52525b; margin-top: 2px; }
+      .coffeeBtn { display: inline-flex; align-items: center; gap: 7px; background: #ffdd00; color: #181a29; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 14px; white-space: nowrap; }
+      .coffeeBtn:hover { filter: brightness(0.96); }
       @media (prefers-color-scheme: dark) {
+        .supportCard { background: #262211; border-color: #6b5916; }
+        .supportCard strong { color: #fef9c3; }
+        .supportCard span { color: #d6d3d1; }
         body { background: #11121a; color: #f6f6fe; }
         .brand { color: #f8fafc; }
         .card { background: #1a1b26; border-color: #303243; }
@@ -85,10 +94,17 @@
           <a class="cta" href="https://www.linkedin.com/in/rohithvuppu/" target="_blank" rel="noopener noreferrer">Open LinkedIn</a>
         </div>
 
+        <div class="supportCard">
+          <div>
+            <strong>Support Codnivo</strong>
+            <span>Help keep all 9 courses and 3D hardware simulators free for students.</span>
+          </div>
+          <a class="coffeeBtn" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee →</a>
+        </div>
+
         <p class="sub" style="margin:20px 0 0;font-size:13.5px">
           <a class="val" style="font-size:13.5px" href="/privacy">Privacy Policy</a> ·
-          <a class="val" style="font-size:13.5px" href="/security">Security status</a> ·
-          <a class="val" style="font-size:13.5px" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+          <a class="val" style="font-size:13.5px" href="/security">Security status</a>
         </p>
       </section>
     </main>

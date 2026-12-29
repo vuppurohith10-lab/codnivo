@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Embedded Systems Syllabus — C, Arduino, ESP32 &amp; Pico | Codnivo</title>
     <meta
       name="description"
@@ -60,9 +61,19 @@
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
   ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
-  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
+  .supportCard > div { flex: 1 1 260px; min-width: 0; }
+  .supportCard strong { display: block; font-size: 16px; color: #181a29; }
+  .supportCard span { display: block; font-size: 13.5px; color: #52525b; margin-top: 2px; }
+  .coffeeBtn { display: inline-flex; align-items: center; gap: 7px; background: #ffdd00; color: #181a29; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .coffeeBtn:hover { filter: brightness(0.96); text-decoration: none; }
+  footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .adNote { font-size: 12px; color: #64748b; margin-top: 10px; }
   @media (prefers-color-scheme: dark) {
+    .supportCard { background: #262211; border-color: #6b5916; }
+    .supportCard strong { color: #fef9c3; }
+    .supportCard span { color: #d6d3d1; }
     body { background: #11121a; color: #f6f6fe; }
     .brand, .trackCard h2 { color: #f8fafc; }
     article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
@@ -153,8 +164,15 @@
           <span class="go">View STM32 Syllabus (10 modules) →</span>
         </a>
       </div>
-      <footer><div data-nosnippet style="display:contents">
-  <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
+      <aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
+  <div>
+    <strong>Support Codnivo</strong>
+    <span>Help keep all 9 courses and 3D embedded simulators free for learners.</span>
+  </div>
+  <a class="coffeeBtn" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee →</a>
+</div></aside>
+<footer><div data-nosnippet style="display:contents">
+  <span>© 2026 Codnivo · Ads on reading pages help keep labs free</span>
   <span>
     <a href="/syllabus">Syllabus</a> ·
     <a href="/privacy">Privacy</a> ·

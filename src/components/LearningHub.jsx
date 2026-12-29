@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   CircleCheck,
+  Coffee,
   Flame,
   ListFilter,
   RotateCcw,
@@ -621,6 +622,30 @@ export default function LearningHub({
             <GuidedPath {...{ rows, data, update, onOpen }} />
             <TrackProgress {...{ rows, onFind }} />
           </div>
+          <section className="studyPanel studySupport" aria-label="Support Codnivo">
+            <div className="supportCopy">
+              <span className="supportBadge" aria-hidden="true">
+                <Coffee />
+              </span>
+              <div>
+                <h2>Keep Codnivo free for learners</h2>
+                <p>
+                  Enjoying the 3D Arduino, ESP32, Pico, STM32 &amp; Pi 4 labs? Buying a
+                  coffee helps cover hosting and new lessons.
+                </p>
+              </div>
+            </div>
+            <a
+              className="coffeeBtn"
+              href="https://buymeacoffee.com/rohith2005"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Coffee aria-hidden="true" />
+              Buy me a coffee
+              <ArrowUpRight aria-hidden="true" />
+            </a>
+          </section>
           <p className="studyFoot">
             Study days, path selection and practice history are saved in this
             browser. Practice does not change course grades.

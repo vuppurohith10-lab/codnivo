@@ -99,6 +99,21 @@ writeFileSync(
 /privacy
   Cache-Control: public, max-age=300
 
+/monetag-loader.js
+  Cache-Control: public, max-age=300
+
+/syllabus
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com https://nap5k.com https://n6wxm.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
+
+/syllabus/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com https://nap5k.com https://n6wxm.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
+
+/learn/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com https://nap5k.com https://n6wxm.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'; upgrade-insecure-requests
+
 /pi-lab/*
   ! Content-Security-Policy
   ! X-Frame-Options

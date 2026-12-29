@@ -166,9 +166,19 @@ const pageStyle = `
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
   ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
-  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
+  .supportCard > div { flex: 1 1 260px; min-width: 0; }
+  .supportCard strong { display: block; font-size: 16px; color: #181a29; }
+  .supportCard span { display: block; font-size: 13.5px; color: #52525b; margin-top: 2px; }
+  .coffeeBtn { display: inline-flex; align-items: center; gap: 7px; background: #ffdd00; color: #181a29; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .coffeeBtn:hover { filter: brightness(0.96); text-decoration: none; }
+  footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .adNote { font-size: 12px; color: #64748b; margin-top: 10px; }
   @media (prefers-color-scheme: dark) {
+    .supportCard { background: #262211; border-color: #6b5916; }
+    .supportCard strong { color: #fef9c3; }
+    .supportCard span { color: #d6d3d1; }
     body { background: #11121a; color: #f6f6fe; }
     .brand, .trackCard h2 { color: #f8fafc; }
     article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
@@ -198,8 +208,15 @@ const headerHtml = (ctaHref = "/?lesson=0", ctaText = "Start learning") => `
   <a class="cta" href="${esc(ctaHref)}">${esc(ctaText)} →</a>
 </div></header>`;
 
-const footerHtml = `<footer><div data-nosnippet style="display:contents">
-  <span>© 2026 Codnivo · Learn Embedded Systems from Scratch</span>
+const footerHtml = `<aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
+  <div>
+    <strong>Support Codnivo</strong>
+    <span>Help keep all 9 courses and 3D embedded simulators free for learners.</span>
+  </div>
+  <a class="coffeeBtn" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee →</a>
+</div></aside>
+<footer><div data-nosnippet style="display:contents">
+  <span>© 2026 Codnivo · Ads on reading pages help keep labs free</span>
   <span>
     <a href="/syllabus">Syllabus</a> ·
     <a href="/privacy">Privacy</a> ·
@@ -271,6 +288,7 @@ function renderLessonPage({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>${esc(pageTitle)}</title>
     <script type="application/ld+json">${JSON.stringify(crumbs).replaceAll("<","\\u003c")}</script>
     <meta property="og:site_name" content="Codnivo" />
@@ -442,6 +460,7 @@ const learnIndex = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>All Embedded Systems Lessons — Codnivo</title>
     <meta name="description" content="Browse ${cPages.length} C lessons and ${aPages.length+ePages.length+picoPages.length} Arduino Uno, ESP32 and Raspberry Pi Pico labs with interactive 3D simulations." />
     <link rel="canonical" href="${site}/learn/" />
@@ -629,6 +648,7 @@ const syllabusHub = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Embedded Systems Syllabus — C, Arduino, ESP32 &amp; Pico | Codnivo</title>
     <meta
       name="description"
@@ -716,6 +736,7 @@ const syllabusC = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>C Programming Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -760,6 +781,7 @@ const syllabusArduino = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Arduino Uno R3 Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -803,6 +825,7 @@ const syllabusEsp32 = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>ESP32 DevKit V1 Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -845,6 +868,7 @@ const syllabusPico = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Raspberry Pi Pico Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
@@ -957,6 +981,7 @@ const syllabusPython = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Python 3 Syllabus (Beginner to Advanced) — Codnivo</title>
     <meta
       name="description"
@@ -1028,6 +1053,7 @@ const syllabusRpi = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google-adsense-account" content="ca-pub-4765907697256018" />
     <meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" />
+    <script defer src="/monetag-loader.js"></script>
     <title>Raspberry Pi 4 Syllabus — Codnivo Embedded &amp; Linux Systems</title>
     <meta name="description" content="Complete Raspberry Pi 4 syllabus (${rpiModules.length} modules, ${rpiLessons.length} labs) covering GPIO, I2C, SPI TFT LCD, MCP3008, WS2812B & AI Camera vision." />
     <meta name="robots" content="index, follow" />
@@ -1068,7 +1094,7 @@ function buildExtraSyllabus(slug, title, badge, intro, stageList, modList, launc
     }).join("\n");
     return `<section><h2>Stage ${sIdx + 1}: ${esc(stageName)}</h2><p>${esc(summary)}</p>${mods}</section>`;
   }).join("\n");
-  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="google-adsense-account" content="ca-pub-4765907697256018" /><meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="google-adsense-account" content="ca-pub-4765907697256018" /><meta name="monetag" content="9588035a867ec42caee5fdcb231cfa60" /><script defer src="/monetag-loader.js"></script><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
 }
 writeFileSync(path.join(syllabusDir, "git.html"), buildExtraSyllabus("git", "Git & GitHub Syllabus", "Track 7 · Version Control", `${gitLessons.length} timestamped lessons across ${gitModules.length} modules and ${gitStages.length} stages.`, gitStages, gitModules, "/?page=git&lesson=0", "Start Git Course"));
 writeFileSync(path.join(syllabusDir, "java.html"), buildExtraSyllabus("java", "Java 21 Syllabus", "Track 8 · OOP & JVM", `${javaLessons.length} lessons across ${javaModules.length} modules and ${javaStages.length} stages with hands-on projects.`, javaStages, javaModules, "/?page=java&lesson=0", "Start Java Course"));

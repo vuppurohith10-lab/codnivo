@@ -209,6 +209,14 @@ app.use("/pi-lab", (req, res, next) => {
     res.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; connect-src 'self' blob:; worker-src 'none'");
   next();
 });
+app.use(["/syllabus", "/learn"], (_req, res, next) => {
+  res.set(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com https://nap5k.com https://n6wxm.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src-attr 'none'; form-action 'self'" +
+      (prod ? "; upgrade-insecure-requests" : ""),
+  );
+  next();
+});
 app.use("/security", (_req, res, next) => {
   res.set("Referrer-Policy", "no-referrer");
   res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=()");
