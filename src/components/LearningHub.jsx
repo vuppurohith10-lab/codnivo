@@ -29,6 +29,7 @@ import {
   updateStudy,
   weekStats,
 } from "../data/study.js";
+import { industryTracks, TRACK_ORDER } from "../data/industry-mastery.js";
 import "../styles/learning.css";
 
 function loadCatalog(cProgress) {
@@ -622,6 +623,31 @@ export default function LearningHub({
             <GuidedPath {...{ rows, data, update, onOpen }} />
             <TrackProgress {...{ rows, onFind }} />
           </div>
+          <section className="studyPanel industryOverview" aria-labelledby="masteryHeading">
+            <div className="studyHead">
+              <h2 id="masteryHeading">Scratch to Industry Mastery</h2>
+              <span>Every track · 4 progression tiers</span>
+            </div>
+            <div className="masteryGrid">
+              {TRACK_ORDER.map((id) => {
+                const t = industryTracks[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="studyRow masteryRow"
+                    onClick={() => onFind(id)}
+                  >
+                    <span>
+                      <strong>{t.title}</strong>
+                      <small>{t.standards.slice(0, 3).join(" · ")}</small>
+                    </span>
+                    <ArrowUpRight aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
           <section className="studyPanel studySupport" aria-label="Support Codnivo">
             <div className="supportCopy">
               <span className="supportBadge" aria-hidden="true">

@@ -1,5 +1,7 @@
 import { inputTrials } from "./courses/c/input.js";
 import Review from "./components/Review.jsx";
+import IndustryTrack from "./components/IndustryTrack.jsx";
+import { progressionStats } from "./data/industry-mastery.js";
 import { recordStudy } from "./data/study.js";
 import { assessments, score, matches } from "./courses/c/assessments.js";
 import React, { useState as state, useEffect as effect, useRef, lazy, Suspense } from "react";
@@ -148,6 +150,7 @@ function TrackInfo({ title, description, completed, total, unit = "labs" }) {
   const ratio = completed / total;
   return (
     <div className="featuredCardBody">
+      <div className="featuredTierLine">Beginner · Intermediate · Industry</div>
       <h2>{title}<ArrowRight aria-hidden="true" /></h2>
       <p>{description}</p>
       <div className="featuredProgress">
@@ -1761,6 +1764,39 @@ function App() {
             {hubCategory === "all" || hubCategory === "hardware" || hubCategory === "software" ? <Chip /> : <Studio small />}
           </section>
 
+          <div className="galleryKpiStrip" aria-label="Curriculum overview">
+            <div>
+              <b>{progressionStats().trackCount}</b>
+              <span>Full tracks</span>
+            </div>
+            <div>
+              <b>
+                {core.length +
+                  pythonLessons.length +
+                  javaLessons.length +
+                  gitLessons.length +
+                  (ardMeta?.length ?? 37) +
+                  (espMeta?.length ?? 26) +
+                  picoLessons.length +
+                  stm32Lessons.length +
+                  rpiLessons.length}
+              </b>
+              <span>Core lessons &amp; labs</span>
+            </div>
+            <div>
+              <b>{progressionStats().totalLabs}</b>
+              <span>Industry mastery labs</span>
+            </div>
+            <div>
+              <b>5</b>
+              <span>Live 3D simulators</span>
+            </div>
+            <div className="kpiWide">
+              <b>Beginner → Industry</b>
+              <span>Scratch to production engineering in every module</span>
+            </div>
+          </div>
+
           <MotionRail selected={hubCategory}
             onKeyDown={event => {
               if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
@@ -2933,6 +2969,7 @@ function App() {
                 </div>
               </>
             )}
+            <IndustryTrack trackId="c" />
           </article>
         </main>
       ) : (

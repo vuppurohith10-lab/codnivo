@@ -1,0 +1,435 @@
+.industryWrap {
+  margin: 28px auto 36px;
+  max-width: 1220px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  text-align: left;
+  font-family: "Inter Variable", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] .industryWrap {
+  background: #101726;
+  color: #e2e8f0;
+  border-color: #24324c;
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.45);
+}
+
+.industryHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.industryMetaLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: 500 12.5px/1.3 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: #0d9488;
+  margin-bottom: 6px;
+}
+
+:root[data-theme="dark"] .industryMetaLine {
+  color: #5eead4;
+}
+
+.industryTitleBlock h2 {
+  margin: 0;
+  font: 700 clamp(20px, 2.2vw, 26px) / 1.18 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+
+.industryTitleBlock p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  color: #475569;
+  max-width: 66ch;
+}
+
+:root[data-theme="dark"] .industryTitleBlock p {
+  color: #94a3b8;
+}
+
+.industryWrap button.industryToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #f8fafc;
+  font: 600 13.5px/1 "Inter Variable", system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.industryWrap button.industryToggle:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.industryWrap button.industryToggle svg {
+  transition: transform 0.2s ease;
+  color: inherit;
+}
+
+.industryWrap.isOpen button.industryToggle svg {
+  transform: rotate(180deg);
+}
+
+:root[data-theme="dark"] .industryWrap button.industryToggle {
+  border-color: #2dd4bf;
+  background: #0d9488;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .industryWrap button.industryToggle:hover {
+  background: #0f766e;
+}
+
+.industryRoadmap {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.industryRoadmap li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+:root[data-theme="dark"] .industryRoadmap li {
+  background: #0b1120;
+  border-color: #1f2d45;
+}
+
+.industryRoadmap li.isCapstone {
+  border-color: #0d948866;
+  background: #f0fdfa;
+}
+
+:root[data-theme="dark"] .industryRoadmap li.isCapstone {
+  border-color: #2dd4bf55;
+  background: #092021;
+}
+
+.industryRoadmap .tierIndex {
+  font: 700 12px/1.2 "JetBrains Mono", monospace;
+  color: #0d9488;
+  padding-top: 2px;
+}
+
+:root[data-theme="dark"] .industryRoadmap .tierIndex {
+  color: #5eead4;
+}
+
+.industryRoadmap strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 680;
+  color: inherit;
+}
+
+.industryRoadmap li > div > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #475569;
+}
+
+:root[data-theme="dark"] .industryRoadmap li > div > span {
+  color: #94a3b8;
+}
+
+.industryBody {
+  margin-top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.industryStandards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: #334155;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+}
+
+:root[data-theme="dark"] .industryStandards {
+  color: #cbd5e1;
+}
+
+.industryStandards .stdText {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: #0f766e;
+}
+
+:root[data-theme="dark"] .industryStandards .stdText {
+  color: #5eead4;
+}
+
+.industryTabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.industryTabs button {
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.industryTabs button strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.industryTabs button small {
+  display: block;
+  margin-top: 3px;
+  font: 500 11.5px/1.2 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+}
+
+.industryTabs button.active {
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+
+:root[data-theme="dark"] .industryTabs button {
+  background: #0b1120;
+  border-color: #1f2d45;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .industryTabs button small {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .industryTabs button.active {
+  border-color: #2dd4bf;
+  background: #0c2627;
+}
+
+.industryLab {
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  padding: clamp(14px, 2.4vw, 22px);
+  display: grid;
+  gap: 14px;
+}
+
+:root[data-theme="dark"] .industryLab {
+  background: #0b1120;
+  border-color: #24324c;
+}
+
+.industryLabHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.labTier {
+  display: block;
+  font: 600 11.5px/1.2 "JetBrains Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0d9488;
+  margin-bottom: 4px;
+}
+
+:root[data-theme="dark"] .labTier {
+  color: #5eead4;
+}
+
+.industryLabHead h3 {
+  margin: 0;
+  font: 700 18px/1.25 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.labGoal {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: #334155;
+  max-width: 68ch;
+}
+
+:root[data-theme="dark"] .labGoal {
+  color: #cbd5e1;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font: 600 12.5px/1 "Inter Variable", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.copyBtn:hover {
+  background: #e2e8f0;
+}
+
+:root[data-theme="dark"] .copyBtn {
+  background: #17233a;
+  border-color: #334768;
+  color: #e2e8f0;
+}
+
+.labArch {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border-left: 3px solid #0d9488;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+:root[data-theme="dark"] .labArch {
+  background: #111b2e;
+  color: #cbd5e1;
+  border-left-color: #2dd4bf;
+}
+
+.labCode {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #0b1220;
+  color: #e2e8f0;
+  border: 1px solid #1e2d45;
+  overflow-x: auto;
+  font: 12.5px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  tab-size: 2;
+}
+
+.labChecklist h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font: 650 13px/1.2 "Inter Variable", system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #475569;
+}
+
+:root[data-theme="dark"] .labChecklist h4 {
+  color: #94a3b8;
+}
+
+.labChecklist ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.labChecklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+  color: inherit;
+}
+
+.labChecklist label.done {
+  color: #0d9488;
+  text-decoration: line-through;
+  text-decoration-color: #0d948880;
+}
+
+:root[data-theme="dark"] .labChecklist label.done {
+  color: #5eead4;
+}
+
+.labChecklist input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: #0d9488;
+}
+
+.industryCapstone {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #134e4a;
+}
+
+:root[data-theme="dark"] .industryCapstone {
+  background: #082022;
+  border-color: #115e59;
+  color: #ccfbf1;
+}
+
+.industryCapstone svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #0d9488;
+}
+
+:root[data-theme="dark"] .industryCapstone svg {
+  color: #2dd4bf;
+}
+
+.industryCapstone strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.industryCapstone p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}

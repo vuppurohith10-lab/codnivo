@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./scope.css";
 
-// Sample the displayed state only. Never claim instruction or PWM-edge timing.
-// Keep sampling out of the workbench render path and bound the recording.
+const TRACE_COLORS = ["#38f2dc", "#fbbf24", "#a78bfa", "#fb7185"];
+const MAX_CHANNELS = 4;
+
+// Sample displayed logic/PWM/ADC levels without blocking the 3D render loop.
 export default function SignalScope({ running, read }) {
   const dialog = useRef(null),
     latest = useRef(read);
@@ -46,8 +48,11 @@ export default function SignalScope({ running, read }) {
             else setOpen(false);
           }}
         >
-          <header>
-            <strong>Signal inspector</strong>
+          <div className="scopeHead">
+            <div>
+              <strong>Logic Analyzer &amp; Signal Scope</strong>
+              <span className="scopeSub">Multi-channel waveform capture · up to 4 traces</span>
+            </div>
             <button
               type="button"
               aria-label="Close signal inspector"
@@ -55,7 +60,7 @@ export default function SignalScope({ running, read }) {
             >
               Close
             </button>
-          </header>
+          </div>
           {open && (
             <Recording
               running={running}
@@ -71,151 +76,349 @@ export default function SignalScope({ running, read }) {
   );
 }
 
+function computeStats(points, max) {
+  if (!points.length) {
+    return { now: 0, min: 0, maxVal: 0, duty: 0, edges: 0, hz: 0, spanMs: 0 };
+  }
+  const firstT = points[0][0];
+  const lastT = points[points.length - 1][0];
+  const spanMs = Math.max(0, lastT - firstT);
+  const vals = points.map(([, v]) => v);
+  const min = Math.min(...vals);
+  const maxVal = Math.max(...vals);
+  const threshold = max * 0.5;
+  let highCount = 0;
+  let edges = 0;
+  let rising = 0;
+  for (let i = 0; i < vals.length; i++) {
+    if (vals[i] >= threshold) highCount++;
+    if (i > 0) {
+      if (vals[i] !== vals[i - 1]) edges++;
+      if (vals[i - 1] < threshold && vals[i] >= threshold) rising++;
+    }
+  }
+  const duty = Math.round((highCount / vals.length) * 100);
+  const hz = spanMs > 200 && rising > 0 ? Number(((rising * 1000) / spanMs).toFixed(2)) : 0;
+  return {
+    now: vals[vals.length - 1],
+    min,
+    maxVal,
+    duty,
+    edges,
+    hz,
+    spanMs,
+  };
+}
+
+function buildStepPath(points, firstT, span, max, topY, bandH) {
+  if (!points.length) return "";
+  return points
+    .map(([ms, v], i) => {
+      const x = Math.round((600 * (ms - firstT)) / span);
+      const norm = Math.max(0, Math.min(1, v / (max || 1)));
+      const y = (topY + bandH - 6 - (bandH - 12) * norm).toFixed(2);
+      return (i ? "H" : "M") + x + (i ? "V" : " ") + y;
+    })
+    .join(" ");
+}
+
 function Recording({ running, latest, background, minimize }) {
-  const [name, select] = useState("");
-  const [samples, record] = useState([]);
-  const [hold, freeze] = useState(false);
   const [channels, setChannels] = useState(() => latest.current());
-  const active = name || Object.keys(channels)[0];
-  useEffect(() => {
-    if (!name && active) select(active);
-  }, [active, name]);
-  const max = channels[active]?.max || 1;
+  const availableKeys = Object.keys(channels);
+
+  const [selected, setSelected] = useState(() => {
+    const keys = Object.keys(latest.current());
+    return keys.slice(0, Math.min(2, keys.length));
+  });
+  const [trigger, setTrigger] = useState("auto"); // auto | rising | falling
+  const [windowMs, setWindowMs] = useState(5000);
+  const [hold, freeze] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const [history, setHistory] = useState([]); // Array<{ t, values: Record<string, number> }>
+  const prevVals = useRef({});
+
+  const activeList = useMemo(() => {
+    const valid = selected.filter((k) => availableKeys.includes(k));
+    return valid.length ? valid : availableKeys.slice(0, 1);
+  }, [selected, availableKeys]);
+
+  const toggleChannel = (key) => {
+    setSelected((prev) => {
+      if (prev.includes(key)) {
+        return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
+      }
+      if (prev.length >= MAX_CHANNELS) {
+        return [...prev.slice(1), key];
+      }
+      return [...prev, key];
+    });
+  };
+
   useEffect(() => {
     if (hold || !running) return;
+    let triggered = trigger === "auto";
+    setArmed(!triggered);
     const start = performance.now();
-    record([]);
+    prevVals.current = {};
+    setHistory([]);
+
     const sample = () => {
       const pins = latest.current();
       setChannels(pins);
-      const v = pins[active]?.value;
-      if (Number.isFinite(v))
-        record((prev) => [
-          ...prev.slice(-199),
-          [Math.round(performance.now() - start), v],
-        ]);
+      const t = Math.round(performance.now() - start);
+      const vals = {};
+      for (const [k, info] of Object.entries(pins)) {
+        if (Number.isFinite(info?.value)) vals[k] = info.value;
+      }
+
+      if (!triggered) {
+        const primary = activeList[0];
+        const cur = vals[primary];
+        const prev = prevVals.current[primary];
+        const max = pins[primary]?.max || 1;
+        const thresh = max * 0.5;
+        if (prev !== undefined && cur !== undefined) {
+          if (trigger === "rising" && prev < thresh && cur >= thresh) {
+            triggered = true;
+            setArmed(false);
+          } else if (trigger === "falling" && prev >= thresh && cur < thresh) {
+            triggered = true;
+            setArmed(false);
+          }
+        }
+        prevVals.current = vals;
+        if (!triggered) return;
+      }
+
+      prevVals.current = vals;
+      setHistory((prev) => {
+        const next = [...prev, { t, values: vals }];
+        const cutoff = t - windowMs;
+        const firstIdx = next.findIndex((p) => p.t >= cutoff);
+        return firstIdx > 0 ? next.slice(firstIdx) : next.slice(-240);
+      });
     };
+
     sample();
     const timer = setInterval(sample, 50);
     return () => clearInterval(timer);
-  }, [active, hold, running, latest]);
+  }, [hold, running, trigger, windowMs, latest, activeList.join("|")]);
+
   useEffect(() => {
-    if (!background) return;
-    if (!running) freeze(true);
-    const end = setTimeout(() => freeze(true), 5000);
-    return () => clearTimeout(end);
-  }, [background, running]);
+    if (!background || hold) return;
+    if (!running) {
+      freeze(true);
+      return;
+    }
+    const timer = setTimeout(() => freeze(true), windowMs);
+    return () => clearTimeout(timer);
+  }, [background, hold, running, windowMs]);
   if (background) return null;
-  const first = samples[0]?.[0] ?? 0;
-  const span = Math.max(1, (samples.at(-1)?.[0] ?? 0) - first);
-  const values = samples.map(([, v]) => v);
-  const path = samples
-    .map(
-      ([ms, v], i) =>
-        (i ? "H" : "M") +
-        Math.round((600 * (ms - first)) / span) +
-        (i ? "V" : " ") +
-        (100 - 88 * Math.max(0, Math.min(1, v / max))).toFixed(2),
-    )
-    .join(" ");
-  const changes = values.filter((v, i) => i > 0 && values[i - 1] !== v).length;
-  const save = () => {
-    const csv = [
-      "elapsed_ms,value,scale_max",
-      ...samples.map(([ms, v]) => [ms - first, v, max].join(",")),
-    ].join("\r\n");
+
+  const firstT = history[0]?.t ?? 0;
+  const lastT = history.at(-1)?.t ?? 0;
+  const span = Math.max(1, lastT - firstT);
+  const bandH = activeList.length ? 224 / activeList.length : 112;
+
+  const exportCsv = () => {
+    const headers = ["elapsed_ms", ...activeList.flatMap((k) => [k, `${k}_max`])];
+    const rows = history.map((pt) => {
+      const cells = [pt.t - firstT];
+      for (const k of activeList) {
+        cells.push(pt.values[k] ?? "", channels[k]?.max ?? 1);
+      }
+      return cells.join(",");
+    });
+    const csv = [headers.join(","), ...rows].join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    link.download =
-      "codnivo-" + active.replace(/[^A-Za-z0-9_-]+/g, "-") + ".csv";
+    link.download = `codnivo-scope-${activeList.length}ch.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
+
+  const statusText = !running
+    ? "Stopped"
+    : hold
+      ? "Frozen"
+      : armed
+        ? `Armed (${trigger})`
+        : "Capturing";
+
   return (
     <>
       <div className="scopeBar">
-        <label>
-          Channel{" "}
-          <select
-            aria-label="Signal channel"
-            disabled={!active || hold}
-            value={active || ""}
-            onChange={(e) => {
-              select(e.target.value);
-              record([]);
-            }}
-          >
-            {Object.keys(channels).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <output>{!running ? "Stopped" : hold ? "Frozen" : "Recording"}</output>
+        <div className="scopeControls">
+          <label>
+            Trigger{" "}
+            <select
+              aria-label="Trigger mode"
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value)}
+            >
+              <option value="auto">Auto</option>
+              <option value="rising">Rising edge</option>
+              <option value="falling">Falling edge</option>
+            </select>
+          </label>
+          <label>
+            Window{" "}
+            <select
+              aria-label="Capture window"
+              value={windowMs}
+              onChange={(e) => setWindowMs(Number(e.target.value))}
+            >
+              <option value={2000}>2 s</option>
+              <option value={5000}>5 s</option>
+              <option value={10000}>10 s</option>
+            </select>
+          </label>
+        </div>
+        <output className={armed ? "armed" : ""}>{statusText}</output>
       </div>
-      <svg
-        className="scopePlot"
-        viewBox="0 0 600 112"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={active ? active + " waveform" : "No channel available"}
-      >
-        <path
-          d={path}
-          fill="none"
-          stroke="#58edce"
-          strokeWidth="2.5"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="scopeStats">
-        {samples.length ? (
-          <>
-            <span>
-              Now <b>{values.at(-1)}</b>
-            </span>
-            <span>
-              Min <b>{Math.min(...values)}</b>
-            </span>
-            <span>
-              Max <b>{Math.max(...values)}</b>
-            </span>
-            <span>{changes} changes</span>
-            <span>{samples.length > 1 ? span : 0} ms</span>
-          </>
-        ) : !running ? (
-          "Start the simulation, then open the inspector."
-        ) : (
-          "Waiting for a pin update…"
-        )}
-      </div>
-      <p>
-        Samples the displayed levels about every 50 ms of real time. Fast edges
-        can be missed. PWM shows the duty command. Full scale is {max}. Use
-        “Record on board” to adjust inputs for five seconds, then reopen this
-        tool to see the trace.
-      </p>
-      <footer>
-        <button
-          type="button"
-          disabled={!active || !running || hold}
-          onClick={minimize}
+
+      {!!availableKeys.length && (
+        <div className="scopeChannels" role="group" aria-label="Select up to 4 channels">
+          {availableKeys.map((k) => {
+            const idx = activeList.indexOf(k);
+            const active = idx !== -1;
+            const col = active ? TRACE_COLORS[idx % TRACE_COLORS.length] : "#475569";
+            return (
+              <button
+                key={k}
+                type="button"
+                className={active ? "chBtn active" : "chBtn"}
+                style={{ "--ch-col": col }}
+                aria-pressed={active}
+                onClick={() => toggleChannel(k)}
+              >
+                <i style={{ backgroundColor: col }} />
+                {k}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="scopeCanvasWrap">
+        <svg
+          className="scopePlot"
+          viewBox="0 0 600 224"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={activeList.length ? `${activeList.join(", ")} waveforms` : "No channel available"}
         >
-          Record on board
-        </button>
+          {activeList.map((k, idx) => {
+            const topY = idx * bandH;
+            const max = channels[k]?.max || 1;
+            const pts = history
+              .filter((p) => Number.isFinite(p.values[k]))
+              .map((p) => [p.t, p.values[k]]);
+            const d = buildStepPath(pts, firstT, span, max, topY, bandH);
+            const color = TRACE_COLORS[idx % TRACE_COLORS.length];
+            return (
+              <g key={k}>
+                {idx > 0 && (
+                  <line
+                    x1="0"
+                    y1={topY}
+                    x2="600"
+                    y2={topY}
+                    stroke="#243a56"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                  />
+                )}
+                <text
+                  x="8"
+                  y={topY + 14}
+                  fill={color}
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {k} (FS {max})
+                </text>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="2.2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {history.length ? (
+        <div className="scopeTable">
+          {activeList.map((k, idx) => {
+            const max = channels[k]?.max || 1;
+            const pts = history
+              .filter((p) => Number.isFinite(p.values[k]))
+              .map((p) => [p.t, p.values[k]]);
+            const st = computeStats(pts, max);
+            const color = TRACE_COLORS[idx % TRACE_COLORS.length];
+            return (
+              <div className="scopeStatRow" key={k}>
+                <span className="chName" style={{ color }}>
+                  {k}
+                </span>
+                <span>
+                  Now <b>{st.now}</b>
+                </span>
+                <span>
+                  Min <b>{st.min}</b>
+                </span>
+                <span>
+                  Max <b>{st.maxVal}</b>
+                </span>
+                <span>
+                  Duty <b>{st.duty}%</b>
+                </span>
+                <span>
+                  Edges <b>{st.edges}</b>
+                </span>
+                <span>
+                  Est. <b>{st.hz > 0 ? `${st.hz} Hz` : "DC"}</b>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="scopeEmpty">
+          {!running
+            ? "Start the simulation, then capture waveforms here."
+            : armed
+              ? `Waiting for a ${trigger} edge on ${activeList[0] || "primary channel"}…`
+              : "Waiting for pin updates…"}
+        </div>
+      )}
+
+      <p>
+        Samples displayed states every ~50 ms. Fast changes can be missed. Recording on the board freezes after {windowMs / 1000} s.
+        PWM shows commanded duty cycle.
+      </p>
+      <div className="scopeFoot">
         <button
           type="button"
-          disabled={!samples.length || !running}
+          disabled={(!hold && !history.length) || !running}
           onClick={() => {
-            if (hold) record([]);
+            if (hold) setHistory([]);
             freeze(!hold);
           }}
         >
           {hold ? "New capture" : "Freeze"}
         </button>
-        <button type="button" disabled={!samples.length} onClick={save}>
-          Export CSV
+        <button type="button" disabled={hold || !running || !activeList.length} onClick={minimize}>
+          Record on board
         </button>
-      </footer>
+        <button type="button" disabled={!history.length} onClick={exportCsv}>
+          Export CSV ({activeList.length} ch)
+        </button>
+      </div>
     </>
   );
 }

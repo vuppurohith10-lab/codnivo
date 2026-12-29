@@ -1,4 +1,5 @@
 import ModuleCheck from "../../components/ModuleCheck.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -232,6 +233,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
         {celebrate && (
           <Celebration course="Java" name={isGuest ? "" : learnerName} isGuest={isGuest} onClose={() => setCelebrate(false)} />
         )}
+        <IndustryTrack trackId="java" />
         <Tutor track="java" lesson={lesson} tab={tab} />
       </main>
     </div>

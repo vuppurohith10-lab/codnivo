@@ -107,26 +107,30 @@ try {
     if (pi) await scope.locator(".state.Running").waitFor({ timeout: 40000 });
     await button(scope, "Signal inspector").click();
     const dialog = scope.getByRole("dialog", { name: "Signal inspector" });
-    await dialog.locator(".scopeStats b").first().waitFor();
+    await dialog.locator(".scopeTable b").first().waitFor();
     await page.waitForTimeout(350);
     await button(dialog, "Freeze").click();
-    const stats = dialog.locator(".scopeStats");
+    const stats = dialog.locator(".scopeTable");
     const line = await stats.innerText();
     await page.waitForTimeout(200);
     assert.equal(await stats.innerText(), line);
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     const [file] = await Promise.all([
       page.waitForEvent("download"),
-      button(dialog, "Export CSV").click(),
+      dialog.getByRole("button", { name: /^Export CSV/ }).click(),
     ]);
     const data = await file.createReadStream();
     let csv = "";
     for await (const chunk of data) csv += chunk;
-    assert.match(csv, /^elapsed_ms,value,scale_max\r?\n0,/);
+    const labels = await dialog.locator(".chName").allTextContents();
+    assert.ok(labels.length > 0);
+    assert.equal(csv.split(/\r?\n/)[0], ["elapsed_ms", ...labels.flatMap(k => [k, k + "_max"])].join(","));
+    assert.match(csv, /\n0,/);
     assert.ok(csv.trim().split("\n").length >= 3);
     await button(dialog, "New capture").click();
     if (track === "arduino") {
-      await dialog.getByLabel("Signal channel").selectOption("D2");
+      const d2 = button(dialog, "D2");
+      if ((await d2.getAttribute("aria-pressed")) !== "true") await d2.click();
       await button(dialog, "Record on board").click();
       const key = page.locator(".ardBtn").first();
       await key.focus();
@@ -136,11 +140,9 @@ try {
       await page.waitForTimeout(5000);
       await button(scope, "Signal inspector").click();
       await dialog.locator("output").filter({ hasText: "Frozen" }).waitFor();
-      assert.deepEqual(await stats.locator("b").allTextContents(), [
-        "1",
-        "0",
-        "1",
-      ]);
+      const row = stats.locator(".scopeStatRow").filter({ has: page.getByText("D2", { exact: true }) });
+      await row.getByText("Edges 1", { exact: true }).waitFor();
+      assert.match(await row.innerText(), /Min\s+0\s+Max\s+1/);
     }
     await button(dialog, "Close signal inspector").click();
     await fit();

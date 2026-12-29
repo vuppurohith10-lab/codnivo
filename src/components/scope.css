@@ -2,106 +2,195 @@ dialog.signalScope {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
-  width: min(580px, 94vw);
-  max-width: 94vw;
+  width: min(740px, 95vw);
+  max-width: 95vw;
   max-height: 92dvh;
   overflow: auto;
   margin: auto;
-  border-radius: 20px;
-  background: #101f37;
-  color: #f5faff;
-  padding: clamp(14px, 3vw, 24px);
-  border: 1px solid #44628b;
-  box-shadow: 0 22px 58px #03091e50;
+  border-radius: 18px;
+  background: #0d1626;
+  color: #f1f5f9;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #334a6b;
+  box-shadow: 0 24px 64px #020816a0;
   font:
-    14px/1.5 system-ui,
+    14px/1.45 "Inter Variable",
+    system-ui,
     sans-serif;
   text-align: left;
   color-scheme: dark;
 }
 dialog.signalScope::backdrop {
-  background: #020c24a8;
+  background: #020919b8;
 }
-dialog.signalScope :is(header, footer, .scopeBar, .scopeStats) {
+dialog.signalScope :is(.scopeHead, .scopeFoot, .scopeBar, .scopeControls, .scopeChannels, .scopeStatRow) {
   position: static;
   width: auto;
   height: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   padding: 0;
   background: none;
   box-shadow: none;
   border: none;
   margin: 0;
+  backdrop-filter: none;
 }
-dialog.signalScope strong {
-  font-size: 20px;
-  color: white;
+dialog.signalScope .scopeHead {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #223550;
+}
+dialog.signalScope .scopeHead strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 680;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+dialog.signalScope .scopeSub {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
 }
 dialog.signalScope :is(button, select) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  gap: 6px;
+  min-height: 36px;
   max-width: 100%;
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: 9px;
-  border: 1px solid #48678d;
-  background: #203655;
-  font: 600 14px system-ui;
+  color: #e2e8f0;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #3b5273;
+  background: #182740;
+  font: 600 13px "Inter Variable", system-ui, sans-serif;
   cursor: pointer;
 }
 dialog.signalScope button:disabled {
-  opacity: 0.52;
+  opacity: 0.45;
   cursor: default;
 }
 dialog.signalScope button:hover:not(:disabled) {
-  background: #31527d;
+  background: #243b5e;
+  border-color: #5b7ba8;
 }
 dialog.signalScope .scopeBar {
-  margin: 16px 0 12px;
+  margin: 16px 0 10px;
+}
+dialog.signalScope .scopeControls {
+  justify-content: flex-start;
+  gap: 14px;
 }
 dialog.signalScope output {
-  color: #58edce;
+  font: 600 12px "JetBrains Mono", monospace;
+  color: #38f2dc;
+  letter-spacing: 0.02em;
+}
+dialog.signalScope output.armed {
+  color: #fbbf24;
 }
 dialog.signalScope label {
-  font-size: 14px;
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #cbd5e1;
 }
-dialog.signalScope select {
-  margin-left: 6px;
+dialog.signalScope .scopeChannels {
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+dialog.signalScope button.chBtn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font: 500 12px "JetBrains Mono", monospace;
+  background: #111d30;
+  border: 1px solid #293c58;
+  color: #94a3b8;
+}
+dialog.signalScope button.chBtn.active {
+  border-color: var(--ch-col, #38f2dc);
+  color: #f8fafc;
+  background: #182a44;
+}
+dialog.signalScope button.chBtn i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+dialog.signalScope .scopeCanvasWrap {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #2a3f5f;
+  background: #07101f;
 }
 dialog.signalScope .scopePlot {
   display: block;
   width: 100%;
-  height: clamp(105px, 22vh, 165px);
+  height: clamp(180px, 32vh, 240px);
   background:
-    linear-gradient(#24425f7a 1px, transparent 1px),
-    linear-gradient(90deg, #24425f7a 1px, transparent 1px), #09152a;
-  background-size: 10% 25%;
-  border: 1px solid #314966;
-  border-radius: 10px;
+    linear-gradient(#1d334f88 1px, transparent 1px),
+    linear-gradient(90deg, #1d334f88 1px, transparent 1px), #07101f;
+  background-size: 10% 12.5%;
 }
-dialog.signalScope .scopeStats {
-  font: 13px/1.5 monospace;
-  color: #9ff5df;
+dialog.signalScope .scopeTable {
+  display: grid;
+  gap: 6px;
   margin: 12px 0;
 }
+dialog.signalScope .scopeStatRow {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #111d30;
+  border: 1px solid #223550;
+  font: 12px/1.4 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+}
+dialog.signalScope .scopeStatRow b {
+  color: #f8fafc;
+  font-weight: 600;
+}
+dialog.signalScope .scopeStatRow .chName {
+  min-width: 96px;
+  font-weight: 700;
+}
+dialog.signalScope .scopeEmpty {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px dashed #334a6b;
+  color: #94a3b8;
+  font-size: 13px;
+}
 dialog.signalScope p {
-  color: #c4d3ea;
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 12px 0 18px;
+  color: #94a3b8;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin: 10px 0 16px;
 }
-dialog.signalScope footer {
+dialog.signalScope .scopeFoot {
   justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #223550;
 }
-dialog.signalScope footer button:last-child {
-  background: #2360dd;
+dialog.signalScope .scopeFoot button:last-child {
+  background: #0d9488;
+  border-color: #14b8a6;
+  color: #ffffff;
+}
+dialog.signalScope .scopeFoot button:last-child:hover:not(:disabled) {
+  background: #0f766e;
 }
 
 :is(.benchTools, .camtools) button.scopeArmed {

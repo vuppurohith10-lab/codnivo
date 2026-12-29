@@ -159,26 +159,192 @@
   padding: 6px 10px;
 }
 .bench .benchWorld.nightMat {
-  background: radial-gradient(ellipse at 45% 35%, #253d5b, #0a1222);
+  background: radial-gradient(ellipse at 45% 30%, #1c2f4a, #070d19 78%);
 }
-.nightMat .benchChip,
-.nightMat .benchHint {
-  color: #c9dcfd;
+.bench .benchWorld.blueprintMat {
+  background:
+    linear-gradient(#389bff1e 1px, transparent 1px),
+    linear-gradient(90deg, #389bff1e 1px, transparent 1px),
+    radial-gradient(ellipse at 45% 32%, #133b72, #071936 82%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
 }
-.benchWorld.nightMat .benchTools,
-.benchWorld.nightMat .wireFilter {
-  background: #121c30ed;
-  border-color: #50627d;
+:is(.nightMat, .blueprintMat) .benchChip {
+  color: #cfe3ff;
 }
-.benchWorld.nightMat .benchTools button,
-.bench .nightMat .wireFilter button {
+:is(.nightMat, .blueprintMat) .benchHint {
+  color: #dbeafe;
+  background: rgba(7, 16, 32, 0.8);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+:is(.benchWorld.nightMat, .benchWorld.blueprintMat) .benchTools,
+:is(.benchWorld.nightMat, .benchWorld.blueprintMat) .wireFilter,
+:is(.benchWorld.nightMat, .benchWorld.blueprintMat) .benchPresets {
+  background: rgba(12, 22, 38, 0.94);
+  border-color: #46658c;
+}
+:is(.benchWorld.nightMat, .benchWorld.blueprintMat) .benchTools button,
+.bench :is(.nightMat, .blueprintMat) .wireFilter button,
+.bench :is(.nightMat, .blueprintMat) .benchPresets button {
   color: #dbeaff;
 }
-.benchWorld.nightMat .benchTools button:is(:hover, [aria-pressed="true"]),
-.bench .nightMat .wireFilter button[aria-pressed="true"] {
+:is(.benchWorld.nightMat, .benchWorld.blueprintMat) .benchTools button:is(:hover, [aria-pressed="true"]),
+.bench :is(.nightMat, .blueprintMat) .wireFilter button[aria-pressed="true"],
+.bench :is(.nightMat, .blueprintMat) .benchPresets button[aria-pressed="true"] {
   color: #fff;
-  background: #2455ba;
+  background: #0d9488;
 }
+.benchPresets {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+.benchPresets button {
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font: 600 11.5px/1 "Inter Variable", system-ui, sans-serif;
+  padding: 6px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.benchPresets button:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.benchPresets button[aria-pressed="true"] {
+  background: #0f172a;
+  color: #f8fafc;
+}
+.benchDiagBtn {
+  position: relative;
+}
+.benchDiagBadge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #f59e0b;
+  color: #0f172a;
+  font: 700 9.5px/15px "JetBrains Mono", monospace;
+  text-align: center;
+}
+dialog.diagDialog {
+  width: min(760px, 95vw);
+}
+.diagBody {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.diagMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.diagMetrics > div {
+  background: #111d30;
+  border: 1px solid #263a57;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.diagMetrics span {
+  display: block;
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+.diagMetrics b {
+  font: 650 15px/1.2 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+.diagMetrics b.isOk { color: #34d399; }
+.diagMetrics b.isWarn { color: #fbbf24; }
+.diagMetrics b.isErr { color: #f87171; }
+.diagSection h3 {
+  margin: 0 0 8px;
+  font: 650 13px/1.2 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.diagFindings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.diagFindings li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #111d30;
+  border: 1px solid #263a57;
+}
+.diagFindings li.sev-error { border-color: #ef444466; background: #26141a; }
+.diagFindings li.sev-warn { border-color: #f59e0b66; background: #241d11; }
+.diagFindings .diagIcon { margin-top: 2px; color: #38bdf8; flex-shrink: 0; }
+.diagFindings li.sev-error .diagIcon { color: #f87171; }
+.diagFindings li.sev-warn .diagIcon { color: #fbbf24; }
+.diagFindings strong { display: block; font-size: 13.5px; color: #f8fafc; }
+.diagFindings p { margin: 2px 0 3px; font-size: 12.5px; color: #cbd5e1; }
+.diagFindings small { display: block; font-size: 12px; color: #5eead4; }
+.diagClean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #10b98144;
+  background: #0d221c;
+  color: #6ee7b7;
+  font-size: 13px;
+}
+.diagTableWrap {
+  overflow-x: auto;
+  border: 1px solid #263a57;
+  border-radius: 10px;
+}
+.diagTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.diagTable th,
+.diagTable td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #1e2f48;
+}
+.diagTable th {
+  background: #101b2d;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.diagTable td { color: #e2e8f0; }
+.diagTable td.mono {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.diagTable tr:last-child td { border-bottom: 0; }
+.diagMuted { color: #94a3b8; font-size: 13px; margin: 0; }
 .bench.building .benchGrid {
   grid-template-columns: minmax(380px, 0.75fr) minmax(0, 1fr);
 }
@@ -456,5 +622,45 @@
     flex: 0 0 auto;
     min-width: 40px;
     min-height: 36px;
+  }
+}
+
+/* Keep the view presets, wiring controls and signal tools independently reachable. */
+.benchWorld {
+  container: board / inline-size;
+}
+.benchWorld .benchPresets {
+  top: 10px;
+}
+.benchWorld .wireFilter {
+  right: 198px;
+}
+@container board (max-width: 650px) {
+  .benchWorld .benchHint {
+    display: none;
+  }
+  .bench .benchWorld .wireFilter {
+    top: 46px;
+    right: auto;
+    left: 10px;
+  }
+  .bench .benchWorld .benchTools {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  .bench .benchWorld .benchTools button {
+    width: clamp(26px, calc((100cqw - 26px) / 9), 40px);
+    min-width: 0;
+  }
+}
+@container board (max-width: 370px) {
+  .benchWorld .benchChip {
+    display: none;
+  }
+  .benchWorld .benchPresets {
+    left: 10px;
+    right: auto;
   }
 }

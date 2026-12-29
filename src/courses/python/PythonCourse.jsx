@@ -1,4 +1,5 @@
 import ModuleCheck from "../../components/ModuleCheck.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import { recordStudy } from "../../data/study.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -627,6 +628,7 @@ export default function PythonCourse({
             <ArrowRight aria-hidden="true" />
           </button>
         </div>
+        <IndustryTrack trackId="python" />
       </article>
     </main>
   );

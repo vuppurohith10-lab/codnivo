@@ -1,4 +1,5 @@
 import ModuleCheck from "../../components/ModuleCheck.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -592,6 +593,7 @@ export default function ArduinoCourse({
             Next lesson <ArrowRight aria-hidden="true" />
           </button>
         </div>
+        <IndustryTrack trackId="arduino" />
       </article>
     </main>
   );

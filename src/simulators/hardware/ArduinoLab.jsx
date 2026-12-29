@@ -1,4 +1,6 @@
+import { adcReading } from "./diagnostics.js";
 import SignalScope from "../../components/SignalScope.jsx";
+import CircuitDiagnostics from "../../components/CircuitDiagnostics.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Play,
@@ -19,7 +21,6 @@ import {
   SlidersHorizontal,
   Box,
   Cable,
-  Scan,
   Minus,
   Maximize2,
   Minimize2,
@@ -32,6 +33,8 @@ import {
   Focus,
   Sun,
   Moon,
+  Grid3x3,
+  Zap,
   Download,
 } from "lucide-react";
 import { useSandbox } from "../../ai/SandboxProjects.jsx";
@@ -96,17 +99,22 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
   latest.current = { snap, adjust };
   const [failed, fail] = useState(false),
     [expanded, expand] = useState(false),
-    [night, setNight] = useState(
-      () => document.documentElement.dataset.theme === "dark",
+    [studio, setStudio] = useState(() =>
+      document.documentElement.dataset.theme === "dark" ? "dark" : "light",
     ),
+    [flow, setFlow] = useState(true),
+    [camPreset, setCamPreset] = useState("iso"),
     [trace, chooseTrace] = useState("all"),
     [wires, show] = useState(true);
   latest.current.wires = wires;
   latest.current.trace = trace;
   latest.current.focus = focus;
-  latest.current.night = night;
+  latest.current.studio = studio;
+  latest.current.flow = flow;
   useEffect(
     () => () => {
+      renderer.environment?.dispose();
+      renderer.environment = null;
       renderer.current?.dispose();
       renderer.current?.forceContextLoss();
       renderer.current = null;
@@ -136,7 +144,8 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
               renderer,
             );
             api.current.focus(latest.current.focus);
-            api.current.night(latest.current.night);
+            api.current.studioMode(latest.current.studio);
+            api.current.flow(latest.current.flow);
             api.current.update(latest.current.snap);
             api.current.wires(latest.current.wires, latest.current.trace);
           })
@@ -172,6 +181,17 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [expanded]);
+  function cycleStudio() {
+    const order = ["light", "dark", "blueprint"];
+    const next = order[(order.indexOf(studio) + 1) % order.length];
+    setStudio(next);
+    api.current?.studioMode(next);
+  }
+  function applyPreset(name) {
+    setCamPreset(name);
+    clearFocus();
+    api.current?.preset(name);
+  }
   function tool(Icon, label, click, pressed) {
     return (
       <button
@@ -191,13 +211,16 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         controls below. <button onClick={() => fail(false)}>Retry 3D</button>
       </div>
     );
+  const StudioIcon = studio === "dark" ? Moon : studio === "blueprint" ? Grid3x3 : Sun;
   return (
     <div
       className={
         "benchWorld" +
         (expanded ? " expanded" : "") +
-        (night ? " nightMat" : "")
+        (studio === "dark" ? " nightMat" : "") +
+        (studio === "blueprint" ? " blueprintMat" : "")
       }
+      data-studio={studio}
     >
       <canvas
         ref={canvas}
@@ -209,6 +232,24 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
       <div className="benchChip">
         <Box />
         {board.chip} · {board.volts} V
+      </div>
+      <div className="benchPresets" role="group" aria-label="Camera presets">
+        {[
+          ["iso", "Iso"],
+          ["top", "Top"],
+          ["front", "Front"],
+          ["side", "Side"],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={label + " view"}
+            aria-pressed={camPreset === id}
+            onClick={() => applyPreset(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {!!parts.length && (
         <div className="wireFilter" role="group" aria-label="Trace wiring">
@@ -250,27 +291,32 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
           for (const [k,v] of Object.entries(snap.analog)) {
             // Match analogRead, including Pico's adjustable conversion width.
             if(snap.board !== "uno" && k.startsWith("A")) continue;
-            const raw = snap.board === "pico" ? Math.round(v * snap.maxAdc / 4095) : v;
-            result[label(k)+" ADC"]={value:Math.min(raw,snap.maxAdc),max:snap.maxAdc};
+            const raw = adcReading(snap.board, v, snap.maxAdc);
+            result[label(k)+" ADC"]={value:raw,max:snap.maxAdc};
           }
           return result;
         }}/>
+        <CircuitDiagnostics board={board} parts={parts} snap={snap} />
         {tool(
-          night ? Sun : Moon,
-          "Dark work surface",
-          () => {
-            setNight(!night);
-            api.current?.night(!night);
-          },
-          night,
+          StudioIcon,
+          `Studio lighting: ${studio} (click to switch)`,
+          cycleStudio,
+          studio !== "light",
         )}
+        {!!parts.length &&
+          tool(
+            Zap,
+            flow ? "Hide signal flow" : "Show signal flow",
+            () => {
+              const next = !flow;
+              setFlow(next);
+              api.current?.flow(next);
+            },
+            flow,
+          )}
         {tool(Plus, "Zoom in", () => api.current?.zoom(1.2))}
         {tool(Minus, "Zoom out", () => api.current?.zoom(1 / 1.2))}
-        {tool(Scan, "Top view", () => api.current?.view(true))}
-        {tool(RotateCcw, "Reset view", () => {
-          clearFocus();
-          api.current?.view();
-        })}
+        {tool(RotateCcw, "Reset view", () => applyPreset("iso"))}
         {!!parts.length &&
           tool(
             Cable,
@@ -2568,8 +2614,7 @@ function Session({
           </div>
         </div>
         <div className="benchNote">
-          Virtual circuit · Sketches drive the simulation. Current, faults and
-          supply limits are not calculated. Check the wiring guide before using
+          Virtual circuit · Sketches drive the simulation. Power and pin checks are estimates. Check the wiring guide before using
           hardware.
         </div>
       </section>

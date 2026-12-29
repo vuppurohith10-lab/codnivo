@@ -38,6 +38,7 @@
     "build:seo": "node scripts/generate-seo.mjs",
     "build": "npm run build:pages",
     "build:pages": "node scripts/build-pages.mjs",
+    "dev": "npm run build && node --env-file-if-exists=.env server/server.js",
     "start": "node --env-file-if-exists=.env server/server.js",
     "smoke": "node tests/smoke.js && node tests/security-browser.js && node tests/admin-browser.js",
     "render:studio": "node src/simulators/hardware/render-studio.js",

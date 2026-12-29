@@ -1,4 +1,5 @@
 import ModuleCheck from "../../components/ModuleCheck.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -237,6 +238,7 @@ export default function Stm32Course({ initialLesson = 0, initialTab = "lesson", 
         {celebrate && (
           <Celebration course="STM32 Nucleo-F401RE" name={isGuest ? "" : learnerName} isGuest={isGuest} onClose={() => setCelebrate(false)} />
         )}
+        <IndustryTrack trackId="stm32" />
         <Tutor track="stm32" lesson={lesson} tab={tab} />
       </main>
     </div>

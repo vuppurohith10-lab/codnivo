@@ -106,7 +106,7 @@ try {
     await pin.click();
     await click("Update connection");
     await ready();
-    await click("Dark work surface");
+    await page.getByRole("button", { name: /^Studio lighting:/ }).click();
     if (!live) {
       let times = [];
       for (let i = 0; i < 6; i++) {

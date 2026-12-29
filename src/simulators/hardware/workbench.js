@@ -2,8 +2,10 @@ import * as T from "three";
 import { shaderWarmup } from "../../../apps/pi-lab/src/shaderWarmup.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { detectSoftwareGl, studioEnvironment } from "./lighting.js";
 import { wiring, groundColor, supplyColor } from "./circuit.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
 
 const ink = 0x18202e,
   rubber = 0x303948,
@@ -31,17 +33,23 @@ function surface(width, height, paint) {
 }
 
 export function mountBench(canvas, board, parts, interact, failed, shared) {
+  const isSoftwareGl = detectSoftwareGl();
   const renderer =
     shared?.current ??
     new T.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isSoftwareGl,
       alpha: true,
-      powerPreference: "low-power",
+      powerPreference: "high-performance",
     });
   if (shared) shared.current = renderer;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 120);
+  const environment = studioEnvironment(renderer, shared);
+  scene.environment = environment?.texture ?? null;
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = true;
   controls.zoomToCursor = true;
@@ -50,11 +58,12 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   controls.maxZoom = 3.5;
   controls.maxPolarAngle = 1.36;
   controls.minPolarAngle = 0.025;
-  const key = new T.DirectionalLight(0xfffaf0, 2.15);
+  const key = new T.DirectionalLight(0xfffaf0, 2.25);
   key.position.set(-6, 13, 4);
-  const rim = new T.DirectionalLight(0xbce3ff, 1.15);
+  const rim = new T.DirectionalLight(0x9be2ff, 1.35);
   rim.position.set(3, 5, -9);
-  scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x869ab1, 1.75));
+  const hemi = new T.HemisphereLight(0xffffff, 0x7b93ad, 1.6);
+  scene.add(key, rim, hemi);
   const grid = new T.GridHelper(100, 200, 0xb5c8da, 0xc5d5e5);
   grid.material.transparent = true;
   grid.material.opacity = 0.57;
@@ -87,8 +96,17 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     owner.add(m);
     return m;
   }
-  const paint = (color) =>
-    new T.MeshPhongMaterial({ color, shininess: 38, specular: 0x424656 });
+  const paint = (color) => {
+    const isMetal = color === steel || color === gold || color === 0x68798a;
+    if (isSoftwareGl) return new T.MeshPhongMaterial({ color, shininess: 38, specular: 0x424656 });
+    return new T.MeshPhysicalMaterial({
+      color,
+      metalness: isMetal ? 0.88 : 0.08,
+      roughness: isMetal ? 0.22 : 0.36,
+      clearcoat: isMetal ? 0.3 : 0.28,
+      clearcoatRoughness: 0.24,
+    });
+  };
   function caseBox(x, y, z, w, h, d, c, r = 0.09) {
     return mesh(new RoundedBoxGeometry(w, h, d, 2, r), paint(c), x, y, z);
   }
@@ -510,6 +528,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     0.65 + (feeds.indexOf(pin) - (feeds.length - 1) / 2) * 0.277;
   const halfStrip = Math.max(1.52, (rows * rowGap) / 2 - 0.09);
   const loom = new Map();
+  const pulsePaths = [];
   function jumper(a, b, color, kind, via, rise = 0.43) {
     const up = (p, h) => vec(p.x, p.y + h, p.z);
     for (const v of [a, b]) {
@@ -523,6 +542,9 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       up(b, 0.45),
       up(b, 0.2),
     ]);
+    if (kind === "signal" || kind === "power") {
+      pulsePaths.push({ path, kind, color });
+    }
     const geo = new T.TubeGeometry(
       path,
       via.length > 2 ? 44 : 28,
@@ -819,8 +841,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       const mat = paint(col);
       mat.transparent = true;
       mat.opacity = 0.82;
-      mat.shininess = 96;
-      mat.specular.setHex(0xf5f8ff);
+      mat.roughness = 0.14;
+      (mat.specularColor ?? mat.specular).setHex(0xf5f8ff);
       const dome = mesh(
         new T.SphereGeometry(0.415, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
         mat,
@@ -1238,12 +1260,64 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   for (const [kind, pieces] of loom) {
     const material = paint(0xffffff);
     material.vertexColors = true;
-    material.shininess = 52;
+    material.roughness = 0.34;
+    material.clearcoat = 0.55;
     const cable = mesh(mergeGeometries(pieces), material, 0, 0, 0, cables);
     cable.name = kind;
     pieces.forEach((g) => g.dispose());
   }
   loom.clear();
+  // Instanced animated energy beads showing signal/power flow along wires
+  const pulseCount = pulsePaths.length * 2;
+  let pulseMesh = null;
+  const _pulseMat = new T.Matrix4();
+  const _pulsePos = new T.Vector3();
+  const _pulseColor = new T.Color();
+  if (pulseCount > 0) {
+    pulseMesh = new T.InstancedMesh(
+      new T.SphereGeometry(0.068, 10, 8),
+      new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }),
+      pulseCount,
+    );
+    pulsePaths.forEach((item, i) => {
+      const c = item.kind === "power" ? 0xff7b72 : 0x58f7dc;
+      _pulseColor.setHex(c);
+      pulseMesh.setColorAt(i * 2, _pulseColor);
+      pulseMesh.setColorAt(i * 2 + 1, _pulseColor);
+    });
+    if (pulseMesh.instanceColor) pulseMesh.instanceColor.needsUpdate = true;
+    pulseMesh.frustumCulled = false;
+    pulseMesh.visible = false;
+    scene.add(pulseMesh);
+  }
+  let flowEnabled = true;
+  let flowPhase = 0;
+  let simRunning = false;
+  let traceFilter = "all";
+  let lastFlowTick = 0;
+  function updatePulses(now) {
+    if (!pulseMesh) return;
+    const active = flowEnabled && simRunning && cables.visible && !reduced.matches;
+    pulseMesh.visible = active;
+    if (!active) return;
+    const dt = Math.min(0.08, Math.max(0.008, (now - (lastFlowTick || now - 16)) * 0.001));
+    lastFlowTick = now;
+    flowPhase = (flowPhase + dt * 0.55) % 1;
+    pulsePaths.forEach((item, i) => {
+      const show = traceFilter === "all" || traceFilter === item.kind;
+      for (let b = 0; b < 2; b++) {
+        if (!show) {
+          _pulseMat.makeScale(0, 0, 0);
+        } else {
+          const u = (flowPhase + b * 0.5 + i * 0.13) % 1;
+          item.path.getPointAt(u, _pulsePos);
+          _pulseMat.makeTranslation(_pulsePos.x, _pulsePos.y, _pulsePos.z);
+        }
+        pulseMesh.setMatrixAt(i * 2 + b, _pulseMat);
+      }
+    });
+    pulseMesh.instanceMatrix.needsUpdate = true;
+  }
   for (const [geometry, items] of batch) {
     const m = new T.InstancedMesh(geometry, paint(0xffffff), items.length);
     items.forEach(([matrix, color], i) => {
@@ -1315,12 +1389,14 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         if (lateFrames === 4) renderer.setPixelRatio(1);
       }
       if (flight) advance(now);
+      updatePulses(now);
       raf = 0;
       renderer.render(scene, camera);
       if (!canvas.dataset.ready) canvas.dataset.ready = "true";
       const draws = String(renderer.info.render.calls);
       if (canvas.dataset.draws !== draws) canvas.dataset.draws = draws;
-      if (flight) invalidate();
+      const animatingFlow = pulseMesh?.visible && !isSoftwareGl && !reduced.matches;
+      if (flight || animatingFlow) invalidate();
     });
   }
 
@@ -1482,8 +1558,58 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       travel(new T.Vector3(hit.x, 0.72, hit.z), new T.Vector3(-5, 14.28, 11), zoom);
     },
     night(active) {
-      grid.material.opacity = active ? 0.16 : 0.52;
+      this.studioMode(active ? "dark" : "light");
+    },
+    studioMode(mode) {
+      if (mode === "dark") {
+        grid.material.color.setHex(0x3a4a68);
+        grid.material.opacity = 0.24;
+        key.color.setHex(0xffe7c2);
+        key.intensity = 2.0;
+        rim.color.setHex(0x52e0ff);
+        rim.intensity = 1.9;
+        hemi.color.setHex(0xa8c5f0);
+        hemi.groundColor.setHex(0x161d2e);
+        hemi.intensity = 1.15;
+        renderer.toneMappingExposure = 1.05;
+      } else if (mode === "blueprint") {
+        grid.material.color.setHex(0x6fb8ff);
+        grid.material.opacity = 0.44;
+        key.color.setHex(0xe8f4ff);
+        key.intensity = 2.1;
+        rim.color.setHex(0x38f2dc);
+        rim.intensity = 1.85;
+        hemi.color.setHex(0x9ed2ff);
+        hemi.groundColor.setHex(0x102850);
+        hemi.intensity = 1.35;
+        renderer.toneMappingExposure = 1.1;
+      } else {
+        grid.material.color.setHex(0xb5c8da);
+        grid.material.opacity = 0.52;
+        key.color.setHex(0xfffaf0);
+        key.intensity = 2.25;
+        rim.color.setHex(0x9be2ff);
+        rim.intensity = 1.35;
+        hemi.color.setHex(0xffffff);
+        hemi.groundColor.setHex(0x7b93ad);
+        hemi.intensity = 1.6;
+        renderer.toneMappingExposure = 1.06;
+      }
+      canvas.dataset.studio = mode;
       invalidate();
+    },
+    flow(on) {
+      flowEnabled = !!on;
+      if (pulseMesh) pulseMesh.visible = flowEnabled && simRunning && cables.visible;
+      invalidate();
+    },
+    preset(name) {
+      if (name === "top") view(true);
+      else if (name === "front")
+        travel(new T.Vector3(0, 0.72, 0), new T.Vector3(0, 5.2, 16.5), 1.06);
+      else if (name === "side")
+        travel(new T.Vector3(0, 0.72, 0), new T.Vector3(16.5, 6.2, 2.2), 1.02);
+      else view(false);
     },
     zoom(factor) {
       cancelFlight();
@@ -1496,6 +1622,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       invalidate();
     },
     wires(show, mode = "all") {
+      traceFilter = mode;
       cables.visible = show;
       for (const cable of cables.children)
         cable.visible = mode === "all" || mode === cable.name;
@@ -1503,7 +1630,10 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       invalidate();
     },
     update(s) {
+      const wasRunning = simRunning;
+      simRunning = !!s.running;
       const key = JSON.stringify([
+        s.running,
         s.pins,
         s.servos,
         s.lcd,
@@ -1518,7 +1648,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         s.tx,
         s.rx,
       ]);
-      if (previousState?.key === key) return;
+      if (previousState?.key === key && wasRunning === simRunning) return;
       previousState = { key, analog: s.analog };
       updates.forEach((fn) => fn(s));
       invalidate();
@@ -1535,6 +1665,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       document.removeEventListener("visibilitychange", invalidate);
       for (const [name, fn] of Object.entries(events))
         canvas.removeEventListener(name, fn, true);
+      if (!shared) environment?.dispose();
       scene.traverse((m) => {
         m.geometry?.dispose();
         m.material?.map?.dispose();

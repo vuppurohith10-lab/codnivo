@@ -1,4 +1,5 @@
 import ModuleCheck from "../../components/ModuleCheck.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -242,6 +243,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
             onClose={() => setCelebrate(false)}
           />
         )}
+        <IndustryTrack trackId="git" />
         <Tutor track="git" lesson={lesson} tab={tab} />
       </main>
     </div>

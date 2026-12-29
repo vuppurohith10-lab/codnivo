@@ -34,9 +34,9 @@ export default function Chip() {
     };
   }, []);
   return (
-    <div className="libraryChip">
+    <div className={"libraryChip" + (ready ? " isReady" : "")}>
       {!ready && <img src="/nivo.webp" alt="" />}
-      <canvas ref={canvas} hidden={!ready} aria-hidden="true" />
+      <canvas ref={canvas} aria-hidden="true" />
       {ready && (
         <button
           type="button"
