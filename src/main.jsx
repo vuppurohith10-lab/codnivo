@@ -26,6 +26,7 @@ import {
   ExternalLink,
   ArrowRight,
   CodeXml,
+  Coffee,
   Layers,
   GraduationCap,
   Cpu,
@@ -1664,6 +1665,16 @@ function App() {
             {navButton("Bookmarks", Bookmark, "Saved")}
           </MotionRail>
           <div className="account">
+            <a
+              className="bmcHeaderBtn"
+              href="https://buymeacoffee.com/rohith2005"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Buy me a coffee — Support Codnivo"
+              aria-label="Buy me a coffee — Support Codnivo"
+            >
+              <Coffee aria-hidden="true" />
+            </a>
             <button
               title="Toggle theme"
               aria-label="Toggle theme"
@@ -1681,6 +1692,18 @@ function App() {
           </div>
         </div>
       </header>
+      {(page === "Library" || page === "Bookmarks") && (
+        <a
+          className="bmcFloat"
+          href="https://buymeacoffee.com/rohith2005"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Buy me a coffee — Support Codnivo"
+        >
+          <Coffee aria-hidden="true" />
+          <span>Buy me a coffee</span>
+        </a>
+      )}
       {msg && (
         <button className="notice" onClick={() => T("")}>
           {msg} <X />
