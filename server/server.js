@@ -146,6 +146,7 @@ app.use(
           "'wasm-unsafe-eval'",
           "https://accounts.google.com",
           "https://nap5k.com",
+          "https://n6wxm.com",
         ],
         "style-src": [
           "'self'",

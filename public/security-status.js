@@ -17,6 +17,7 @@ function scripts(r) {
     "https://accounts.google.com",
     "https://static.cloudflareinsights.com",
     "https://nap5k.com",
+    "https://n6wxm.com",
   ];
   return (
     sources.includes("'self'") &&
