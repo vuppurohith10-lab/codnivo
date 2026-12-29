@@ -131,6 +131,11 @@ try {
     if (track === "arduino") {
       const d2 = button(dialog, "D2");
       if ((await d2.getAttribute("aria-pressed")) !== "true") await d2.click();
+      // Confirm the idle pull-up is sampled before pressing and releasing D2.
+      const row = stats.locator(".scopeStatRow").filter({
+        has: page.getByText("D2", { exact: true }),
+      });
+      await row.getByText("Now 1", { exact: true }).waitFor();
       await button(dialog, "Record on board").click();
       const key = page.locator(".ardBtn").first();
       await key.focus();
@@ -140,8 +145,7 @@ try {
       await page.waitForTimeout(5000);
       await button(scope, "Signal inspector").click();
       await dialog.locator("output").filter({ hasText: "Frozen" }).waitFor();
-      const row = stats.locator(".scopeStatRow").filter({ has: page.getByText("D2", { exact: true }) });
-      await row.getByText("Edges 1", { exact: true }).waitFor();
+      await row.getByText("Edges 2", { exact: true }).waitFor();
       assert.match(await row.innerText(), /Min\s+0\s+Max\s+1/);
     }
     await button(dialog, "Close signal inspector").click();
