@@ -145,6 +145,15 @@ try {
     await page.getByLabel("Search lessons and labs").inputValue(),
     "servo",
   );
+  await page.goto(base + "/?page=rpi&lesson=7&tab=notes");
+  const practice = page.locator(".notesPractice");
+  const practiceAnswer = practice.locator("details p");
+  await practice.waitFor();
+  assert.equal(await practiceAnswer.isVisible(), false);
+  await practice.locator("summary").press("Enter");
+  assert.match(await practiceAnswer.innerText(), /getppid/);
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await practice.locator("pre").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   assert.deepEqual(errors, []);
   console.log(
     "Track practice, retry, grade separation, mobile layout and Arduino navigation passed",

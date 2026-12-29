@@ -1,21 +1,40 @@
-# Codnivo roadmap
+# Codnivo engineering roadmap
 
-The current work is open for contributions. The ideas below are proposals without release dates. Check the [issue tracker](https://github.com/vuppurohith10-lab/codnivo/issues) for the latest status.
+This is a triage snapshot for contributors. The [issue tracker](https://github.com/vuppurohith10-lab/codnivo/issues) has current status and acceptance checks. Start with reproducible defects. Proposals and experiments have no committed release date.
 
-## Open for contributions
+## Reproduced simulator defects
 
-| Goal | What a learner should see | Issue |
-| --- | --- | --- |
-| Make the signal inspector easier to discover | A guided button experiment with a CSV they can read | [#1](https://github.com/vuppurohith10-lab/codnivo/issues/1) |
-| Keep parts lists accurate | Quoted component names survive export | [#2](https://github.com/vuppurohith10-lab/codnivo/issues/2) |
-| Protect lab progress | Each lab has independent checklist entries | [#3](https://github.com/vuppurohith10-lab/codnivo/issues/3) |
-| Improve keyboard access | Learners can switch industry labs without a pointer | [#4](https://github.com/vuppurohith10-lab/codnivo/issues/4) |
+- [#6](https://github.com/vuppurohith10-lab/codnivo/issues/6) STM32 combined GPIO writes and toggles
+- [#7](https://github.com/vuppurohith10-lab/codnivo/issues/7) ESP32 input scaling after a resolution change
+- [#8](https://github.com/vuppurohith10-lab/codnivo/issues/8) ESP32 analog pins missing from the runtime
+- [#9](https://github.com/vuppurohith10-lab/codnivo/issues/9) False acknowledgments on an empty I²C bus
+- [#10](https://github.com/vuppurohith10-lab/codnivo/issues/10) Duplicate I²C addresses in the builder
+- [#11](https://github.com/vuppurohith10-lab/codnivo/issues/11) Pi terminal output cut off after 14 lines
 
-## Ideas to explore
+## Testing and usability
 
-- **Teaching** — Pair beginner exercises with a debugging challenge. Start with one lesson and show how a learner can test a wrong assumption.
-- **3D performance** — Compare circuit edits and camera motion on a phone and a laptop using the same project. Record the device, browser, scene and frame times.
-- **Simulator accuracy** — Compare a documented board behavior with a small sketch. Describe how the simulated result differs and add a repeatable test.
-- **Accessibility** — Test the component picker, wiring guide and trace controls with a screen reader and keyboard.
+- [#12](https://github.com/vuppurohith10-lab/codnivo/issues/12) Measure rendering stalls during camera motion
+- [#13](https://github.com/vuppurohith10-lab/codnivo/issues/13) Keyboard and screen-reader coverage for Build circuit
+- [#19](https://github.com/vuppurohith10-lab/codnivo/issues/19) Compare a simulator trace with a real board
+- [#24](https://github.com/vuppurohith10-lab/codnivo/issues/24) Validate manual and Nivo-generated projects against the same board rules
+- [#1](https://github.com/vuppurohith10-lab/codnivo/issues/1) First Arduino signal experiment
+- [#2](https://github.com/vuppurohith10-lab/codnivo/issues/2) CSV quoting regression test
+- [#3](https://github.com/vuppurohith10-lab/codnivo/issues/3) Independent checklist keys
+- [#4](https://github.com/vuppurohith10-lab/codnivo/issues/4) Keyboard navigation for industry labs
 
-[Propose an experiment](https://github.com/vuppurohith10-lab/codnivo/issues/new/choose) with a learner goal, a small first change and a way to check the result. See [Contributing](CONTRIBUTING.md) for setup.
+## Course and community proposals
+
+- [#14](https://github.com/vuppurohith10-lab/codnivo/issues/14) Pico scheduling versus two independent cores
+- [#15](https://github.com/vuppurohith10-lab/codnivo/issues/15) Bash, process lifetimes and the user–kernel boundary
+- [#17](https://github.com/vuppurohith10-lab/codnivo/issues/17) Follow a Yocto recipe into an image
+- [#20](https://github.com/vuppurohith10-lab/codnivo/issues/20) Debug a firmware event queue in C
+- [#21](https://github.com/vuppurohith10-lab/codnivo/issues/21) Propose a new lesson without frontend setup
+- [#22](https://github.com/vuppurohith10-lab/codnivo/issues/22) Searchable questions and answers by board
+- [#23](https://github.com/vuppurohith10-lab/codnivo/issues/23) Explore binary, hexadecimal and byte order
+
+## Experiments requiring design review
+
+- [#16](https://github.com/vuppurohith10-lab/codnivo/issues/16) Isolated Linux guest feasibility and resource limits
+- [#18](https://github.com/vuppurohith10-lab/codnivo/issues/18) DC circuit solver starting with a voltage divider
+
+See [Contributing](CONTRIBUTING.md) for setup and review. Report sensitive findings privately through [SECURITY.md](SECURITY.md).

@@ -1,35 +1,53 @@
 # Codnivo
 
-**Learn programming and build 3D circuits in your browser.** Write a sketch, connect a virtual component and see how its input changes the program. You can start as a guest without a development board.
+Codnivo is an open-source platform for learning embedded systems and programming. Choose a board, build a 3D circuit and run code in your browser. You can start as a guest without buying hardware.
 
-[Try the Arduino sandbox](https://codnivo.in/?page=compiler&track=arduino) · [Browse courses](https://codnivo.in/?page=library) · [Watch the 15-second demo](https://raw.githubusercontent.com/vuppurohith10-lab/codnivo/main/docs/media/codnivo-demo.mp4) · [Contribute](CONTRIBUTING.md)
+[Browse courses](https://codnivo.in/?page=library) · [Contribute](CONTRIBUTING.md) · [Engineering roadmap](ROADMAP.md) · [Community](https://www.reddit.com/r/Codnivo/)
 
-[![The Arduino workbench running a sketch beside a 3D Uno, two LEDs, a dial and an LCD](docs/images/arduino.jpg)](https://codnivo.in/?page=compiler&track=arduino)
+## Choose a simulator
+
+| Open a 3D sandbox | Try a short exercise in Notes | Course |
+| --- | --- | --- |
+| **[Arduino Uno R3](https://codnivo.in/?page=compiler&track=arduino)** | [Read a button on D2](https://codnivo.in/?page=arduino&lab=3&tab=notes) | [37 labs](https://codnivo.in/syllabus/arduino) |
+| **[ESP32 DevKit V1](https://codnivo.in/?page=compiler&track=esp32)** | [Scale a 12-bit sensor reading](https://codnivo.in/?page=esp32&lab=4&tab=notes) | [26 labs](https://codnivo.in/syllabus/esp32) |
+| **[Raspberry Pi Pico](https://codnivo.in/?page=compiler&track=pico)** | [Compare 10-bit and 12-bit ADC readings](https://codnivo.in/?page=pico&lab=4&tab=notes) | [25 labs](https://codnivo.in/syllabus/pico) |
+| **[STM32 Nucleo-F401RE](https://codnivo.in/?page=compiler&track=stm32)** | [Calculate a DMA buffer deadline](https://codnivo.in/?page=stm32&lab=15&tab=notes) | [20 labs](https://codnivo.in/syllabus/stm32) |
+| **[Raspberry Pi 4](https://codnivo.in/?page=compiler&track=rpi)** | [Find main.py in the Pi terminal](https://codnivo.in/?page=rpi&lesson=0&tab=notes) | [26 labs](https://codnivo.in/syllabus/rpi) |
+
+| Arduino Uno R3 | ESP32 DevKit V1 |
+| --- | --- |
+| [![Arduino Uno R3 with a wired breadboard](docs/images/bench-arduino.jpg)](https://codnivo.in/?page=compiler&track=arduino) | [![ESP32 DevKit V1 with a wired breadboard](docs/images/bench-esp32.jpg)](https://codnivo.in/?page=compiler&track=esp32) |
+| **Raspberry Pi Pico** | **STM32 Nucleo-F401RE** |
+| [![Raspberry Pi Pico with a wired breadboard](docs/images/bench-pico.jpg)](https://codnivo.in/?page=compiler&track=pico) | [![STM32 Nucleo-F401RE with a wired breadboard](docs/images/bench-stm32.jpg)](https://codnivo.in/?page=compiler&track=stm32) |
+| **Raspberry Pi 4** | **Build circuit** |
+| [![Raspberry Pi 4 with a wired breadboard](docs/images/bench-rpi.jpg)](https://codnivo.in/?page=compiler&track=rpi) | [![Build circuit with a TFT, potentiometer and LED](docs/images/build-circuit.jpg)](https://codnivo.in/?page=compiler&track=arduino) |
+
+## From input to output
+
+- **Arduino, ESP32, Pico and STM32** — Open **Build circuit**, choose a component, select a compatible pin and choose **Add to board**. Tap the part to inspect its sockets. Apply the circuit and press **Start**. The signal inspector samples the displayed state and can miss fast changes.
+- **Raspberry Pi 4** — Choose a Python example, run it and inspect the virtual peripherals. Open **Pi Screen** and choose **Terminal**. Try `help`, `pwd` and `ls`. The Pi preview implements selected commands. The [process ID exercise](https://codnivo.in/?page=rpi&lesson=7&tab=notes) uses a separate Linux terminal with Bash.
+- **Build with Nivo** — Ask for “a TFT LCD and potentiometer” in a board sandbox. Review the proposed pins and values before loading the project.
+
+The simulators model selected APIs and devices. Timing, electrical behavior and peripheral support can differ from hardware. Check the board documentation before connecting physical parts.
+
+## Learn the firmware behind a circuit
+
+Start with a [status byte](https://codnivo.in/?lesson=94&tab=notes), follow a [pointer through sensor readings](https://codnivo.in/?lesson=139&tab=notes), then [decode a three-byte packet](https://codnivo.in/?lesson=46&tab=notes). Predict each result before opening **Check your answer**. Finish by [reviewing a staged firmware change](https://codnivo.in/?page=git&lesson=10&tab=notes).
 
 ## Find a first contribution
 
-You can help by teaching one concept, testing an edge case or improving the interface. Pick an unclaimed issue and leave a comment with your approach.
+You can help by teaching one concept, testing an edge case or improving the interface. Embedded engineers can [submit a lesson correction](https://github.com/vuppurohith10-lab/codnivo/issues/new?template=lesson.yml) with a small example, expected output and a public source. No frontend setup is required. Check for linked pull requests before taking an issue.
 
 | If you enjoy… | Start here |
 | --- | --- |
 | Teaching electronics | [Walk a learner through a button press and a signal trace](https://github.com/vuppurohith10-lab/codnivo/issues/1) |
-| Writing JavaScript tests | [Check quoted labels in the parts list CSV](https://github.com/vuppurohith10-lab/codnivo/issues/2) |
+| Testing hardware | Record a real and simulated button press in [#19](https://github.com/vuppurohith10-lab/codnivo/issues/19) |
+| Raspberry Pi | Keep long Python files readable in the terminal in [#11](https://github.com/vuppurohith10-lab/codnivo/issues/11) |
+| Embedded Linux | Design a process and shell exercise in [#15](https://github.com/vuppurohith10-lab/codnivo/issues/15) |
 | Working with course data | [Protect saved checklists from duplicate lab IDs](https://github.com/vuppurohith10-lab/codnivo/issues/3) |
 | React and accessibility | [Add keyboard navigation to the industry lab tabs](https://github.com/vuppurohith10-lab/codnivo/issues/4) |
 
 [Open first issues](https://github.com/vuppurohith10-lab/codnivo/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/vuppurohith10-lab/codnivo/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Suggest a change](https://github.com/vuppurohith10-lab/codnivo/issues/new/choose)
-
-## Try the workbench
-
-1. Open the [Arduino sandbox](https://codnivo.in/?page=compiler&track=arduino) and choose **Build with Nivo**.
-2. Enter “Make a project with a TFT LCD and potentiometer”. Review the board, input pin and starting value, then choose **Create & Load Project**.
-3. Press **Start**. Move the potentiometer and watch the reading change. Open **Signal inspector** to record the input or export a CSV.
-
-The workbench models selected board behavior for learning. Signal traces sample the displayed state and can miss fast changes. Check the hardware documentation before wiring a physical circuit.
-
-| Build a circuit | Inspect a signal |
-| --- | --- |
-| ![Component picker and a virtual Arduino circuit](docs/images/builder.jpg) | ![Captured A0 input as the potentiometer moves](docs/images/scope.jpg) |
 
 ## Explore the courses
 
@@ -55,5 +73,7 @@ Visit [localhost on port 3000](http://127.0.0.1:3000). Rebuild after frontend ch
 ## Community
 
 [Contribution guide](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Contributors](CONTRIBUTORS.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+
+[Watch the original Arduino demo](https://raw.githubusercontent.com/vuppurohith10-lab/codnivo/main/docs/media/codnivo-demo.mp4) · [Ask the community](https://www.reddit.com/r/Codnivo/)
 
 Report security concerns privately using the [security policy](SECURITY.md). Codnivo is available under the [ISC license](LICENSE).

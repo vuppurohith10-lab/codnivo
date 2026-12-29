@@ -423,6 +423,37 @@ main.featuredHub {
   line-height: 1.55;
   color: var(--text);
 }
+.notesPractice {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.notesPractice p {
+  margin: 0 0 12px;
+}
+.studyNotes .notesPractice pre code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.notesPractice details {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.notesPractice summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink);
+}
+.notesPractice details p {
+  margin: 0;
+}
 .syntaxCard pre {
   margin: 0;
   padding: 14px 16px;

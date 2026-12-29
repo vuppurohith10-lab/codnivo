@@ -23,7 +23,13 @@ for (const [track, , items, groups] of tracks) {
       checks[i].length === 3 && checks[i].every((x) => x.length >= 18),
       track + " " + i,
     );
-    assert.ok(notes[track + "ModuleNotes"][i].summary);
+    const note = notes[track + "ModuleNotes"][i];
+    assert.ok(note.summary);
+    if (note.practice) {
+      for (const field of ["title", "question", "answer"]) {
+        assert.ok(note.practice[field]?.trim(), track + " " + i + " missing " + field);
+      }
+    }
     for (const l of m.items) {
       assert.ok(l.code && l.exercise && l.plain, track + " " + l.id);
       assert.ok(!seen.has(l.id), track + " " + l.id);

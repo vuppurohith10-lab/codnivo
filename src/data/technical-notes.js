@@ -269,6 +269,12 @@ if (isdigit((unsigned char)ch)) {
   },
   // 10: Types, bits & precision
   {
+    practice: {
+      title: "Change one bit without losing the others",
+      question: "An 8-bit status byte starts at 0xA4. Set bit 1 and then clear bit 2. What value follows each step? Count from bit 0 on the right.",
+      answer: "0xA4 is 1010 0100. OR with 0000 0010 gives 0xA6. Clearing bit 2 gives 1010 0010, or 0xA2. A direct assignment of 2 would discard the upper flags.",
+      code: "unsigned status = 0xA4u;\nstatus |= 1u << 1;\nstatus &= ~(1u << 2);",
+    },
     summary:
       "Integer widths depend on the implementation. Exact-width typedefs such as uint8_t are optional. Use limits.h for bounds and sizeof for the storage required on your target.",
     points: [
@@ -277,7 +283,8 @@ if (isdigit((unsigned char)ch)) {
       "Bitwise operators: & (AND), | (OR), ^ (XOR), ~ (NOT), << (shift left), >> (shift right).",
       "Unsigned integers wrap cleanly modulo 2^N; signed integer overflow is undefined behavior.",
     ],
-    syntax: `uint8_t flags = 0b00000100;
+    syntax: `#include <stdint.h>
+uint8_t flags = 0x04;
 flags |= (1u << 0);   // set bit 0
 flags &= ~(1u << 2);  // clear bit 2`,
     watchOut: [
@@ -341,6 +348,12 @@ if (written < 0 || closed != 0) return 1;`,
   },
   // 13: Pointers in depth
   {
+    practice: {
+      title: "Follow a pointer through a sample buffer",
+      question: "What does the function return? If the buffer only held two readings, which access would be invalid?",
+      answer: "The pointer starts at 12. Incrementing it advances by one element to 18. The offset of 1 then selects 35. In a two-element buffer this would dereference the one-past pointer. Pass a length and check it before reading.",
+      code: "int sample(void) {\n  int data[] = {12, 18, 35};\n  int *p = data;\n  ++p;\n  return p[1];\n}",
+    },
     summary:
       "Pointer arithmetic steps by sizeof(*ptr), array names decay into pointers to their first item, and const protects data from accidental edits.",
     points: [
@@ -366,6 +379,12 @@ if (written < 0 || closed != 0) return 1;`,
   },
   // 14: Structs & enums
   {
+    practice: {
+      title: "Decode a sensor packet",
+      question: "A three-byte packet contains a one-byte ID followed by a 16-bit reading, most significant byte first. The bytes are 07 12 34 in hex. What should the receiver show?",
+      answer: "ID 7 and reading 4660. The high byte contributes 18 × 256 and the low byte adds 52. A C struct can have padding, and its integer byte order depends on the target. Decode the bytes explicitly.",
+      code: "unsigned char packet[] = {7, 0x12, 0x34};\nunsigned value = ((unsigned)packet[1] << 8) | packet[2];",
+    },
     summary:
       "A struct bundles related fields of different types into one custom record, while an enum names a fixed set of integer choices.",
     points: [
@@ -570,6 +589,12 @@ void loop() {
   },
   // 1: Digital I/O & Serial
   {
+    practice: {
+      title: "Read an active-low button",
+      question: "In Build circuit, add a button on D2. With the input pull-up enabled and the button wired to ground, predict the readings for released, pressed, released.",
+      answer: "Expect 1, 0, 1. The pull-up holds an open input high. Closing the switch connects it to ground. Test for LOW when you want a press to turn on an LED.",
+      code: "void setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n}\nvoid loop() {\n  Serial.println(digitalRead(2));\n  delay(100);\n}",
+    },
     summary:
       "Digital pins read or send simple ON/OFF (5V / 0V) signals, while Serial lets your Arduino print live messages to your computer over USB.",
     points: [
@@ -594,6 +619,12 @@ if (digitalRead(2) == LOW) {
   },
   // 2: PWM & analog signals
   {
+    practice: {
+      title: "Compare a dial with a PWM output",
+      question: "A dial on A0 reads 512 out of 1023. Predict the PWM value on D9 and the approximate fraction of each cycle spent high.",
+      answer: "Integer division gives 128 out of 255, about half the cycle. The output switches between logic levels. A constant reading on a slow display can hide those transitions.",
+      code: "int duty = analogRead(A0) / 4;\nanalogWrite(9, duty);",
+    },
     summary:
       "analogRead() measures real voltages (0–1023) on A0–A5, and analogWrite() fakes smooth dimming/speed (0–255) using fast PWM pulses.",
     points: [
@@ -927,6 +958,12 @@ digitalWrite(26, digitalRead(15) == LOW ? HIGH : LOW);`,
   },
   // 2: 12-bit ADC & LEDC PWM
   {
+    practice: {
+      title: "Catch a scaling error",
+      question: "A GPIO34 reading of 2048 should put a 12-bit gauge near halfway. Why does a gauge that divides by 1023 immediately hit its limit?",
+      answer: "A 12-bit reading has 4096 possible codes from 0 to 4095. Using 1023 treats a quarter-scale input as full scale. Test the display at 0, 2048 and 4095. Expect roughly 0%, 50% and 100%.",
+      code: "int percent = analogRead(34) * 100 / 4095;",
+    },
     summary:
       "ESP32 reads analog voltages at 12-bit precision (0–4095 across 0–3.3V) and generates smooth hardware PWM using the LEDC peripheral.",
     points: [
@@ -1202,6 +1239,12 @@ if (digitalRead(16) == LOW) digitalWrite(15, HIGH);`,
   },
   // 2: 12-bit ADC & temp
   {
+    practice: {
+      title: "Separate resolution from voltage",
+      question: "Keep the dial on GP26 near its midpoint. Predict the change in the reading when you switch from 10 to 12 bits.",
+      answer: "Expect about 512, then 2048. The number of possible codes grows from 1024 to 4096. The dial stayed still. Divide each reading by its own maximum code to compare fractions.",
+      code: "analogReadResolution(10);\nSerial.println(analogRead(26));\nanalogReadResolution(12);\nSerial.println(analogRead(26));",
+    },
     summary:
       "Pi Pico provides three external 12-bit ADC pins (GP26/A0, GP27/A1, GP28/A2) plus a built-in internal die thermometer on ADC4.",
     points: [
@@ -1672,6 +1715,12 @@ export const pythonModuleNotes = [
 
 export const rpiModuleNotes = [
   {
+    practice: {
+      title: "Find the program on the Pi desktop",
+      question: "In the Pi sandbox, open Pi Screen and choose Terminal. Which command identifies your current directory? Which one lists the Python program?",
+      answer: "pwd prints /home/pi/codnivo and ls lists main.py. The preview handles a limited command list. On hardware, Raspberry Pi OS is based on Debian Linux. Python programs run in user space and request kernel services for operations such as reading a file.",
+      code: "help\npwd\nls\nwhoami",
+    },
     summary: "Understand Raspberry Pi 4 (BCM2711) as a full Linux SBC, compare BCM vs BOARD pin numbering, and blink LEDs safely at 3.3V.",
     points: [
       "Always prefer BCM pin numbers (e.g., GPIO 17 = physical pin 11) in gpiozero and CircuitPython.",
@@ -1684,6 +1733,7 @@ export const rpiModuleNotes = [
     ],
     syntax: "from gpiozero import LED\nled = LED(17)\nled.on()",
     sources: [
+      ["Raspberry Pi OS", "https://www.raspberrypi.com/documentation/computers/os.html"],
       ["Raspberry Pi GPIO", "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio-and-the-40-pin-header"],
       ["GPIO Zero Docs", "https://gpiozero.readthedocs.io/en/stable/recipes.html"],
     ],
@@ -1720,6 +1770,12 @@ export const rpiModuleNotes = [
     ],
   },
   {
+    practice: {
+      title: "Identify a process and its parent",
+      question: "In a Linux terminal with Bash, run the command below twice. Which ID usually changes? This exercise needs Linux outside the Pi preview.",
+      answer: "Each child shell normally receives a fresh process ID. The parent ID stays the same if both commands start from the same interactive shell. In a Linux program, getpid() and getppid() return these identifiers. The single quotes keep the parent from expanding the variables first.",
+      code: "bash -c 'echo \"child=$$ parent=$PPID\"'",
+    },
     summary: "Draw live dashboards onto the simulated HDMI screen, pulse active piezo buzzers, and position SG90 servos via 50 Hz PWM.",
     points: [
       "Check led.is_lit to keep HDMI screen lamps synced cleanly with GPIO hardware.",
@@ -1731,6 +1787,7 @@ export const rpiModuleNotes = [
     ],
     syntax: "motor = AngularServo(22)\nmotor.angle = 0  # center",
     sources: [
+      ["Linux process IDs", "https://man7.org/linux/man-pages/man2/getpid.2.html"],
       ["Servo Recipes", "https://gpiozero.readthedocs.io/en/stable/recipes.html#servo"],
       ["Buzzer API", "https://gpiozero.readthedocs.io/en/stable/api_output.html#buzzer"],
     ],
@@ -1846,6 +1903,11 @@ export const rpiModuleNotes = [
     ],
   },
   {
+    practice: {
+      title: "Find a pin conflict before integration",
+      question: "A display and a sensor share GPIO2 and GPIO3 for I²C. A button also pulls GPIO2 low when pressed. Which connection should change?",
+      answer: "Move the button to a free input such as BCM23 if it is unused, then update the Python pin number. Holding the data line low can prevent a transfer. Check I²C addresses separately from GPIO numbers.",
+    },
     summary: "Plan pin budgets upfront to unite GPIO, I²C bus 1, SPI0, CSI camera, and multiple displays on one Raspberry Pi 4 workbench.",
     points: [
       "Map every BCM GPIO, SPI CE0/CE1 pin, and 7-bit I²C address before wiring.",
@@ -1855,7 +1917,7 @@ export const rpiModuleNotes = [
     watchOut: [
       "Sharing one CS line or duplicate I²C address between two chips causes garbled data.",
     ],
-    syntax: "# Budget: I2C(2,3) + SPI0(7-11) + LED(17) + BTN(2/23) + CSI Cam",
+    syntax: "# Budget: I2C(2,3) + SPI0(7-11) + LED(17) + BTN(23) + CSI Cam",
     sources: [
       ["Raspberry Pi Docs", "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"],
     ],
@@ -1867,7 +1929,14 @@ export const gitModuleNotes = [
   { summary: "Version control tracks file history safely; Git runs locally while GitHub hosts shared cloud repos.", points: ["Git records complete project snapshots inside .git/.", "Working Tree → Staging Area → Local Repo → Remote Repo.", "Verify local vs remote roles before pushing."], watchOut: ["Avoid naming copies final_v2_REAL.zip — commit instead."], syntax: "git --version", sources: GIT_SRC },
   { summary: "Install Git on Windows, macOS, or Linux, verify CLI commands, create starter files, and run git init.", points: ["git init initializes a hidden .git/ database.", "touch and ls manage local starter files cleanly."], watchOut: ["Never delete the hidden .git/ folder unless intentionally erasing history."], syntax: "git init\ngit status", sources: GIT_SRC },
   { summary: "Link existing repos to GitHub with remote add origin, or copy remote projects with git clone.", points: ["origin is the standard nickname for your primary remote.", "git clone downloads files, history, and remote links in one step."], watchOut: ["Leave a new GitHub repo empty when pushing an existing local repo."], syntax: "git remote add origin <url>\ngit clone <url>", sources: GIT_SRC },
-  { summary: "Check edits with git status, choose files with add / add . / add -A, and unstage mistakes with git reset.", points: ["Run git status constantly before committing.", "git reset <file> unstages safely without deleting local work."], watchOut: ["Review untracked files so secrets like .env never get staged."], syntax: "git status\ngit add .\ngit reset <file>", sources: GIT_SRC },
+  {
+    practice: {
+      title: "Review a firmware change before committing",
+      question: "You stage sensor.c, then edit its threshold again. How do you check which version the next plain git commit will include?",
+      answer: "git diff --cached shows the staged change relative to HEAD. git diff shows the later edit relative to the index. Stage the second edit only if you want it in the same commit.",
+      code: "git status --short\ngit diff --cached -- sensor.c\ngit diff -- sensor.c",
+    },
+    summary: "Check edits with git status, choose files with add / add . / add -A, and unstage mistakes with git reset.", points: ["Run git status constantly before committing.", "git reset <file> unstages safely without deleting local work."], watchOut: ["Review untracked files so secrets like .env never get staged."], syntax: "git status\ngit add .\ngit reset <file>", sources: GIT_SRC },
   { summary: "Record permanent commits with author identity, undo last commits cleanly, remove or untrack files, and inspect log history.", points: ["Configure user.name and user.email globally once.", "git rm --cached untracks a file while keeping it on disk."], watchOut: ["Never run destructive reset --hard on shared commits."], syntax: "git commit -m \"message\"\ngit log --oneline", sources: GIT_SRC },
   { summary: "Develop safely on lightweight branches, switch with checkout/switch, merge back into main, and resolve conflicts calmly.", points: ["Branches are tiny pointers to commits.", "Remove <<<, ===, and >>> markers when resolving merge conflicts."], watchOut: ["Always check which branch you are on before running git merge."], syntax: "git checkout -b feat\ngit merge feat", sources: GIT_SRC },
   { summary: "Inspect historical snapshots via detached HEAD and audit line-by-line changes with git diff.", points: ["git diff shows + additions and - removals before committing.", "Return to main after inspecting an older commit hash."], watchOut: ["Do not commit directly while on detached HEAD unless you branch first."], syntax: "git diff\ngit checkout <hash>", sources: GIT_SRC },
@@ -1899,7 +1968,13 @@ export const stm32ModuleNotes = [
   { summary: "Configure hardware timer PSC, ARR, and CCR registers to fade LEDs and mix RGB colors on PB4, PC7, and PB0.", points: ["Duty cycle equals CCR / (ARR + 1).", "TIM3 can drive all three RGB channels simultaneously."], watchOut: ["Set timer clock frequency accurately in CubeMX Clock Configuration."], syntax: "__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, duty);", sources: STM_SRC },
   { summary: "Print live sensor text on I2C1 LCD1602 (PB8 SCL, PB9 SDA) and play PWM tones on PB10 buzzer.", points: ["Common PCF8574 backpack addresses are 0x27 and 0x3F.", "Change ARR/PSC at 50% duty to shift pitch."], watchOut: ["Shift I2C logic levels if using a 5V LCD1602 backpack."], syntax: "HAL_I2C_Master_Transmit(&hi2c1, 0x27<<1, buf, 1, 100);", sources: STM_SRC },
   { summary: "Interface DHT22 (PB5), HC-SR04 ultrasonic (Trig PC0, Echo PC1), and 50 Hz servo PWM (PB6).", points: ["Use a microsecond timer for DHT22 pulses and Echo duration.", "Standard servos expect 1–2 ms pulses inside a 20 ms frame."], watchOut: ["CRITICAL: Always use a voltage divider on 5V HC-SR04 Echo before PC1."], syntax: "float cm = pulse_us / 58.0f;", sources: STM_SRC },
-  { summary: "Replace polling with EXTI/NVIC button callbacks and background ADC/UART DMA ring buffers.", points: ["Keep ISR callbacks ultra-short — set flags instead of calling HAL_Delay.", "DMA moves data straight to RAM with zero CPU stall."], watchOut: ["Never call blocking HAL_Delay() inside an interrupt handler."], syntax: "HAL_ADC_Start_DMA(&hadc1, dmaBuf, 8);", sources: STM_SRC },
+  {
+    practice: {
+      title: "Budget time for a DMA buffer",
+      question: "An ADC writes 1,000 samples per second into a circular buffer of 16 samples. After the first half fills, how long can software take to copy that half before DMA starts reusing it?",
+      answer: "Eight samples remain until wraparound, giving about 8 ms. Interrupt latency and other work consume part of this budget. A handler that waits 12 ms can lose data. This is a timing calculation. The preview fills the array without modeling those deadlines.",
+    },
+    summary: "Replace polling with EXTI/NVIC button callbacks and background ADC/UART DMA ring buffers.", points: ["Keep ISR callbacks ultra-short — set flags instead of calling HAL_Delay.", "DMA transfers samples to memory while the CPU can do other work. Both can compete for bus access."], watchOut: ["Never call blocking HAL_Delay() inside an interrupt handler."], syntax: "HAL_ADC_Start_DMA(&hadc1, dmaBuf, 8);", sources: STM_SRC },
   { summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh IWDG regularly so hung firmware auto-recovers.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
   { summary: "Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.", points: ["Separate NORMAL, WARNING, and ALARM states cleanly.", "Feed IWDG at the end of every non-blocking cycle."], watchOut: ["Verify every peripheral shares a common ground before powering up."], syntax: "HAL_IWDG_Refresh(&hiwdg); // bottom of main state loop", sources: STM_SRC },
 ];

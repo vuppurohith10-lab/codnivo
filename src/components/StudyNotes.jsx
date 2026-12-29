@@ -103,6 +103,18 @@ export default function StudyNotes({
         </div>
       </div>
 
+      {note.practice && (
+        <section className="notesCard syntaxCard notesPractice">
+          <h2><BookOpen aria-hidden="true" />{note.practice.title}</h2>
+          <p>{note.practice.question}</p>
+          {note.practice.code && <pre><code>{note.practice.code}</code></pre>}
+          <details key={track + moduleIndex}>
+            <summary>Check your answer</summary>
+            <p>{note.practice.answer}</p>
+          </details>
+        </section>
+      )}
+
       {note.syntax && (
         <div className="notesCard syntaxCard">
           <h2>
