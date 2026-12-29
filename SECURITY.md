@@ -14,7 +14,7 @@ Choose **Sign out everywhere** in the account menu to revoke active learner sess
 
 ## What the site protects
 
-- The main site uses HTTPS, one year of HSTS, a script allowlist (including Monetag In-Page Push loader `https://nap5k.com`, zone `12591796`, and Vignette banner loader `https://n6wxm.com`, zone `12591882`, without inline scripts or root `sw.js`), frame blocking, no MIME sniffing, origin separation and a restrictive referrer policy. Account APIs, `/security`, `/admin`, and `/pi-lab/*` load no ad scripts. See [live checks](https://codnivo.in/security).
+- The main site uses HTTPS, one year of HSTS, a script allowlist, frame blocking, no MIME sniffing, origin separation and a restrictive referrer policy. Account APIs, `/security`, `/admin`, and `/pi-lab/*` load no ad scripts. See [live checks](https://codnivo.in/security).
 - The camera policy permits same-origin use. The Pi simulator requests video after a learner action. The browser controls permission. Microphone, screen capture, location and USB access are disabled. Account APIs and the security page block camera access.
 - The Pi lab uses COOP and COEP when opened as a top-level document. Embedded mode can also use WebAssembly JSPI. The Python worker has a separate script policy for Pyodide. The main page and simulator documents disallow JavaScript eval.
 - The server uses scrypt locally and PBKDF2-SHA256 in Cloudflare Functions. Production session cookies use HttpOnly, Secure and SameSite=Lax. The server stores SHA-256 token digests.
