@@ -113,7 +113,20 @@ try {
       await click("Add to board");
       await ready();
     }
+    const search = page.getByRole("searchbox", { name: "Search components" });
+    await search.fill("tft");
+    assert.equal(await page.locator(".benchPickerTypes button").count(), 1);
+    await click("Clear search");
+    const move = page.locator('.builtRow button[aria-label^="Move "]').first();
+    const bank = await move.getAttribute("aria-label");
+    await move.click();
+    await ready();
+    assert.notEqual(await move.getAttribute("aria-label"), bank);
+    await click("Undo");
+    await ready();
+    assert.equal(await move.getAttribute("aria-label"), bank);
     await page.locator(".builtRow button").first().click();
+    assert.match(await page.locator(".placementGuide").innerText(), /GND → [AJ]\d+/);
     await page.locator("canvas[data-focus]").waitFor();
     await click("Reset view");
     await page

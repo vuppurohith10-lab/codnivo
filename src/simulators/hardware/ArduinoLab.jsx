@@ -30,6 +30,8 @@ import {
   Redo2,
   Eraser,
   Layers,
+  Search,
+  ArrowUpDown,
   Focus,
   Sun,
   Moon,
@@ -40,13 +42,14 @@ import {
 import { useSandbox } from "../../ai/SandboxProjects.jsx";
 import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import { boards, projects, makeProject, signals } from "./boards.js";
+import { layoutBreadboard } from "./breadboard.js";
 import { onboard, protection, wiring } from "./circuit.js";
 import { buildCircuitDiagram } from "../../courses/arduino/arduino-course.js";
 import PicoBoard from "../../courses/pico/PicoBoard.jsx";
 import { picoLessons, buildPicoCircuitDiagram } from "../../courses/pico/pico-course.js";
 import { buildEsp32CircuitDiagram } from "../../courses/esp32/esp32-course.js";
 import { stm32Lessons, buildStm32CircuitDiagram } from "../../courses/stm32/stm32-course.js";
-import { inspectCircuit, starterSketch } from "./circuit-builder.js";
+import { inspectCircuit, spiControls, starterSketch } from "./circuit-builder.js";
 import "../../styles/builder.css";
 import { createArduinoRuntime } from "./arduino-sim.js";
 
@@ -91,12 +94,13 @@ const ledColors = {
   blue: ["#3b82f6", "#93c5fd"],
 };
 
-function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
+function BenchView({ board, parts, snap, adjust, focus, clearFocus, onSelect, pinChoices }) {
+  const building = !!onSelect;
   const canvas = useRef(),
     api = useRef(),
-    renderer = useRef(),
+    renderer = useRef({ current: null, retired: new Set() }).current,
     latest = useRef();
-  latest.current = { snap, adjust };
+  latest.current = { snap, adjust, onSelect, pinChoices };
   const [failed, fail] = useState(false),
     [expanded, expand] = useState(false),
     [studio, setStudio] = useState(() =>
@@ -118,6 +122,8 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
   }, [parts]);
   useEffect(
     () => () => {
+      for (const material of renderer.retired) material.dispose();
+      renderer.retired.clear();
       renderer.current?.dispose();
       renderer.current?.forceContextLoss();
       renderer.current = null;
@@ -145,7 +151,9 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
               (...args) => latest.current.adjust(...args),
               error,
               renderer,
+              building ? (id) => latest.current.onSelect(id) : undefined,
             );
+            api.current.pinOptions(latest.current.pinChoices);
             api.current.focus(latest.current.focus, latest.current.camPreset);
             api.current.studioMode(latest.current.studio);
             api.current.flow(latest.current.flow);
@@ -164,8 +172,9 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
       api.current?.dispose();
       api.current = null;
     };
-  }, [board, parts, failed]);
+  }, [board, parts, failed, building]);
   useEffect(() => api.current?.update(snap), [snap]);
+  useEffect(() => api.current?.pinOptions(pinChoices), [pinChoices]);
   useEffect(() => api.current?.focus(focus, latest.current.camPreset), [focus]);
   useEffect(() => {
     if (
@@ -348,24 +357,25 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         ))}
         <circle r="3.5" fill="#8291a7" />
       </svg>
-      <span className="benchHint">Drag to orbit · Scroll to zoom</span>
+      <span className="benchHint">{building ? "Tap a part to inspect · Drag to orbit" : "Drag to orbit · Scroll to zoom"}</span>
     </div>
   );
 }
 
 const ConnectionList = React.memo(function ConnectionList({ board, parts }) {
+  const { positions, boards: plates } = layoutBreadboard(board, parts);
   return (
     <details className="circuitMap">
       <summary>Wiring guide · {board.name}</summary>
       <p>
         Black wires share GND. Red wires carry power. EXT 5V is a separate
-        supply with its negative terminal tied to board GND.
+        supply with its negative terminal tied to board GND. A–E and F–J are separate strips. Each socket below marks the jumper end.
       </p>
       {parts.map((part) => (
         <div className="netRow" key={part.id}>
           <strong>{part.label || part.type}</strong>
           <div>
-            {wiring(board, part).map(({ terminal, name, color }) => (
+            {positions.get(part.id)?.pins.map(({ terminal, name, color, socket }) => (
               <span key={terminal}>
                 <i
                   style={{
@@ -380,8 +390,7 @@ const ConnectionList = React.memo(function ConnectionList({ board, parts }) {
                   COM: "Common",
                   2: "+",
                   1: "−",
-                }[terminal] || terminal}{" "}
-                → {name}
+                }[terminal] || terminal} · {plates.length > 1 ? "BB" + (positions.get(part.id).plate.index+1) + " " : ""}{socket} → {name}
               </span>
             ))}
           </div>
@@ -1315,6 +1324,7 @@ function Session({
   );
   const [channel, setChannel] = useState(0);
   const [editingId, setEditingId] = useState(null);
+  const [query, setQuery] = useState("");
   const [draftType, setDraftType] = useState("led");
   const [draftPin, setDraftPin] = useState(() =>
     String(
@@ -1415,6 +1425,7 @@ function Session({
     selectDraftType(draftType, next);
   }
   function enterBuilder() {
+    setQuery("");
     stopSim();
     setStatus("");
     setError("");
@@ -1530,8 +1541,9 @@ function Session({
         temp: 26,
         humidity: 55,
       };
-    } else if (draftType === "tft") {
-      nextPart = { type: "tft", id, csPin: boards[board].spi.cs, dcPin: boards[board].spi.dc, rstPin: boards[board].spi.rst };
+    } else if (draftType === "tft" || draftType === "max7219") {
+      const outputs = getPinOptions(draftType, isEsp32, isPico, isStm32);
+      nextPart = { type: draftType, id, ...spiControls(boards[board], draftType, hardwarePins, outputs) };
     } else if (draftType === "oled") {
       nextPart = { type: "oled", id };
     } else if (draftType === "bme280") {
@@ -1544,8 +1556,7 @@ function Session({
       nextPart = { type: "ldr", id, pin: parsedPin, value: isEsp32 || isPico || isStm32 ? 2048 : 512 };
     } else if (draftType === "neopixel") {
       nextPart = { type: "neopixel", id, pin: Number(draftPin) };
-    } else if (draftType === "max7219") {
-      nextPart = { type: "max7219", id, csPin: boards[board].spi.cs };
+
     }
     if (!nextPart) return;
     nextPart.label =
@@ -1557,6 +1568,7 @@ function Session({
   const pinConflict = candidate && inspectCircuit(boards[board],
     [...parts.filter(p => p.id !== editingId), candidate]).issues.join(" · ");
   function editConnection(part) {
+    setQuery("");
     selectDraftType(part.type);
     setEditingId(part.id);
     setFocus(part.id);
@@ -1572,9 +1584,8 @@ function Session({
       ?.querySelector(".benchPicker")
       ?.scrollIntoView({ block: "nearest" });
   }
-  function pinPad() {
-    const channels = Object.keys(signals(boards[board], candidate));
-    const options =
+  const channels = candidate ? Object.keys(signals(boards[board],candidate)) : [];
+  const options = !candidate ? [] :
       draftType === "lcd" || draftType === "oled" || draftType === "bme280"
         ? boards[board].i2c
         : draftType === "tft" || draftType === "max7219"
@@ -1582,12 +1593,23 @@ function Session({
           : draftType === "ultrasonic" && channel === 1 && isEsp32
           ? ESP_INPUT_PINS
           : getPinOptions(draftType, isEsp32, isPico, isStm32);
-    function assign(pin) {
+  function assign(pin) {
       if (draftType === "rgb")
         setDraftRgb(draftRgb.map((v, i) => (i === channel ? String(pin) : v)));
       else if (channel === 1) setDraftPin2(String(pin));
       else setDraftPin(String(pin));
     }
+  function selectable(pin) {
+    const key = String(pin);
+    return !fixedBus && !hardwarePins.has(key) &&
+      (!selectedPins.includes(key) || selectedPins[channel] === key);
+  }
+  const pinChoices = draft && !fixedBus ? {
+    allowed: options.filter(selectable),
+    active: selectedPins[channel],
+    assign,
+  } : null;
+  function pinPad() {
     return (
       <div className="pinPad">
         <div className="padHead">
@@ -1606,7 +1628,7 @@ function Session({
             ))}
           <small>
             {fixedBus
-              ? "Fixed " + fixedBus + " pins"
+              ? fixedBus + " pins"
               : options.filter((p) => !hardwarePins.has(String(p))).length +
                 " free"}
           </small>
@@ -1615,14 +1637,13 @@ function Session({
           {options.map((pin) => {
             const busy = hardwarePins.has(String(pin));
             const selected = selectedPins.includes(String(pin));
-            const other = selected && String(pin) !== selectedPins[channel];
             const name = pinName(pin, isEsp32, isPico, isStm32);
             return (
               <button
                 key={pin}
                 type="button"
                 aria-label={"Assign " + name + (busy ? " (in use)" : "")}
-                disabled={!!fixedBus || busy || other}
+                disabled={!selectable(pin)}
                 aria-pressed={selected}
                 onClick={() => assign(pin)}
               >
@@ -1632,7 +1653,7 @@ function Session({
           })}
         </div>
         <small>
-          {fixedBus ? "Bus pins are assigned by the board." : "Choose a signal pin."} Ground and power connect automatically.
+          {fixedBus === "SPI" ? "Data and clock are fixed. Control pins use free outputs." : fixedBus ? "Bus pins are assigned by the board." : "Choose a signal pin."} Ground and power connect automatically.
         </small>
       </div>
     );
@@ -1650,6 +1671,12 @@ function Session({
     if (draft) selectDraftType(draftType, nextParts);
     setPickerOpen(false);
     setDraftLabel("");
+  }
+
+  function moveBank(place) {
+    const moved = parts.map(p=>p.id === place.part.id ? {...p,bank:-place.side} : p);
+    persistParts(moved);
+    selectDraftType(draftType,moved);
   }
 
   function handleRemovePart(partId) {
@@ -1859,18 +1886,41 @@ function Session({
       Number(k) === (isStm32 ? 5 : isPico ? 25 : isEsp32 ? 2 : 13),
   );
 
+  const available = PART_TYPES.filter(pt => !pt.espOnly || isEsp32);
+  const term = draft ? query.trim().toLowerCase() : "";
+  const matches = available.filter(pt => (pt.label+" "+pt.type).toLowerCase().includes(term));
+  const plan = useMemo(
+    () => draft ? layoutBreadboard(boards[board],parts,true) : null,
+    [board,parts,draft],
+  );
+  const selectedPlace = plan?.positions.get(focus);
   const picker = (draft || pickerOpen) && (
     <form
       className="benchPicker"
       aria-label="Add component to board"
       onSubmit={handleAddPart}
     >
+      {draft && (
+        <div className="partSearch">
+          <Search aria-hidden="true" />
+          <input type="search" aria-label="Search components" placeholder="Find a component or model"
+            value={query} onChange={e=>setQuery(e.target.value)}
+            onKeyDown={e=>{
+              if(e.key==="Enter"){
+                e.preventDefault();
+                if(matches.length===1) selectDraftType(matches[0].type);
+              }
+            }} />
+          {query && <button type="button" aria-label="Clear search" onClick={()=>setQuery("")}><X /></button>}
+        </div>
+      )}
+      {!matches.length && <small role="status">No components match. Try LED, sensor or LCD.</small>}
       <div
         className="benchPickerTypes"
         role="group"
         aria-label="Component type"
       >
-        {PART_TYPES.filter((pt) => !pt.espOnly || isEsp32).map((pt) => (
+        {matches.map((pt) => (
           <button
             key={pt.type}
             type="button"
@@ -1887,6 +1937,13 @@ function Session({
           </button>
         ))}
       </div>
+      {draft && (
+        <div className="partChosen">
+          <img src={"/components/"+draftType+".webp"} alt="" />
+          <strong>{available.find(pt=>pt.type===draftType)?.label}</strong>
+          <small>{editingId ? "Rewiring" : "Selected"}</small>
+        </div>
+      )}
       {draft && pinPad()}
       {editingId && (
         <button
@@ -2128,6 +2185,10 @@ function Session({
                 Start empty
               </button>
               <div className="grow" />
+              <button className="builderClear jumpToBoard" onClick={() =>
+                benchRef.current?.querySelector(".benchCanvas")?.scrollIntoView({block:"start"})}>
+                3D preview
+              </button>
               <button
                 className="builderClear"
                 onClick={() => finishBuilder(false)}
@@ -2279,7 +2340,7 @@ function Session({
             <div className="builderLibrary">
               <div className="libraryHeading">
                 <Layers /> Component library{" "}
-                <small>{PART_TYPES.filter((pt) => !pt.espOnly || isEsp32).length} parts</small>
+                <small aria-live="polite">{matches.length} of {available.length} parts</small>
               </div>
               {picker}
               <label className="starterToggle">
@@ -2459,6 +2520,12 @@ function Session({
                         ? "Ready · ESP32 DevKit V1"
                         : "Ready · Uno R3"}
               </span>
+              {draft && pinChoices && (
+                <span className="pinSelection" role="status">
+                  {channels[channel]} → {pinName(selectedPins[channel],isEsp32,isPico,isStm32)}
+                  <small>Tap a cyan pin to change</small>
+                </span>
+              )}
               {draft ? (
                 <span className="partCount" role="status">
                   {countText}
@@ -2499,17 +2566,51 @@ function Session({
             <BenchView
               focus={focus}
               clearFocus={() => setFocus(null)}
+              pinChoices={pinChoices}
+              onSelect={draft ? id=>setFocus(prev=>prev===id?null:id) : null}
               board={boards[board]}
               parts={sceneParts}
               snap={snap}
               adjust={adjust}
             />
             {draft && (
+              <>
+              <button className="builderClear jumpToBoard" onClick={() =>
+                benchRef.current?.scrollIntoView({block:"start"})}>
+                Component library
+              </button>
+              <div className="placementGuide">
+                {selectedPlace ? (
+                  <>
+                    <div className="libraryHeading">
+                      <strong>{selectedPlace.part.label}</strong>
+                      <button type="button" onClick={()=>setFocus(null)}>Show circuit</button>
+                    </div>
+                    <div className="netPreview">
+                      {selectedPlace.pins.map(w=>(
+                        <span key={w.terminal}>
+                          <i style={{backgroundColor:"#"+w.color.toString(16).padStart(6,"0")}} />
+                          {w.name} → {w.socket} · {w.terminal}
+                        </span>
+                      ))}
+                    </div>
+                    <small>{protection(boards[board],selectedPlace.part)}</small>
+                  </>
+                ) : (
+                  <small>Tap a part to inspect its wiring. Use the arrows to move it between banks A–E and F–J.</small>
+                )}
+              </div>
+              </>
+            )}
+            {draft && (
               <div className="draftList">
                 <div className="libraryHeading">
                   On the board <small>{inventory.grounds} GND returns</small>
                 </div>
-                {parts.map((p) => (
+                {parts.map((p) => {
+                  const place = plan.positions.get(p.id);
+                  const bank = place?.side === 1 ? "A–E" : "F–J";
+                  return (
                   <div className="builtRow" key={p.id}>
                     <button
                       disabled={onboard(boards[board], p)}
@@ -2521,13 +2622,19 @@ function Session({
                       <span>
                         {p.label}
                         <small>
-                          {wiring(boards[board], p)
-                            .map((w) => w.name)
-                            .join(" · ") || "Internal trace"}
+                          {place ? (plan.boards.length>1 ? "BB"+(place.plate.index+1)+" · " : "") +
+                            bank + " · " + place.pins.map(w=>w.name).join(" · ") : "Internal trace"}
                         </small>
                       </span>
                       <Focus />
                     </button>
+                    {place && <button
+                      type="button"
+                      aria-label={"Move " + p.label + " to bank " + (place.side === 1 ? "F–J" : "A–E")}
+                      title="Move to opposite breadboard bank"
+                      disabled={!!editingId}
+                      onClick={()=>moveBank(place)}
+                    ><ArrowUpDown /></button>}
                     {!onboard(boards[board], p) && !["lcd","oled","bme280","tft","max7219"].includes(p.type) && (
                       <button
                         onClick={() => editConnection(p)}
@@ -2544,7 +2651,7 @@ function Session({
                       <X />
                     </button>
                   </div>
-                ))}
+                );})}
                 {!parts.length && (
                   <p>Choose a component, then select Add to board.</p>
                 )}

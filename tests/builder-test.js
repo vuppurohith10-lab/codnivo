@@ -1,10 +1,43 @@
 import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { boards, makeProject, projects } from "../src/simulators/hardware/boards.js";
-import { inspectCircuit, starterSketch } from "../src/simulators/hardware/circuit-builder.js";
-import { circuit } from "../src/simulators/hardware/circuit.js";
+import { layoutBreadboard } from "../src/simulators/hardware/breadboard.js";
+import { inspectCircuit, spiControls, starterSketch } from "../src/simulators/hardware/circuit-builder.js";
+import { circuit, onboard, wiring } from "../src/simulators/hardware/circuit.js";
 import { createArduinoRuntime } from "../src/simulators/hardware/arduino-sim.js";
 
+function checkLayout(board, parts) {
+  const {positions, boards: plates} = layoutBreadboard(board, parts);
+  const occupied = new Set();
+  for (const p of parts) {
+    const place = positions.get(p.id);
+    if (onboard(board,p)) {
+      assert.equal(place, undefined);
+      continue;
+    }
+    const {left, span, side, plate, pins} = place;
+    assert.equal(pins.length, wiring(board,p).length);
+    assert.ok(plates.includes(plate));
+    assert.ok(left >= 2 && left + span <= plate.cols - 2);
+    for (let c = left; c < left + span; c++) {
+      const key = [plate.index, side, c].join("/");
+      assert.ok(!occupied.has(key), "Overlapping footprints " + key);
+      occupied.add(key);
+    }
+    const contacts = new Set();
+    for (const {col, lead, socket, pin, kind} of pins) {
+      assert.equal(socket, (side === 1 ? "A" : "J") + (col + 1));
+      for (const contact of new Set([col,lead])) {
+        assert.ok(contact >= left && contact < left+span);
+        assert.ok(!contacts.has(contact), "Shorted contacts for " + p.type);
+        contacts.add(contact);
+      }
+      if (kind !== "signal") assert.ok(plate.rails.includes(pin));
+      if (pin === "EXT 5V")
+        assert.notEqual(plate.railZ(side,pin),plate.railZ(side,plate.rails[1]));
+    }
+  }
+}
 const examples = [];
 for (const board of Object.values(boards)) {
   const track = board.id === "uno" ? "arduino" : board.id;
@@ -19,6 +52,7 @@ for (const board of Object.values(boards)) {
       [],
       board.id + " " + lesson.title,
     );
+    checkLayout(board, parts);
     if (parts.length) examples.push({ board, parts });
   }
   const part = makeProject(board, "blink").parts[0];
@@ -27,6 +61,20 @@ for (const board of Object.values(boards)) {
   assert.throws(() => starterSketch(board, [{ ...part, pin: "invalid" }]));
 }
 for (const board of Object.values(boards)) {
+  // Control pins can move without changing SPI data/clock or an existing LED.
+  const occupied = new Set([String(board.spi.cs)]);
+  const controls = spiControls(board, "tft", occupied, board.outputs);
+  const tft = {type:"tft", id:"screen", ...controls};
+  const lamp = {type:"led", id:"lamp", pin:board.spi.cs};
+  assert.notEqual(controls.csPin,board.spi.cs);
+  assert.deepEqual(inspectCircuit(board,[lamp,tft]).issues,[]);
+  assert.ok(starterSketch(board,[lamp,tft]).includes(
+    "("+[controls.csPin,controls.dcPin,controls.rstPin].join(", ")+")"));
+  checkLayout(board,[lamp,tft]);
+  const many = Array.from({length:12},(_,i)=>({...lamp, id:"led"+i, bank:1}));
+  checkLayout(board,many);
+  assert.equal(layoutBreadboard(board,many).boards.length,3);
+  assert.equal(layoutBreadboard(board,[],true).boards.length,1);
   const display = { type: "oled" };
   const sensor = { type: "bme280" };
   const led = { type: "led", pin: board.i2c[0] };
@@ -72,6 +120,7 @@ let links = 0;
 for (let i = 0; i < builds; i++) {
   const { board, parts } = examples[i % examples.length];
   const info = inspectCircuit(board, parts);
+  checkLayout(board, parts);
   const diagram = circuit(board.id, { parts });
   assert(diagram.connections.length >= info.links);
   assert(starterSketch(board, parts).includes("void setup()"));

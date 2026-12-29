@@ -1,6 +1,18 @@
 import { signals, pinName } from "./boards.js";
 import { onboard, wiring } from "./circuit.js";
 
+// Keep hardware SPI data/clock fixed. Reserve all free defaults before
+// looking for alternative control pins so a busy CS does not displace DC.
+export function spiControls(board, type, occupied, outputs) {
+  const { mosi, sck, cs, dc, rst } = board.spi;
+  const defaults = type === "tft" ? { csPin: cs, dcPin: dc, rstPin: rst } : { csPin: cs };
+  const reserved = new Set([mosi, sck, ...Object.values(defaults)]);
+  const free = outputs.filter(pin => !reserved.has(pin) && !occupied.has(String(pin)));
+  return Object.fromEntries(Object.entries(defaults).map(([key, pin]) => [
+    key, occupied.has(String(pin)) ? (free.shift() ?? pin) : pin,
+  ]));
+}
+
 export function inspectCircuit(board, parts) {
   const pins = new Map(),
     issues = [];

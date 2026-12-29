@@ -7,6 +7,12 @@ export const onboard = (b, p) =>
 export const groundColor = 0x202634,
   supplyColor = 0xe13335;
 const colors = [0xe08a12, 0x8058ea, 0x00a487, 0x147ee7, 0xd856a2, 0x009ac2];
+// Keep shared bus signals recognizable across devices and their wiring guides.
+const signalColors = {
+  DIN: 0x147ee7, MOSI: 0x147ee7, SCK: 0xe08a12, CS: 0x8058ea,
+  DC: 0x00a487, RST: 0xd856a2, SDA: 0x009ac2, SCL: 0x8058ea,
+  TRIG: 0xe08a12, ECHO: 0x147ee7,
+};
 const types = {
   led: "led",
   rgb: "rgb-led",
@@ -73,7 +79,7 @@ export function wiring(b, p) {
           ? supplyColor
           : p.type === "rgb"
             ? [0xe24f9a, 0x12aa63, 0x2481f0][j]
-            : colors[
+            : signalColors[terminal] ?? colors[
                 (Number(String(pin).replace(/^A/, "")) + j) % colors.length
               ];
     return { terminal, pin, name: pinName(b, pin), kind, color };
@@ -173,7 +179,7 @@ export function circuit(id, lesson) {
         add("dc-supply", "supply", { voltage: 5 }, 0, 400);
         connections.push(["supply:GND", ground, "black"]);
       }
-      if (kind === "signal" && ["led", "rgb"].includes(p.type))
+      if (kind === "signal" && ["led", "rgb", "neopixel"].includes(p.type))
         resistor(p.id + "R" + terminal, 330, src, end, tint);
       else if (terminal === "ECHO" && b.volts < 5) {
         resistor(p.id + "Echo1", 10000, end, src, tint);

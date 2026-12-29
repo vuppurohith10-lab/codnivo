@@ -4,7 +4,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { detectSoftwareGl } from "./lighting.js";
 import { mat as piMaterial } from "../../../apps/pi-lab/src/geometry.js";
-import { wiring, groundColor, supplyColor } from "./circuit.js";
+import { layoutBreadboard, deck, pitch } from "./breadboard.js";
+import { populateBreadboard } from "./breadboard-scene.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 
@@ -33,7 +34,7 @@ function surface(width, height, paint) {
   return map;
 }
 
-export function mountBench(canvas, board, parts, interact, failed, shared) {
+export function mountBench(canvas, board, parts, interact, failed, shared, selectPart) {
   const isSoftwareGl = detectSoftwareGl();
   const renderer =
     shared?.current ??
@@ -101,10 +102,12 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   // Batch static details once per shape for each independently visible assembly.
   function fixed(geometry, x, y, z, w, h, d, color) {
     if (!batch.has(geometry)) batch.set(geometry, []);
+    const matrix = new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+    if (assembly.parent === peripherals) matrix.premultiply(assembly.matrix);
     batch
       .get(geometry)
       .push([
-        new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z),
+        matrix,
         new T.Color(color),
       ]);
   }
@@ -189,7 +192,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   const uno = board.id === "uno",
     esp = board.id === "esp32",
     stm = board.id === "stm32";
-  const alone = !parts.length;
+  const alone = !parts.length && !selectPart;
   const bx = alone ? 0 : -3.42;
   const bw = uno || stm ? 6.85 : 6.5,
     bd = uno ? 5.28 : stm ? 4.86 : esp ? 3.36 : 2.84;
@@ -631,270 +634,73 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     canvas.dataset.view = show ? "circuit" : "board";
   }
 
-  // Both display types need a full row, even if added before a smaller part.
-  const display = (p) => p.type === "lcd" || p.type === "tft";
-  const ordered = [...parts].sort((a, b) => Number(display(a)) - Number(display(b)));
-  const count = ordered.length;
-  const regular = ordered.filter((p) => !display(p)).length;
-  const rows = Math.ceil(regular / 2) + (count - regular);
-  const rowGap = rows >= 3 ? 2.43 : 3.04;
-  // The strip fans one board return out to separate sockets. The auxiliary
-  // input has its own positive rail and shares only the common ground.
-  const logic = uno ? "5V" : "3V3";
-  const feeds = ["GND", logic, "EXT 5V"].filter((pin) =>
-    ordered.some((p) => wiring(board, p).some((t) => t.pin === pin)),
-  );
-  const railX = (pin) =>
-    0.65 + (feeds.indexOf(pin) - (feeds.length - 1) / 2) * 0.277;
-  const halfStrip = Math.max(1.52, (rows * rowGap) / 2 - 0.09);
+  const layout = layoutBreadboard(board, parts, !!selectPart);
+  // On boards with several GND headers, use the closest return when the
+  // devices are all wired on the same side of the breadboard.
+  const returns = [...layout.positions.values()].filter(p => p.pins.some(w => w.pin === "GND"));
+  if (returns.length && returns.every(p => p.side === returns[0].side)) {
+    const row = pinRows[returns[0].side === 1 ? 1 : 0];
+    const gnd = row.findLast(p => p.pin === "GND");
+    if (gnd) sockets.set("GND",vec(gnd.x,sockets.get("GND").y,gnd.z));
+  }
   const framing = [];
   const loom = new Map();
   const pulsePaths = [];
-  function jumper(a, b, color, kind, via, rise = 0.43) {
-    const up = (p, h) => vec(p.x, p.y + h, p.z);
-    for (const v of [a, b]) {
-      box(v.x, v.y + 0.092, v.z, 0.15, 0.21, 0.15, ink);
-      cylinder(v.x, v.y + 0.219, v.z, 0.064, 0.055, color);
-    }
-    const path = new T.CatmullRomCurve3([
-      up(a, 0.2),
-      up(a, rise),
-      ...via,
-      up(b, 0.45),
-      up(b, 0.2),
-    ]);
-    framing.push(...via);
-    if (kind === "signal" || kind === "power") {
-      pulsePaths.push({ path, kind, color });
-    }
-    const geo = new T.TubeGeometry(
-      path,
-      via.length > 2 ? 56 : 36,
-      0.043,
-      9,
-      false,
-    );
-    const rgb = new T.Color(color);
-    const colors = new Float32Array(geo.attributes.position.count * 3);
-    for (let k = 0; k < colors.length; k += 3) rgb.toArray(colors, k);
-    geo.setAttribute("color", new T.BufferAttribute(colors, 3));
-    if (!loom.has(kind)) loom.set(kind, []);
-    loom.get(kind).push(geo);
-  }
-  if (feeds.length) {
-    const rw = feeds.length * 0.277 + 0.09;
-    shadow(0.65, 0, rw, halfStrip * 2);
-    caseBox(0.65, 0.21, 0, rw, 0.38, halfStrip * 2, 0xf5f3ea, 0.045);
-    for (const pin of feeds) {
-      const x = railX(pin),
-        g = pin === "GND",
-        aux = pin === "EXT 5V";
-      const color = g ? groundColor : supplyColor;
-      box(
-        x,
-        0.414,
-        0,
-        0.19,
-        0.02,
-        halfStrip * 2 - 0.14,
-        g ? 0x23364b : aux ? 0xbd3b27 : 0xe43545,
-      );
-      const mark = label(
-        x,
-        0.43,
-        -halfStrip + 0.26,
-        0.43,
-        0.164,
-        aux ? "EXT" : pin,
-      );
-      mark.rotation.order = "YXZ";
-      mark.rotation.y = Math.PI / 2;
-      for (let p = -halfStrip + 0.66; p < halfStrip - 0.46; p += 0.244) {
-        box(x, 0.429, p, 0.099, 0.017, 0.105, 0x121823);
-      }
-      const end = vec(x, 0.48, halfStrip - 0.3);
-      if (aux) {
-        box(x, 0.55, end.z, 0.206, 0.21, 0.46, 0x16805e);
-        for (const dz of [-0.1, 0.1]) {
-          cylinder(x, 0.666, end.z + dz, 0.073, 0.046, steel);
-          box(x, 0.691, end.z + dz, 0.12, 0.008, 0.017, ink);
-          if (dz < 0) box(x, 0.691, end.z + dz, 0.017, 0.008, 0.12, ink);
-        }
-        // The second screw on the external supply returns to the common strip.
-        const negative = vec(x, 0.58, end.z + 0.1);
-        const shared = vec(railX("GND"), 0.46, halfStrip - 0.52);
-        jumper(negative, shared, groundColor, "ground", [
-          vec((x + shared.x) / 2, 1.185, halfStrip - 0.16),
-        ]);
-      } else {
-        const from = sockets.get(pin);
-        const sign = Math.sign(from.z);
-        end.z = sign > 0 ? halfStrip - 0.26 : -halfStrip + 0.66;
-        const lane = sign * (bd / 2 + (g ? 0.28 : 0.55));
-        const h = uno || stm ? 1.82 : 1.36;
-        jumper(from, end, color, g ? "ground" : "power", [
-          vec(from.x + (x - from.x) * 0.26, h + 0.18, lane),
-          vec(from.x + (x - from.x) * 0.78, h, lane),
-          vec(x - 0.15, 1.22, (lane + end.z) * 0.5),
-        ]);
-      }
-    }
-  }
-  function moduleFace(x, z, w, d, part, pins, tag) {
-    shadow(x, z, w, d);
-    const base = caseBox(
-      x,
-      0.187,
-      z,
-      w,
-      0.19,
-      d,
-      part.type === "lcd" ? 0x0c624d : 0x0b5264,
-      0.055,
-    );
-    base.receiveShadow = true;
-    targets.set(part.id, { x, z, w, d });
-    base.userData.part = part;
-    pickable.push(base);
-    const tex = surface(part.type === "lcd" ? 768 : 384, 320, (c) => {
-      c.scale(c.canvas.width / w, 320 / d);
-      c.translate(w / 2, d / 2);
-      c.lineWidth = 0.017;
-      c.strokeStyle = "#78c4c8";
-      c.strokeRect(-w / 2 + 0.07, -d / 2 + 0.07, w - 0.14, d - 0.14);
-      c.font = "bold .156px monospace";
-      c.textAlign = "center";
-      c.fillStyle = "#efffff";
-      c.fillText(tag, 0, d / 2 - 0.16, w - 0.52);
-      for (const [j, link] of pins.entries()) {
-        const px = -w / 2 + 0.206,
-          pz = (j - (pins.length - 1) / 2) * 0.286;
-        c.strokeStyle = link.kind === "ground" ? "#08353e" : "#2f8790";
-        c.lineWidth = 0.05;
-        c.beginPath();
-        c.moveTo(px, pz);
-        c.lineTo(px + 0.52, pz);
-        c.lineTo(px + 0.72, pz * 0.53);
-        c.lineTo(0.13, pz * 0.53);
-        c.stroke();
-        c.fillStyle = "#fff";
-        c.font = "bold .122px monospace";
-        c.fillText(
-          link.kind === "ground"
-            ? "−"
-            : link.kind === "power"
-              ? "+"
-              : link.terminal,
-          px + 0.29,
-          pz - 0.03,
-          0.26,
-        );
-      }
-    });
-    decal(x, 0.287, z, w, d, tex);
-    for (const side of [-1, 1])
-      for (const end of [-1, 1]) {
-        const sx = x + side * (w / 2 - 0.146),
-          sz = z + end * (d / 2 - 0.146);
-        cylinder(sx, 0.146, sz, 0.081, 0.292, gold);
-        cylinder(sx, 0.297, sz, 0.087, 0.02, steel);
-        cylinder(sx, 0.31, sz, 0.047, 0.01, ink);
-      }
-  }
-  function resistor(x, z, kilo = false) {
-    box(x, 0.335, z, 0.176, 0.08, 0.39, steel);
-    box(x, 0.374, z, 0.18, 0.082, 0.269, 0x252733);
-    const mark = label(x, 0.418, z, 0.208, 0.132, kilo ? "103" : "331");
-    mark.rotation.order = "YXZ";
-    mark.rotation.y = Math.PI / 2;
-  }
-  ordered.forEach((part, i) => {
-    const wide = display(part) || (i === regular - 1 && regular % 2);
-    const cx = wide ? 4.18 : i % 2 ? 5.63 : 2.78;
-    const row = display(part)
-      ? Math.ceil(regular / 2) + i - regular
-      : Math.floor(i / 2);
-    const z = (row - (rows - 1) / 2) * rowGap;
-    const w = display(part) ? 5.16 : 2.54,
-      d = rows >= 3 ? 2.04 : 2.31;
-    const x = cx + 0.205,
-      cz = z - 0.084;
-    const links = wiring(board, part);
-    const tag = links
-      .filter((t) => t.kind === "signal")
-      .map((t) => t.name)
-      .join(" / ");
-    moduleFace(cx, z, w, d, part, links, tag);
-    links.forEach(({ pin, kind, color }, j) => {
-      const side = i % 2 && !wide;
-      const end = vec(
-        cx - w / 2 + 0.206,
-        0.476,
-        z + (j - (links.length - 1) / 2) * 0.286,
-      );
-      box(end.x, 0.376, end.z, 0.214, 0.18, 0.278, ink);
-      box(end.x, 0.471, end.z, 0.154, 0.012, 0.15, gold);
-      const lane = z + (z <= 0 ? -1 : 1) * (d * 0.5 + 0.01 + (j - 1) * 0.098);
-      const via = [];
-      let from;
-      if (kind === "signal") {
-        from = sockets.get(pin);
-        if (!from) return;
-        const edge =
-          Math.sign(from.z) * (bd / 2 + 0.31 + j * 0.16 + (i % 3) * 0.11);
-        const level = (uno ? 1.84 : 1.52) + i * 0.065 + j * 0.103;
-        const run = 0.07 - from.x;
-        via.push(vec(from.x + run * 0.22, level, edge));
-        if (run > 1.1) via.push(vec(0.07, level - 0.12, edge));
-        if (!side)
-          via.push(vec(1.09, 1.45 + j * 0.105, (edge + end.z * 2) / 3));
-      } else {
-        const tap = z + (side ? 0.37 : -0.1);
-        from = vec(railX(pin), 0.46, tap);
-        cylinder(from.x, 0.434, tap, 0.104, 0.045, gold);
-        if (!side)
-          via.push(
-            vec((from.x + end.x) / 2, 1.07 + j * 0.107, (from.z + end.z) / 2),
-          );
-      }
-      if (side)
-        via.push(
-          vec(1.41, 1.56 + j * 0.08, lane),
-          vec(3.74, 1.39 + j * 0.08, lane),
-        );
-      jumper(from, end, color, kind, via);
-    });
-    if (["led", "rgb", "dht22", "ultrasonic"].includes(part.type)) {
-      const n =
-        part.type === "rgb"
-          ? 3
-          : part.type === "ultrasonic"
-            ? uno
-              ? 0
-              : 2
-            : 1;
-      for (let k = 0; k < n; k++)
-        resistor(
-          x - (part.type === "ultrasonic" ? 0.94 : 0.691),
-          cz + (k - (n - 1) / 2) * 0.424,
-          part.type === "ultrasonic" || part.type === "dht22",
-        );
-    }
+  populateBreadboard(layout, sockets, {
+    box, cylinder, caseBox, fixed, shadow, decal, surface, label,
+    framing, loom, pulsePaths, boardDepth: bd,
+  });
+  const picking = [];
+  const hitGeometry = new T.BoxGeometry(1,1,1);
+  const hitMaterial = new T.MeshBasicMaterial({visible: false});
+  for (const placement of layout.positions.values()) {
+    const {part, side, pins} = placement;
+    const led = part.type === "led" || part.type === "rgb";
+    const wide = part.type === "lcd" || part.type === "tft";
+    const scale = led ? 1 : wide ? 0.86 : 0.79;
+    const w = (placement.span - 0.45) * pitch;
+    const d = 1.57;
+    const targetX = led ? placement.plate.colX(placement.left + (placement.span-1)/2) : placement.x;
+    targets.set(part.id,{x:targetX, z:placement.z, w, d});
+    const hit = new T.Mesh(hitGeometry,hitMaterial);
+    hit.position.set(targetX,deck+0.46,placement.z);
+    hit.scale.set(w,0.92,d);
+    hit.userData.part = part;
+    peripherals.add(hit);
+    picking.push(hit);
+    if (["button","pot","touch"].includes(part.type)) pickable.push(hit);
+
+    // Mount the package in its own local frame. Static details still share
+    // instanced draws across all devices and move with their footprints.
+    assembly = new T.Group();
+    assembly.position.set(placement.x,deck-0.29*scale,placement.z);
+    assembly.scale.setScalar(scale);
+    assembly.updateMatrix();
+    peripherals.add(assembly);
+    const x = 0, cz = 0;
     const col = palette[part.color] || palette.red;
+    const bare = led || ["button","buzzer","servo","pot","ldr","dht22"].includes(part.type);
     const footprint = {
-      lcd: [4, 1.4],
-      servo: [1.63, 1.1],
-      led: [0.95, 0.95],
-      rgb: [0.95, 0.95],
-      ultrasonic: [1.94, 1.24],
+      lcd: [4, 1.4], tft:[2.53,1.5], servo: [1.63, 1.1], led: [0.95, 0.95],
+      rgb: [0.95, 0.95], ultrasonic: [1.94, 1.24],
     }[part.type] || [1.4, 1.38];
-    shadow(x, cz, ...footprint, 0.294);
-    // Plated pads and solder fillets on the carrier.
-    for (let k = 0; k < 3; k++) {
-      const px = cx + w / 2 - 0.162,
-        pz = cz + 0.19 * (k - 1);
-      cylinder(px, 0.295, pz, 0.052, 0.015, gold);
-      cylinder(px, 0.308, pz, 0.026, 0.013, ink);
+    shadow(x, cz, ...footprint, 0.303);
+    if (!bare) {
+      const pw = Math.max(1.67,footprint[0]+0.14,part.type==="neopixel"?2.28:part.type==="oled"?2.02:1.7);
+      const pd = Math.max(1.6,footprint[1]+0.16);
+      const pcb = { tft:0xa62124, lcd:0x096447, bme280:0x512490, ultrasonic:0x104ca4, oled:0x132f81, max7219:0x152533, relay:0x13498a };
+      caseBox(0,0.36,0,pw,0.10,pd,pcb[part.type] || 0x14534a,0.04);
+      for (const dx of [-1,1]) {
+        for (const dz of [-1,1]) {
+          cylinder(dx*(pw/2-0.1),0.417,dz*(pd/2-0.1),0.066,0.018,gold);
+          cylinder(dx*(pw/2-0.1),0.43,dz*(pd/2-0.1),0.036,0.015,ink);
+        }
+      }
+      for (let j=0;j<pins.length;j++) {
+        const px = (j-(pins.length-1)/2)*pitch/scale;
+        cylinder(px,0.424,(pd/2-0.09)*side,0.063,0.026,steel);
+        box(px,0.449,(pd/2-0.09)*side,0.064,0.044,0.064,gold);
+      }
     }
     if (part.type === "button") {
       for (const side of [-1, 1])
@@ -943,10 +749,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       updates.push(
         (s) => (cap.position.y = s.pins[part.pin]?.pressed ? 0.87 : 1),
       );
-    } else if (part.type === "led" || part.type === "rgb") {
-      for (const offset of part.type === "rgb"
-        ? [-0.278, -0.092, 0.092, 0.278]
-        : [-0.14, 0.14]) {
+    } else if (led) {
+      for (const offset of pins.map((_,j)=>(j-(pins.length-1)/2)*pitch)) {
         cylinder(x + offset, 0.326, cz, 0.078, 0.067, steel);
         cylinder(x + offset, 0.676, cz, 0.032, 0.746, steel);
         box(
@@ -961,7 +765,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       }
       const mat = paint(col);
       mat.transparent = true;
-      mat.opacity = 0.82;
+      mat.opacity = 0.89;
       mat.shininess = 64;
       mat.specular.setHex(0xf5f8ff);
       const dome = mesh(
@@ -1277,9 +1081,11 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
             0x385067,
           );
     } else if (part.type === "tft") {
-      caseBox(x, 0.44, cz, 4.1, 0.24, 1.5, 0xb91c1c);
-      caseBox(x, 0.62, cz, 3.65, 0.2, 1.32, ink);
-      const screen = decal(x, 0.728, cz, 3.35, 1.08, surface(320, 200, () => {}));
+      caseBox(x, 0.44, cz, 2.53, 0.14, 1.52, 0xb91c1c);
+      box(-1.014,0.535,0,0.46,0.046,0.85,0xc78a37);
+      for (let n=-6;n<=6;n++) box(-1.034,0.564,n*0.055,0.37,0.009,0.02,gold);
+      caseBox(0.13, 0.62, cz, 1.98, 0.2, 1.48, ink);
+      const screen = decal(0.13, 0.728, cz, 1.76, 1.32, surface(320, 240, () => {}));
       let prevTft = "";
       updates.push((s) => {
         const tft = s.tft || { bg: "#081226", ops: [{ k: "text", x: 16, y: 40, t: "ILI9341 TFT SPI" }] };
@@ -1288,15 +1094,15 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         prevTft = key;
         const map = screen.material.map, c = map.image.getContext("2d");
         c.fillStyle = tft.bg;
-        c.fillRect(0, 0, 320, 200);
+        c.fillRect(0, 0, 320, 240);
         for (const op of tft.ops) {
           if (op.k === "rect") {
             c.fillStyle = op.c;
-            c.fillRect(op.x, op.y * 0.83, op.w, op.h * 0.83);
+            c.fillRect(op.x, op.y, op.w, op.h);
           } else {
             c.fillStyle = "#f8fafc";
             c.font = "bold 20px monospace";
-            c.fillText(op.t, op.x, op.y * 0.83 + 18, 290);
+            c.fillText(op.t, op.x, op.y + 18, 290);
           }
         }
         map.needsUpdate = true;
@@ -1323,21 +1129,40 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     } else if (part.type === "bme280") {
       caseBox(x, 0.41, cz, 1.15, 0.16, 1.1, 0x6d28d9);
       caseBox(x, 0.55, cz, 0.45, 0.14, 0.45, steel);
+      cylinder(-0.12,0.63,-0.113,0.044,0.025,ink);
+      for(const dx of [-0.396,0.396]) for(const dz of [-0.14,0.14]) {
+        box(dx,0.53,dz,0.146,0.054,0.15,steel);
+        box(dx,0.563,dz,0.08,0.042,0.125,0xb29878);
+      }
       label(x, 0.50, cz + 0.36, 0.72, 0.14, "BME280");
     } else if (part.type === "pir") {
       caseBox(x, 0.42, cz, 1.45, 0.2, 1.35, 0x0f766e);
-      mesh(new T.SphereGeometry(0.55, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), paint(0xf8fafc), x, 0.52, cz);
+      const fresnel = paint(0xf3f5f3);
+      fresnel.flatShading = true;
+      cylinder(0,0.55,0,0.59,0.14,ivory);
+      mesh(new T.SphereGeometry(0.55, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), fresnel, x, 0.58, cz);
       const indicator = mesh(new T.SphereGeometry(0.08, 12, 12), paint(0x334155), x + 0.5, 0.56, cz + 0.45);
       updates.push((s) => indicator.material.color.setHex((s.pins?.[part.pin]?.digital ?? 0) === 1 ? 0xef4444 : 0x334155));
     } else if (part.type === "relay") {
       caseBox(x, 0.41, cz, 1.6, 0.16, 1.25, 0x1e293b);
-      caseBox(x, 0.78, cz, 1.15, 0.65, 0.85, 0x2563eb);
+      caseBox(x, 0.78, cz-0.18, 1.27, 0.65, 0.85, 0x164cad);
+      label(x,1.116,cz-0.18,1.06,0.18,"5V RELAY");
+      box(0,0.695,0.5,1.05,0.45,0.385,0x13875a);
+      for (const px of [-0.33,0,0.33]) {
+        cylinder(px,0.93,0.5,0.12,0.042,steel);
+        box(px,0.955,0.5,0.19,0.012,0.035,ink);
+        box(px,0.7,0.698,0.206,0.18,0.016,ink);
+      }
       const led = mesh(new T.SphereGeometry(0.075, 12, 12), paint(0x1f2937), x - 0.52, 0.54, cz + 0.48);
       updates.push((s) => led.material.color.setHex((s.pins?.[part.pin]?.digital ?? 0) === 1 ? 0x22c55e : 0x1f2937));
     } else if (part.type === "ldr") {
-      caseBox(x, 0.42, cz, 1.2, 0.16, 0.9, 0x334155);
-      cylinder(x, 0.62, cz, 0.34, 0.18, 0xd97706);
-      label(x, 0.72, cz, 0.38, 0.12, "LDR", "#451a03");
+      for (const dx of [-0.175,0.175]) cylinder(dx,0.59,0,0.035,0.49,steel);
+      cylinder(x, 0.83, cz, 0.45, 0.18, 0xaf5929);
+      cylinder(x, 0.93, cz, 0.417, 0.04, 0xf5c674);
+      for(let j=-3;j<=3;j++){
+        box(j*0.093,0.961,0,0.038,0.019,0.49,0x803621);
+        if(j<3) box(j*0.093+0.046,0.961,j%2?0.226:-0.226,0.10,0.019,0.038,0x803621);
+      }
     } else if (part.type === "neopixel") {
       caseBox(x, 0.42, cz, 2.2, 0.18, 0.52, 0x0f172a);
       const leds = Array.from({ length: 8 }, (_, k) =>
@@ -1352,31 +1177,30 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       });
     } else if (part.type === "max7219") {
       caseBox(x, 0.46, cz, 1.55, 0.28, 1.55, 0x09090b);
-      const dots = [];
+      const dots = new T.InstancedMesh(new T.CylinderGeometry(0.061,0.061,0.043,12),
+        new T.MeshBasicMaterial(),64);
+      assembly.add(dots);
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          dots.push(
-            mesh(
-              new T.CylinderGeometry(0.055, 0.055, 0.04, 10),
-              paint(0x27272a),
-              x - 0.56 + c * 0.16,
-              0.62,
-              cz - 0.56 + r * 0.16,
-            ),
-          );
+          dots.setMatrixAt(r*8+c, new T.Matrix4().makeTranslation(
+            x - 0.56 + c * 0.16, 0.62, cz - 0.56 + r * 0.16,
+          ));
         }
       }
+      const on = new T.Color(0xff3732), off = new T.Color(0x3b3133);
       updates.push((s) => {
         const rows = s.matrix || [];
         for (let r = 0; r < 8; r++) {
           const byte = rows[r] || 0;
           for (let c = 0; c < 8; c++) {
-            dots[r * 8 + c].material.color.setHex(((byte >> (7 - c)) & 1) ? 0xef4444 : 0x27272a);
+            dots.setColorAt(r * 8 + c, ((byte >> (7 - c)) & 1) ? on : off);
           }
         }
+        dots.instanceColor.needsUpdate = true;
       });
     }
-  });
+  }
+  assembly = peripherals;
   // Merge the jacket geometry by circuit family, so tracing any rail costs one draw.
   for (const [kind, pieces] of loom) {
     // The Pi's glossy insulation uses Phong on both GPU and software GL.
@@ -1549,6 +1373,12 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       updatePulses(now);
       raf = 0;
       renderer.render(scene, camera);
+      // Let the new circuit acquire shared shader programs before releasing
+      // their last old material. Rapid edits otherwise relink every program.
+      if (shared?.retired.size) {
+        for (const material of shared.retired) material.dispose();
+        shared.retired.clear();
+      }
       const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (fence) frames.push(fence);
       orientAxes();
@@ -1615,7 +1445,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   bounds(usb, uz, uno ? 1.34 : 0.98, uno ? 1.18 : 0.99, uno ? 1.45 : 0.84);
   const boardBounds = framing.slice(boardStart);
   for (const { x, z, w, d } of targets.values()) bounds(x, z, w, d, 1.36);
-  if (feeds.length) bounds(0.65, 0, feeds.length * 0.277 + 0.09, halfStrip * 2, 0.5);
+  for (const p of layout.boards) bounds(p.x,p.center,p.width,p.depth,deck+0.04);
   const poses = {
     iso: vec(-0.64, 0.98, 1),
     board: vec(-0.36, 2.18, 1),
@@ -1714,11 +1544,67 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   controls.addEventListener("end", endOrbit);
   document.addEventListener("visibilitychange", invalidate);
   const ray = new T.Raycaster();
-  let drag;
+  let drag, tap, choices;
+  // Only the builder exposes pin targets. A single ring batch also works in
+  // the isolated board view, so small headers can be picked at high zoom.
+  const guides = selectPart && new T.InstancedMesh(
+    new T.RingGeometry(0.077, 0.135, 24).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({toneMapped:false, side:T.DoubleSide}),
+    sockets.size,
+  );
+  if (guides) {
+    guides.count = 0;
+    guides.frustumCulled = false;
+    scene.add(guides);
+  }
+  function pinOptions(next) {
+    if (!guides) return;
+    choices = next;
+    guides.count = 0;
+    for (const pin of next?.allowed || []) {
+      const pos = sockets.get(pin);
+      if (!pos) continue;
+      const current = String(pin) === next.active;
+      const matrix = new T.Matrix4().makeTranslation(pos.x, pos.y+0.023, pos.z);
+      if (current) matrix.scale(vec(1.18,1,1.18));
+      guides.setMatrixAt(guides.count,matrix);
+      guides.setColorAt(guides.count++,new T.Color(current ? 0xffb625 : 0x00e5ff));
+    }
+    guides.instanceMatrix.needsUpdate = true;
+    if (guides.instanceColor) guides.instanceColor.needsUpdate = true;
+    invalidate();
+  }
+  function nearestPin(event,rect) {
+    let candidate;
+    let best = event.pointerType === "touch" ? 17 : 10;
+    for (const pin of choices?.allowed || []) {
+      const socket = sockets.get(pin);
+      if (!socket) continue;
+      const point = socket.clone().project(camera);
+      if (Math.abs(point.z) > 1) continue;
+      const d = Math.hypot(
+        event.clientX - rect.left - (point.x+1)*rect.width/2,
+        event.clientY - rect.top - (1-point.y)*rect.height/2,
+      );
+      if (d < best) {
+        best = d;
+        candidate = pin;
+      }
+    }
+    return candidate;
+  }
+
   function down(event) {
     cancelFlight();
-    if (!peripherals.visible || !event.isPrimary || event.button !== 0) return;
+    tap = null;
+    if (!event.isPrimary || event.button !== 0) return;
     const b = canvas.getBoundingClientRect();
+    const pin = nearestPin(event,b);
+    if (pin != null) {
+      tap = { id:event.pointerId, x:event.clientX, y:event.clientY, pin };
+      return;
+    }
+    if (!peripherals.visible) return;
     ray.setFromCamera(
       {
         x: ((event.clientX - b.left) / b.width) * 2 - 1,
@@ -1726,6 +1612,11 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       },
       camera,
     );
+    if (selectPart) {
+      const part = ray.intersectObjects(picking, false)[0]?.object.userData.part;
+      tap = part && { id: event.pointerId, x: event.clientX, y: event.clientY, part };
+      return;
+    }
     const part = ray.intersectObjects(pickable, false)[0]?.object.userData.part;
     if (!["touch", "button", "pot"].includes(part?.type)) return;
     drag = {
@@ -1740,6 +1631,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     if (part.type !== "pot") interact(part, true);
   }
   function move(e) {
+    if (tap && Math.hypot(e.clientX-tap.x, e.clientY-tap.y) > 6) tap = null;
     if (drag?.id === e.pointerId && drag.part.type === "pot")
       interact(
         drag.part,
@@ -1748,6 +1640,13 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       );
   }
   function up(e) {
+    if (tap?.id === e.pointerId) {
+      if (e.type === "pointerup") {
+        if (tap.part) selectPart(tap.part.id);
+        else if (choices?.allowed.includes(tap.pin)) choices.assign(tap.pin);
+      }
+      tap = null;
+    }
     if (drag?.id !== e.pointerId) return;
     if (drag.part.type !== "pot") interact(drag.part, false);
     controls.enabled = true;
@@ -1765,6 +1664,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   for (const [name, fn] of Object.entries(events))
     canvas.addEventListener(name, fn, true);
   return {
+    pinOptions,
     focus(id, fallback = "iso") {
       const hit = targets.get(id);
       selection.visible = !!hit;
@@ -1777,8 +1677,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       showCircuit(true);
       canvas.dataset.focus = id;
       selection.scale.set(hit.w + 0.19, hit.d + 0.19, 1);
-      selection.position.set(hit.x, 0.064, hit.z);
-      const target = vec(hit.x, 0.72, hit.z);
+      selection.position.set(hit.x, deck + 0.024, hit.z);
+      const target = vec(hit.x, 1.05, hit.z);
       const height = Math.max(4.8, hit.w * 1.5 / orbit.aspect);
       const offset = vec(-5, 14.28, 11).normalize();
       const distance = height / (2 * Math.tan(T.MathUtils.degToRad(orbit.fov / 2)));
@@ -1894,10 +1794,15 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         canvas.removeEventListener(name, fn, true);
       for (const fence of frames) gl.deleteSync(fence);
       key.shadow.dispose();
+      const defer = shared?.current && !firstFrame && shared.retired.size === 0;
       scene.traverse((m) => {
         m.geometry?.dispose();
         m.material?.map?.dispose();
-        m.material?.dispose();
+        if (defer && m.material) {
+          shared.retired.add(m.material);
+        } else {
+          m.material?.dispose();
+        }
         if (m.isInstancedMesh) m.dispose();
       });
       renderer.renderLists.dispose();
