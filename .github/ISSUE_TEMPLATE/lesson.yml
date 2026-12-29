@@ -1,0 +1,22 @@
+name: Lesson correction
+description: Flag an unclear explanation, wrong result or missing prerequisite.
+labels: ["documentation"]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Course and lesson link or title
+    validations:
+      required: true
+  - type: textarea
+    id: difficulty
+    attributes:
+      label: Where did the lesson become confusing or inaccurate?
+      description: Mention the exact step and include sample input or output if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested explanation or correction
+      description: A short example or link to an authoritative reference helps the reviewer.

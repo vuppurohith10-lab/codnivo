@@ -1,0 +1,34 @@
+name: Bug report
+description: Report unexpected behavior in a course, sandbox or simulator.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security or account concerns, [report privately](https://github.com/vuppurohith10-lab/codnivo/blob/main/SECURITY.md). Remove keys, email addresses and personal data from examples.
+  - type: input
+    id: location
+    attributes:
+      label: Affected page, lesson or board
+      placeholder: Arduino Uno R3 sandbox, default circuit
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the smallest example, input or wiring change that triggers the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+      description: Include any visible errors or a redacted screenshot.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, operating system and browser
+      placeholder: Android phone, Chrome, portrait mode

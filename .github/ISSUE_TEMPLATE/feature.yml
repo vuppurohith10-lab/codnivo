@@ -1,0 +1,23 @@
+name: Feature proposal
+description: Suggest a new capability or an improvement to a learning workflow.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to learn or build?
+      description: Tell us where you get stuck today.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What small change would help?
+      description: Describe the experience you would like and how we could check that it works.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Related lessons, boards or alternatives
+      description: Link related issues, documentation or examples if you have them.
