@@ -749,7 +749,9 @@
   overflow: hidden;
   flex: 1;
   min-height: clamp(370px, 34cqw, 540px);
-  background: radial-gradient(ellipse at 43% 32%, #fbfdff, #dfebf7);
+  background:
+    radial-gradient(#a7b6cc87 0.9px, transparent 1px) center / 20px 20px,
+    radial-gradient(ellipse at 48% 45%, #fafcff, #e8eef6);
 }
 .benchWorld.expanded {
   position: fixed;
@@ -806,9 +808,17 @@ body:has(.benchWorld.expanded) {
   font-weight: 650;
   pointer-events: none;
 }
+.bench .benchWorld svg.benchAxes {
+  position: absolute;
+  bottom: 11px;
+  left: 12px;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
 .benchHint {
-  bottom: 14px;
-  left: 15px;
+  bottom: 24px;
+  left: 80px;
   pointer-events: none;
   font-size: 11px;
 }
@@ -858,7 +868,7 @@ body:has(.benchWorld.expanded) {
   min-width: 0;
 }
 .benchGrid {
-  grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+  grid-template-columns: minmax(365px, 0.57fr) minmax(0, 1fr);
 }
 .benchBar > select {
   background: #151821;
@@ -878,7 +888,7 @@ body:has(.benchWorld.expanded) {
 }
 .benchWorld {
   margin-inline: -12px;
-  min-height: clamp(369px, 33cqw, 520px);
+  min-height: clamp(390px, 35cqw, 564px);
 }
 .benchWorld.expanded {
   margin: 0;
@@ -968,7 +978,7 @@ body:has(.benchWorld.expanded) {
     margin-right: auto;
   }
   .benchWorld {
-    min-height: clamp(310px, 76cqw, 490px);
+    min-height: clamp(360px, 85cqw, 490px);
   }
   .benchHint {
     top: 40px;

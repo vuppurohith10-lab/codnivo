@@ -632,15 +632,24 @@ dialog.diagDialog {
 .benchWorld .benchPresets {
   top: 10px;
 }
-.benchWorld .wireFilter {
-  right: 198px;
+.benchWorld .benchPresets button {
+  min-height: 30px;
+  padding-inline: 8px;
 }
-@container board (max-width: 650px) {
+.benchWorld .benchPresets button[aria-pressed="true"] {
+  background: #203651;
+  color: white;
+}
+.benchWorld .wireFilter {
+  right: 252px;
+}
+@container board (max-width: 680px) {
+  .benchWorld .benchAxes,
   .benchWorld .benchHint {
     display: none;
   }
   .bench .benchWorld .wireFilter {
-    top: 46px;
+    top: 53px;
     right: auto;
     left: 10px;
   }
@@ -655,7 +664,7 @@ dialog.diagDialog {
     min-width: 0;
   }
 }
-@container board (max-width: 370px) {
+@container board (max-width: 440px) {
   .benchWorld .benchChip {
     display: none;
   }

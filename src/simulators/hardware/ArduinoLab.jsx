@@ -111,10 +111,13 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
   latest.current.focus = focus;
   latest.current.studio = studio;
   latest.current.flow = flow;
+  latest.current.camPreset = camPreset;
+  // A newly added or rewired part should be immediately visible.
+  useEffect(() => {
+    if (latest.current.camPreset === "board") setCamPreset("iso");
+  }, [parts]);
   useEffect(
     () => () => {
-      renderer.environment?.dispose();
-      renderer.environment = null;
       renderer.current?.dispose();
       renderer.current?.forceContextLoss();
       renderer.current = null;
@@ -143,7 +146,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
               error,
               renderer,
             );
-            api.current.focus(latest.current.focus);
+            api.current.focus(latest.current.focus, latest.current.camPreset);
             api.current.studioMode(latest.current.studio);
             api.current.flow(latest.current.flow);
             api.current.update(latest.current.snap);
@@ -163,7 +166,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
     };
   }, [board, parts, failed]);
   useEffect(() => api.current?.update(snap), [snap]);
-  useEffect(() => api.current?.focus(focus), [focus]);
+  useEffect(() => api.current?.focus(focus, latest.current.camPreset), [focus]);
   useEffect(() => {
     if (
       trace !== "all" &&
@@ -211,6 +214,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         controls below. <button onClick={() => fail(false)}>Retry 3D</button>
       </div>
     );
+  const inspecting = camPreset === "board" && !focus;
   const StudioIcon = studio === "dark" ? Moon : studio === "blueprint" ? Grid3x3 : Sun;
   return (
     <div
@@ -236,6 +240,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
       <div className="benchPresets" role="group" aria-label="Camera presets">
         {[
           ["iso", "Iso"],
+          ["board", "Board"],
           ["top", "Top"],
           ["front", "Front"],
           ["side", "Side"],
@@ -244,14 +249,14 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
             key={id}
             type="button"
             aria-label={label + " view"}
-            aria-pressed={camPreset === id}
+            aria-pressed={!focus && camPreset === id}
             onClick={() => applyPreset(id)}
           >
             {label}
           </button>
         ))}
       </div>
-      {!!parts.length && (
+      {!inspecting && !!parts.length && (
         <div className="wireFilter" role="group" aria-label="Trace wiring">
           {Object.entries({
             all: "All",
@@ -303,7 +308,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
           cycleStudio,
           studio !== "light",
         )}
-        {!!parts.length &&
+        {!inspecting && !!parts.length &&
           tool(
             Zap,
             flow ? "Hide signal flow" : "Show signal flow",
@@ -317,7 +322,7 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         {tool(Plus, "Zoom in", () => api.current?.zoom(1.2))}
         {tool(Minus, "Zoom out", () => api.current?.zoom(1 / 1.2))}
         {tool(RotateCcw, "Reset view", () => applyPreset("iso"))}
-        {!!parts.length &&
+        {!inspecting && !!parts.length &&
           tool(
             Cable,
             "Show wiring",
@@ -333,7 +338,17 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
           () => expand(!expanded),
         )}
       </div>
-      <span className="benchHint">Drag to orbit · Pinch or scroll to zoom</span>
+      <svg className="benchAxes" viewBox="-40 -40 80 80" aria-hidden="true">
+        {["X", "Y", "Z"].map((axis, i) => (
+          <g key={axis} fill={["#ed5d61", "#17aa76", "#3d83f8"][i]}>
+            <line stroke={["#ed5d61", "#17aa76", "#3d83f8"][i]} strokeWidth="2" />
+            <circle r="3.4" />
+            <text fontSize="12" fontWeight="700" textAnchor="middle">{axis}</text>
+          </g>
+        ))}
+        <circle r="3.5" fill="#8291a7" />
+      </svg>
+      <span className="benchHint">Drag to orbit · Scroll to zoom</span>
     </div>
   );
 }

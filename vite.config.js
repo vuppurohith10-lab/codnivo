@@ -1,4 +1,6 @@
 export default {
+  // The shared Pi materials must use the same Three.js instance as the workbench.
+  resolve: { dedupe: ["three"] },
   worker: { format: "es" },
   build: {
     rollupOptions: {

@@ -18,6 +18,12 @@ try {
   });
   const page = await browser.newPage();
   const errors = [];
+  // A failed Three.js program only logs to the console. A ready canvas can
+  // still be missing the whole cable layer on the fallback renderer.
+  page.on("console", (message) => {
+    if (/Shader Error|program not valid|INVALID_OPERATION|Multiple instances of Three/.test(message.text()))
+      errors.push(message.text());
+  });
   page.on("pageerror", (e) => {
     errors.push(e.message);
     console.log(e.message);
@@ -54,6 +60,20 @@ try {
     await page.setViewportSize({ width, height: 960 });
     await page.goto(origin + "/?page=compiler&track=" + track);
     await ready();
+    const canvas = page.locator(".benchWorld canvas");
+    const circuitCalls = Number(await canvas.getAttribute("data-draws"));
+    await click("Board view");
+    await page.waitForFunction((calls) => {
+      const el = document.querySelector(".benchWorld canvas");
+      return el.dataset.view === "board" && Number(el.dataset.draws) < calls;
+    }, circuitCalls);
+    assert.equal(await page.locator(".wireFilter").count(), 0);
+    await click("Top view");
+    await page.waitForFunction((calls) => {
+      const el = document.querySelector(".benchWorld canvas");
+      return el.dataset.view === "circuit" && Number(el.dataset.draws) === calls;
+    }, circuitCalls);
+    await click("Reset view");
     const original = await page.locator("textarea[name=sketch]").inputValue();
     await page.evaluate(() => {
       window.testCanvas = document.querySelector(".benchWorld canvas");

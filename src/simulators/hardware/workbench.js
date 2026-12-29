@@ -2,7 +2,8 @@ import * as T from "three";
 import { shaderWarmup } from "../../../apps/pi-lab/src/shaderWarmup.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { detectSoftwareGl, studioEnvironment } from "./lighting.js";
+import { detectSoftwareGl } from "./lighting.js";
+import { mat as piMaterial } from "../../../apps/pi-lab/src/geometry.js";
 import { wiring, groundColor, supplyColor } from "./circuit.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -28,7 +29,7 @@ function surface(width, height, paint) {
   paint(ctx);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 2;
+  map.anisotropy = 4;
   return map;
 }
 
@@ -38,18 +39,18 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     shared?.current ??
     new T.WebGLRenderer({
       canvas,
-      antialias: !isSoftwareGl,
+      antialias: true,
       alpha: true,
       powerPreference: "high-performance",
     });
   if (shared) shared.current = renderer;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 120);
-  const environment = studioEnvironment(renderer, shared);
-  scene.environment = environment?.texture ?? null;
+  renderer.toneMappingExposure = 1.04;
+  const scene = new T.Scene();
+  const orbit = new T.PerspectiveCamera(36, 1, 0.1, 240);
+  const plan = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 240);
+  let camera = orbit;
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = true;
   controls.zoomToCursor = true;
@@ -57,27 +58,47 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   controls.minZoom = 0.65;
   controls.maxZoom = 3.5;
   controls.maxPolarAngle = 1.36;
-  controls.minPolarAngle = 0.025;
-  const key = new T.DirectionalLight(0xfffaf0, 2.25);
-  key.position.set(-6, 13, 4);
-  const rim = new T.DirectionalLight(0x9be2ff, 1.35);
-  rim.position.set(3, 5, -9);
-  const hemi = new T.HemisphereLight(0xffffff, 0x7b93ad, 1.6);
+  controls.minPolarAngle = 0.001;
+  controls.rotateSpeed = 0.72;
+  const key = new T.DirectionalLight(0xfff8ef, 2.05);
+  key.position.set(-14, 22, 15);
+  const rim = new T.DirectionalLight(0xddeaff, 0.65);
+  rim.position.set(16, 11, -14);
+  const hemi = new T.HemisphereLight(0xf3f7ff, 0x8d765c, 1.18);
   scene.add(key, rim, hemi);
-  const grid = new T.GridHelper(100, 200, 0xb5c8da, 0xc5d5e5);
-  grid.material.transparent = true;
-  grid.material.opacity = 0.57;
-  scene.add(grid);
+  // Only changes to the circuit or its visible layers require a new shadow pass.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.needsUpdate = true;
+  key.castShadow = true;
+  key.shadow.mapSize.setScalar(isSoftwareGl || canvas.clientWidth < 600 ? 1024 : 2048);
+  const span = Math.max(10, parts.length * 1.5);
+  Object.assign(key.shadow.camera, {
+    left: -span, right: span, top: span, bottom: -span, near: 1, far: 68,
+  });
+  key.shadow.normalBias = 0.012;
+  key.shadow.bias = -0.0002;
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(19, span * 1.6),
+    new T.ShadowMaterial({ opacity: 0.1, color: 0x163252 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
   const targets = new Map();
   const batch = new Map(),
     updates = [],
     sockets = new Map(),
     pickable = [],
     cables = new T.Group();
-  scene.add(cables);
+  const peripherals = new T.Group();
+  peripherals.add(cables);
+  scene.add(peripherals);
+  let assembly = scene;
   const cube = new T.BoxGeometry(),
     round = new T.CylinderGeometry(1, 1, 1, 24);
-  // Static details share one draw per shape, including header sockets and chip leads.
+  // Batch static details once per shape for each independently visible assembly.
   function fixed(geometry, x, y, z, w, h, d, color) {
     if (!batch.has(geometry)) batch.set(geometry, []);
     batch
@@ -87,25 +108,31 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         new T.Color(color),
       ]);
   }
+  function flushInstances() {
+    for (const [geometry, items] of batch) {
+      const m = new T.InstancedMesh(geometry, paint(0xffffff), items.length);
+      items.forEach(([matrix, color], i) => {
+        m.setMatrixAt(i, matrix);
+        m.setColorAt(i, color);
+      });
+      m.castShadow = true;
+      assembly.add(m);
+    }
+    batch.clear();
+  }
   const box = (...args) => fixed(cube, ...args);
   const cylinder = (x, y, z, r, h, color) =>
     fixed(round, x, y, z, r, h, r, color);
-  function mesh(geo, mat, x, y, z, owner = scene) {
+  function mesh(geo, mat, x, y, z, owner = assembly) {
     const m = new T.Mesh(geo, mat);
     m.position.set(x, y, z);
+    m.castShadow = !!mat.isMeshPhongMaterial;
     owner.add(m);
     return m;
   }
   const paint = (color) => {
     const isMetal = color === steel || color === gold || color === 0x68798a;
-    if (isSoftwareGl) return new T.MeshPhongMaterial({ color, shininess: 38, specular: 0x424656 });
-    return new T.MeshPhysicalMaterial({
-      color,
-      metalness: isMetal ? 0.88 : 0.08,
-      roughness: isMetal ? 0.22 : 0.36,
-      clearcoat: isMetal ? 0.3 : 0.28,
-      clearcoatRoughness: 0.24,
-    });
+    return isMetal ? piMaterial(color, 0.65, 0.25) : piMaterial(color, 0, 0.45);
   };
   function caseBox(x, y, z, w, h, d, c, r = 0.09) {
     return mesh(new RoundedBoxGeometry(w, h, d, 2, r), paint(c), x, y, z);
@@ -117,6 +144,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         map,
         transparent: true,
         opacity,
+        toneMapped: false,
         depthWrite: false,
       }),
       x,
@@ -139,7 +167,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       (w + 0.25) * 1.33,
       (d + 0.25) * 1.33,
       shade,
-      0.31,
+      0.24,
     );
   function label(x, y, z, w, d, text, color = "#f5ffff") {
     return decal(
@@ -165,13 +193,48 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   const bx = alone ? 0 : -3.42;
   const bw = uno || stm ? 6.85 : 6.5,
     bd = uno ? 5.28 : stm ? 4.86 : esp ? 3.36 : 2.84;
-  const pcb = uno ? 0x007fa1 : stm ? 0xeef2f7 : esp ? 0x1d2536 : 0x087c56;
-  shadow(bx, 0, bw, bd);
-  caseBox(bx, 0.32, 0, bw, 0.23, bd, pcb, 0.11);
-  if (stm) {
-    cylinder(bx - 0.9, 0.52, 0.85, 0.22, 0.16, 0x2563eb);
-    cylinder(bx - 0.9, 0.52, -0.85, 0.18, 0.14, 0x1e293b);
+  const pcb = uno ? 0x006a85 : stm ? 0xf2f3f2 : esp ? 0x20232a : 0x09764a;
+  const mounts = uno
+    ? [[-3.11, 2.32], [-2.52, -2.36], [2.58, -1.57], [2.76, 1.53]]
+    : [-1, 1].flatMap((side) => {
+        if (stm) return [[-2.86, side * 1.34], [2.92, side * 1.34]];
+        if (esp) return [[-3.114, side * 1.22], [3.09, side * 1.14]];
+        return [[-2.812, side * 0.608], [2.812, side * 0.608]];
+      });
+  // Drill the mounting holes through the laminate, including the Uno's stepped edge.
+  const outline = new T.Shape();
+  const hw = bw / 2, hd = bd / 2;
+  outline.moveTo(-hw + 0.12, -hd);
+  if (uno) {
+    outline.lineTo(hw - 0.22, -hd);
+    outline.lineTo(hw, -hd + 0.22);
+    outline.lineTo(hw, hd - 1.06);
+    outline.lineTo(hw - 0.2, hd - 0.86);
+    outline.lineTo(hw - 0.2, hd);
+  } else {
+    outline.lineTo(hw - 0.12, -hd);
+    outline.quadraticCurveTo(hw, -hd, hw, -hd + 0.12);
+    outline.lineTo(hw, hd - 0.12);
+    outline.quadraticCurveTo(hw, hd, hw - 0.12, hd);
   }
+  outline.lineTo(-hw + 0.12, hd);
+  outline.quadraticCurveTo(-hw, hd, -hw, hd - 0.12);
+  outline.lineTo(-hw, -hd + 0.12);
+  outline.quadraticCurveTo(-hw, -hd, -hw + 0.12, -hd);
+  const drill = uno || stm ? 0.112 : 0.078;
+  const washer = new T.RingGeometry(drill, drill * 1.54, 24).rotateX(-Math.PI / 2);
+  for (const [x, z] of mounts) {
+    const hole = new T.Path();
+    hole.absarc(x, -z, drill, 0, 2 * Math.PI, true);
+    outline.holes.push(hole);
+    fixed(washer, bx + x, 0.44, z, 1, 1, 1, uno || stm ? steel : gold);
+  }
+  const laminate = new T.ExtrudeGeometry(outline, {
+    depth: 0.205, bevelEnabled: true, bevelThickness: 0.01,
+    bevelSize: 0.008, bevelSegments: 1, curveSegments: 10,
+  }).rotateX(-Math.PI / 2);
+  shadow(bx, 0, bw, bd);
+  mesh(laminate, paint(pcb), bx, 0.22, 0).receiveShadow = true;
   const top = 0.445;
   const pinRows = board.headers.map((row, side) =>
     row.map((pin, i) => {
@@ -205,32 +268,34 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     0,
     bw,
     bd,
-    surface(1024, Math.round((1024 * bd) / bw), (c) => {
-      c.scale(1024 / bw, 1024 / bw);
+    surface(1536, Math.round((1536 * bd) / bw), (c) => {
+      c.scale(1536 / bw, 1536 / bw);
       c.translate(bw / 2, bd / 2);
       c.lineWidth = 0.014;
       for (const row of pinRows)
         for (const { x, z, pin } of row) {
-          const X = x - bx,
-            Z = z - Math.sign(z) * 0.39;
-          c.strokeStyle = "#9eeeff35";
+          const X = x - bx;
+          const Z = z - Math.sign(z) * (esp ? 0.26 : uno || stm ? 0.42 : 0.29);
+          c.strokeStyle = stm ? "#8798ab60" : "#9eeeff42";
           c.beginPath();
           c.moveTo(X, z);
           c.lineTo(X, Z * 0.68);
-          c.lineTo(X * 0.74, Z * 0.32);
+          c.lineTo(X - Math.sign(X) * Math.abs(Z * 0.36), Z * 0.32);
+          c.lineTo(X - Math.sign(X) * Math.abs(Z * 0.36), Z * 0.12);
           c.stroke();
           c.save();
           c.translate(X, Z);
           c.rotate(-Math.PI / 2);
-          c.font = "bold .155px monospace";
+          c.font = "bold .178px monospace";
           c.textAlign = "center";
           c.fillStyle =
-            pin === "GND"
+            (pin === "GND" || pin === "AGND")
               ? stm ? "#7c5800" : "#fff281"
               : pin === "5V" || pin === "3V3"
                 ? stm ? "#9f1239" : "#ffb7a0"
                 : stm ? "#0f172a" : "#e8fffc";
-          c.fillText(board.pinNames?.[pin] ?? pin, 0, 0.048, 0.38);
+          const marking = board.pinNames?.[pin] ?? pin;
+          c.fillText(marking, 0, 0.048, esp ? 0.27 : 0.36);
           c.restore();
         }
       // Fine plated vias and parallel escape traces around the processor.
@@ -250,6 +315,13 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         c.fill();
       }
       if (stm) {
+        c.strokeStyle = "#79878e";
+        c.setLineDash([0.09, 0.055]);
+        c.beginPath();
+        c.moveTo(-1.36, -1.96);
+        c.lineTo(-1.36, 1.96);
+        c.stroke();
+        c.setLineDash([]);
         c.fillStyle = "#0369a1";
         c.textAlign = "center";
         c.font = "bold .30px sans-serif";
@@ -267,7 +339,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         c.fillText("REV 3", 1.6, -0.36);
         c.font = "bold .14px monospace";
         c.fillText("DIGITAL   ~ PWM", 1, -1.62);
-        c.fillText("ANALOG IN", 2.1, 1.6);
+        c.fillText("ANALOG IN", 2.04, 1.6);
         c.fillText("POWER", -0.28, 1.6);
         c.lineWidth = 0.065;
         c.strokeStyle = "#e9ffff";
@@ -279,23 +351,42 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         c.stroke();
         c.font = "bold .24px sans-serif";
         c.fillText("−      +", 0.08, -0.74);
+        c.font = "bold .126px monospace";
+        for (const [n, z] of [["L", -1.5], ["TX", -1.16], ["RX", -0.86]])
+          c.fillText(n, -0.88, z + 0.04);
+        c.fillText("ON", 2.5, -0.22);
+        c.strokeStyle = "#ebfffa";
+        c.lineWidth = 0.02;
+        c.beginPath();
+        c.roundRect(1.04, -1.1, 1.1, 0.63, 0.17);
+        c.stroke();
+      } else {
+        c.textAlign = "center";
+        c.font = "bold .14px monospace";
+        c.fillStyle = "#ecf5f2";
+        if (esp) {
+          c.fillText("ESP32 DEVKIT V1", -1.03, 0.78);
+        } else {
+          c.fillText("SWD", 2.68, 0.05);
+          c.fillText("Raspberry Pi", 1.39, -0.5, 0.96);
+        }
       }
     }),
   );
-  function chip(x, z, w, d, count) {
+  function chip(x, z, w, d, count, quad = false) {
     caseBox(x, 0.635, z, w, 0.32, d, ink, 0.045);
-    for (let i = 0; i < count; i++)
-      for (const side of [-1, 1])
-        box(
-          x + ((i - (count - 1) / 2) * w) / count,
-          0.55,
-          z + (side * d) / 2,
-          0.078,
-          0.13,
-          0.27,
-          steel,
-        );
-    cylinder(x - w * 0.39, 0.8, z - d * 0.25, 0.047, 0.01, 0x596477);
+    const pitch = w / count;
+    for (let i = 0; i < count; i++) {
+      const offset = (i - (count - 1) / 2) * pitch;
+      for (const side of [-1, 1]) {
+        const length = quad ? 0.085 : 0.135;
+        const width = Math.min(0.078, pitch * 0.59);
+        box(x + offset, 0.52, z + side * d / 2, width, 0.1, length * 2, steel);
+        if (quad) box(x + side * w / 2, 0.52, z + offset, length * 2, 0.1, width, steel);
+        else box(x + offset, 0.468, z + side * (d / 2 + 0.1), width, 0.055, 0.11, 0x85929b);
+      }
+    }
+    cylinder(x - w * 0.39, 0.8, z - d * 0.29, 0.042, 0.01, 0x596477);
   }
   const usb = bx - bw / 2 + 0.22;
   const uz = uno ? -0.94 : 0;
@@ -330,13 +421,24 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   for (const i of [-1, 1])
     box(usb, uno ? 1.46 : 0.65 + 0.2, uz + i * 0.22, 0.25, 0.01, 0.14, rubber);
   function switchCap(x, z, color) {
-    box(x, 0.55, z, 0.5, 0.2, 0.48, steel);
+    box(x, 0.51, z, 0.54, 0.14, 0.53, rubber);
+    box(x, 0.61, z, 0.5, 0.07, 0.48, steel);
+    for (const dx of [-0.19, 0.19])
+      for (const dz of [-0.18, 0.18]) {
+        cylinder(x + dx, 0.648, z + dz, 0.031, 0.016, ink);
+        box(x + dx, 0.46, z + dz * 1.5, 0.084, 0.052, 0.13, steel);
+      }
     cylinder(x, 0.75, z, 0.165, 0.22, color);
   }
   if (uno) {
     chip(bx + 1.14, 0.81, 3.43, 0.71, 14);
     label(bx + 1.14, 0.81, 0.81, 2.08, 0.245, "ATMEGA328P");
-    chip(bx - 1.88, -0.8, 0.7, 0.65, 5);
+    chip(bx - 1.88, -0.8, 0.7, 0.7, 8, true);
+    box(bx + 1.14, 0.485, 0.81, 3.55, 0.09, 0.8, 0x121820);
+    box(bx - 2.88, 0.51, 0.33, 0.35, 0.12, 0.64, steel);
+    box(bx - 2.88, 0.59, 0.33, 0.42, 0.16, 0.4, ink);
+    for (const dz of [-0.14, 0, 0.14]) box(bx - 2.6, 0.5, 0.33 + dz, 0.23, 0.1, 0.06, steel);
+    box(bx + 3.04, 0.54, -0.26, 0.47, 0.2, 0.7, ink);
     switchCap(bx - 2.96, -2.16, 0xef3341);
     caseBox(bx - 2.96, 0.88, 1.65, 1.28, 0.93, 0.91, ink);
     for (const [r, dx, c] of [
@@ -368,18 +470,32 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         0.08,
         gold,
       );
-    for (const [x, z] of [
-      [-3.12, -1.77],
-      [-3.11, 2.32],
-      [2.35, -1.84],
-      [2.35, 1.83],
-    ]) {
-      cylinder(bx + x, 0.45, z, 0.162, 0.031, steel);
-      cylinder(bx + x, 0.47, z, 0.114, 0.028, ink);
-    }
   } else if (esp) {
+    box(bx + 1.34, 0.512, 0, 2.39, 0.15, 1.94, 0x9b9ea3);
     caseBox(bx + 1.34, 0.65, 0, 2.31, 0.42, 1.86, steel);
-    label(bx + 1.34, 0.875, 0, 1.95, 0.26, "ESP32-WROOM-32", "#23324a");
+    decal(bx + 1.34, 0.865, 0, 2.26, 1.81, surface(512, 410, (c) => {
+      const g = c.createLinearGradient(0, 0, 512, 410);
+      for (const [pos, tint] of [[0, "#89939b"], [0.34, "#eff0ef"], [0.78, "#bcc2c7"], [1, "#dededf"]])
+        g.addColorStop(pos, tint);
+      c.fillStyle = g;
+      c.beginPath();
+      c.roundRect(0, 0, 512, 410, 17);
+      c.fill();
+      c.fillStyle = "#394451";
+      c.font = "bold 32px sans-serif";
+      c.fillText("ESPRESSIF", 34, 72);
+      c.font = "bold 46px monospace";
+      c.fillText("ESP32-WROOM-32", 34, 193, 445);
+      c.font = "28px monospace";
+      c.fillText("2.4 GHz   Wi-Fi + BT", 34, 246);
+      c.strokeStyle = "#69727d";
+      c.lineWidth = 3;
+      for (let i = 1; i <= 3; i++) {
+        c.beginPath();
+        c.arc(428, 90, i * 16, -2.35, -0.79);
+        c.stroke();
+      }
+    }));
     box(bx + 2.85, 0.5, 0, 0.75, 0.09, 1.81, ink);
     for (let i = 0; i < 7; i++) {
       box(bx + 2.85, 0.56, -0.72 + i * 0.23, 0.47, 0.025, 0.044, gold);
@@ -405,31 +521,25 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
           0.137,
           gold,
         );
-    label(
-      bx + 1.34,
-      0.881,
-      0.373,
-      1.28,
-      0.158,
-      "2.4 GHz   WiFi + BT",
-      "#4a5262",
-    );
+    box(bx - 0.46, 0.505, 0, 0.46, 0.13, 0.68, steel);
+    box(bx - 0.46, 0.594, 0, 0.5, 0.135, 0.47, rubber);
     for (let k = 0; k < 5; k++)
       box(bx - 1.93 + k * 0.117, 0.491, -0.572, 0.065, 0.061, 0.114, steel);
-    chip(bx - 1.67, 0, 0.72, 0.69, 5);
+    chip(bx - 1.67, 0, 0.72, 0.72, 7, true);
     for (const side of [-1, 1]) switchCap(bx - 2.88, side * 0.84, ink);
   } else if (stm) {
     // ST-LINK and the target MCU occupy separate sections on the Nucleo.
-    chip(bx - 1.96, 0, 0.85, 0.85, 8);
+    switchCap(bx - 0.9, 0.85, 0x2563eb);
+    switchCap(bx - 0.9, -0.85, 0x1e293b);
+    chip(bx - 1.96, 0, 0.85, 0.85, 12, true);
     label(bx - 1.96, 0.8, 0, 0.72, 0.14, "ST-LINK");
-    chip(bx + 0.95, 0.16, 1.25, 1.25, 14);
+    chip(bx + 0.95, 0.16, 1.25, 1.25, 16, true);
     label(bx + 0.95, 0.8, 0.16, 1.06, 0.19, "STM32F401");
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 14; i++)
-        box(bx + 0.95 + side * 0.63, 0.55, 0.16 + (i - 6.5) * 0.089, 0.25, 0.12, 0.052, steel);
-      for (const x of [-2.86, 2.92]) {
-        cylinder(bx + x, 0.464, side * 1.34, 0.145, 0.036, steel);
-        cylinder(bx + x, 0.49, side * 1.34, 0.104, 0.022, ink);
+    for (const sign of [-1, 1]) {
+      for (let n = 0; n < 6; n++) {
+        const x = bx + 0.46 + n * 0.25;
+        box(x, 0.46, sign * 1.33, 0.13, 0.045, 0.215, steel);
+        box(x, 0.5, sign * 1.33, 0.12, 0.057, 0.11, n % 2 ? 0xab8762 : rubber);
       }
     }
     for (let i = 0; i < 6; i++) {
@@ -440,24 +550,25 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     label(bx - 0.9, 0.47, -1.23, 0.68, 0.13, "RESET", "#18202e");
     label(bx - 0.1, 0.47, 1.28, 0.52, 0.13, "LD2", "#0b6957");
   } else {
-    for (const sx of [-1, 1])
-      for (const sz of [-1, 1]) {
-        cylinder(bx + sx * 2.812, 0.465, sz * 0.725, 0.127, 0.036, gold);
-        cylinder(bx + sx * 2.812, 0.488, sz * 0.725, 0.086, 0.019, ink);
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        box(bx + 0.83 + i * 0.184, 0.48, sign * 0.198, 0.095, 0.074, 0.234, steel);
+        box(bx + 0.83 + i * 0.184, 0.505, sign * 0.198, 0.1, 0.107, 0.145, i % 2 ? rubber : 0xab835b);
       }
+    }
     for (let i = -1; i <= 1; i++)
       cylinder(bx + 3.06, 0.475, i * 0.284, 0.087, 0.026, steel);
     label(bx - 1.746, 0.469, 0.416, 1.046, 0.123, "BOOTSEL");
-    chip(bx, 0, 1.07, 1.07, 10);
+    chip(bx, 0, 1.07, 1.07, 14, true);
     label(bx, 0.804, 0, 0.86, 0.19, "RP2040");
     chip(bx + 1.86, 0, 0.58, 0.53, 4);
     switchCap(bx - 1.8, 0, ivory);
-    label(bx + 1.31, 0.46, 0.56, 1.22, 0.175, "PICO");
+    label(bx + 1.23, 0.46, 0.53, 1.22, 0.175, "PICO");
   }
   for (let i = 0; i < 15; i++) {
     const x = bx + (uno ? -2.25 : -1.12) + (i % 5) * 0.19,
       z = (uno ? 0.08 : -0.41) + Math.floor(i / 5) * 0.24;
-    if (!uno && !esp && x > bx - 0.7) continue;
+    if (!uno && x > bx - 0.82) continue;
     box(x, 0.49, z, 0.095, 0.082, 0.183, steel);
     box(x, 0.5, z, 0.1, 0.094, 0.11, i % 3 ? rubber : 0xc99869);
   }
@@ -488,8 +599,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   }
   if (board.led != null)
     indicator(
-      bx + (uno ? -1.18 : stm ? -0.1 : -2.47),
-      uno ? -1.5 : stm ? 1.03 : -0.69,
+      bx + (uno ? -1.18 : stm ? -0.1 : esp ? -2.47 : -2.35),
+      uno ? -1.5 : stm ? 1.03 : esp ? -0.69 : -0.56,
       esp ? 0x259aff : uno ? 0xffdf22 : 0x24ff64,
       (s) => s.pins[board.led].digital,
     );
@@ -511,11 +622,20 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       0x00deff,
       (s) => s.wifi.connected || !!s.wifi.ap,
     );
-  const ordered = [...parts].sort(
-    (a, b) => Number(a.type === "lcd") - Number(b.type === "lcd"),
-  );
+  // Keep the base board available for inspection without rebuilding the scene.
+  flushInstances();
+  assembly = peripherals;
+  function showCircuit(show) {
+    if (peripherals.visible !== show) renderer.shadowMap.needsUpdate = true;
+    peripherals.visible = show;
+    canvas.dataset.view = show ? "circuit" : "board";
+  }
+
+  // Both display types need a full row, even if added before a smaller part.
+  const display = (p) => p.type === "lcd" || p.type === "tft";
+  const ordered = [...parts].sort((a, b) => Number(display(a)) - Number(display(b)));
   const count = ordered.length;
-  const regular = ordered.filter((p) => p.type !== "lcd").length;
+  const regular = ordered.filter((p) => !display(p)).length;
   const rows = Math.ceil(regular / 2) + (count - regular);
   const rowGap = rows >= 3 ? 2.43 : 3.04;
   // The strip fans one board return out to separate sockets. The auxiliary
@@ -527,6 +647,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   const railX = (pin) =>
     0.65 + (feeds.indexOf(pin) - (feeds.length - 1) / 2) * 0.277;
   const halfStrip = Math.max(1.52, (rows * rowGap) / 2 - 0.09);
+  const framing = [];
   const loom = new Map();
   const pulsePaths = [];
   function jumper(a, b, color, kind, via, rise = 0.43) {
@@ -542,14 +663,15 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       up(b, 0.45),
       up(b, 0.2),
     ]);
+    framing.push(...via);
     if (kind === "signal" || kind === "power") {
       pulsePaths.push({ path, kind, color });
     }
     const geo = new T.TubeGeometry(
       path,
-      via.length > 2 ? 44 : 28,
-      0.039,
-      8,
+      via.length > 2 ? 56 : 36,
+      0.043,
+      9,
       false,
     );
     const rgb = new T.Color(color);
@@ -609,10 +731,10 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         const sign = Math.sign(from.z);
         end.z = sign > 0 ? halfStrip - 0.26 : -halfStrip + 0.66;
         const lane = sign * (bd / 2 + (g ? 0.28 : 0.55));
-        const h = uno ? 1.64 : 1.23;
+        const h = uno || stm ? 1.82 : 1.36;
         jumper(from, end, color, g ? "ground" : "power", [
-          vec(from.x + 0.38, h + 0.11, lane),
-          vec(bx + bw / 2 - 0.19, h, lane),
+          vec(from.x + (x - from.x) * 0.26, h + 0.18, lane),
+          vec(from.x + (x - from.x) * 0.78, h, lane),
           vec(x - 0.15, 1.22, (lane + end.z) * 0.5),
         ]);
       }
@@ -630,6 +752,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       part.type === "lcd" ? 0x0c624d : 0x0b5264,
       0.055,
     );
+    base.receiveShadow = true;
     targets.set(part.id, { x, z, w, d });
     base.userData.part = part;
     pickable.push(base);
@@ -686,17 +809,13 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     mark.rotation.y = Math.PI / 2;
   }
   ordered.forEach((part, i) => {
-    const wide =
-      part.type === "lcd" ||
-      part.type === "tft" ||
-      (i === regular - 1 && regular % 2);
+    const wide = display(part) || (i === regular - 1 && regular % 2);
     const cx = wide ? 4.18 : i % 2 ? 5.63 : 2.78;
-    const row =
-      part.type === "lcd" || part.type === "tft"
-        ? Math.ceil(regular / 2) + i - regular
-        : Math.floor(i / 2);
+    const row = display(part)
+      ? Math.ceil(regular / 2) + i - regular
+      : Math.floor(i / 2);
     const z = (row - (rows - 1) / 2) * rowGap;
-    const w = part.type === "lcd" || part.type === "tft" ? 5.16 : 2.54,
+    const w = display(part) ? 5.16 : 2.54,
       d = rows >= 3 ? 2.04 : 2.31;
     const x = cx + 0.205,
       cz = z - 0.084;
@@ -724,7 +843,9 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         const edge =
           Math.sign(from.z) * (bd / 2 + 0.31 + j * 0.16 + (i % 3) * 0.11);
         const level = (uno ? 1.84 : 1.52) + i * 0.065 + j * 0.103;
-        via.push(vec(from.x + 0.3, level, edge), vec(0.07, level - 0.12, edge));
+        const run = 0.07 - from.x;
+        via.push(vec(from.x + run * 0.22, level, edge));
+        if (run > 1.1) via.push(vec(0.07, level - 0.12, edge));
         if (!side)
           via.push(vec(1.09, 1.45 + j * 0.105, (edge + end.z * 2) / 3));
       } else {
@@ -841,8 +962,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       const mat = paint(col);
       mat.transparent = true;
       mat.opacity = 0.82;
-      mat.roughness = 0.14;
-      (mat.specularColor ?? mat.specular).setHex(0xf5f8ff);
+      mat.shininess = 64;
+      mat.specular.setHex(0xf5f8ff);
       const dome = mesh(
         new T.SphereGeometry(0.415, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
         mat,
@@ -1258,10 +1379,9 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   });
   // Merge the jacket geometry by circuit family, so tracing any rail costs one draw.
   for (const [kind, pieces] of loom) {
-    const material = paint(0xffffff);
-    material.vertexColors = true;
-    material.roughness = 0.34;
-    material.clearcoat = 0.55;
+    // The Pi's glossy insulation uses Phong on both GPU and software GL.
+    // Adding clearcoat to this material would invalidate the fallback shader.
+    const material = piMaterial(0xffffff, 0, 0.28, { vertexColors: true });
     const cable = mesh(mergeGeometries(pieces), material, 0, 0, 0, cables);
     cable.name = kind;
     pieces.forEach((g) => g.dispose());
@@ -1288,7 +1408,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     if (pulseMesh.instanceColor) pulseMesh.instanceColor.needsUpdate = true;
     pulseMesh.frustumCulled = false;
     pulseMesh.visible = false;
-    scene.add(pulseMesh);
+    peripherals.add(pulseMesh);
   }
   let flowEnabled = true;
   let flowPhase = 0;
@@ -1297,7 +1417,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   let lastFlowTick = 0;
   function updatePulses(now) {
     if (!pulseMesh) return;
-    const active = flowEnabled && simRunning && cables.visible && !reduced.matches;
+    const active = flowEnabled && simRunning && peripherals.visible && cables.visible && !reduced.matches;
     pulseMesh.visible = active;
     if (!active) return;
     const dt = Math.min(0.08, Math.max(0.008, (now - (lastFlowTick || now - 16)) * 0.001));
@@ -1318,15 +1438,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     });
     pulseMesh.instanceMatrix.needsUpdate = true;
   }
-  for (const [geometry, items] of batch) {
-    const m = new T.InstancedMesh(geometry, paint(0xffffff), items.length);
-    items.forEach(([matrix, color], i) => {
-      m.setMatrixAt(i, matrix);
-      m.setColorAt(i, color);
-    });
-    scene.add(m);
-  }
-  batch.clear();
+  flushInstances();
   const selection = decal(
     0,
     0.064,
@@ -1347,22 +1459,50 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     disposed = false,
     previousState;
   const warmup = shaderWarmup(renderer);
+  const gl = renderer.getContext();
+  const frames = [];
   let firstFrame = true;
-  // During slow drags, temporarily stop supersampling high-DPI displays.
+  // Shed expensive floor shadows and pixels only during sustained slow drags.
   // Keep the CSS size fixed so raycasting and touch coordinates do not move.
   let orbiting = false, lastDraw = 0, lateFrames = 0;
   function beginOrbit() {
     cancelFlight();
+    preset = null;
     orbiting = true;
     lastDraw = lateFrames = 0;
   }
   function endOrbit() {
     orbiting = false;
-    if (lateFrames >= 4) resize();
+    if (!floor.visible) {
+      floor.visible = true;
+      resize();
+    }
     lateFrames = 0;
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let flight = null;
+
+  // Project the world axes through the same camera that renders the circuit.
+  const axes = canvas.parentElement.querySelectorAll(".benchAxes g");
+  const lastOrientation = new T.Quaternion();
+  function orientAxes() {
+    if (lastOrientation.equals(camera.quaternion)) return;
+    lastOrientation.copy(camera.quaternion);
+    const view = camera.matrixWorldInverse.elements;
+    axes.forEach((group, i) => {
+      const x = view[i * 4], y = -view[i * 4 + 1];
+      const [line, tip, label] = group.children;
+      const radius = Math.hypot(x, y);
+      group.style.visibility = radius < 0.15 ? "hidden" : "visible";
+      const textRadius = 24 + 10 / Math.max(radius, 0.15);
+      line.setAttribute("x2", x * 24);
+      line.setAttribute("y2", y * 24);
+      tip.setAttribute("cx", x * 24);
+      tip.setAttribute("cy", y * 24);
+      label.setAttribute("x", x * textRadius);
+      label.setAttribute("y", y * textRadius + 4);
+    });
+  }
 
   function invalidate() {
     if (raf || disposed || !visible || document.hidden) return;
@@ -1380,18 +1520,38 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         invalidate();
         return;
       }
+      // Match the Pi's bounded GPU queue. Skip stale poses instead of letting
+      // input latency accumulate while the previous frames are still in flight.
+      while (frames.length) {
+        if (gl.clientWaitSync(frames[0], 0, 0) === gl.TIMEOUT_EXPIRED) {
+          if (frames.length >= (isSoftwareGl ? 1 : 2)) {
+            raf = 0;
+            invalidate();
+            return;
+          }
+          break;
+        }
+        gl.deleteSync(frames.shift());
+      }
       // OrbitControls emits change on update. Leave this frame marked as
       // pending until the pose has been applied, avoiding a second render.
-      if (orbiting && renderer.getPixelRatio() > 1) {
+      if (orbiting && floor.visible) {
         const delta = now - lastDraw;
-        lateFrames = lastDraw && delta > 25 && delta < 120 ? lateFrames + 1 : 0;
+        lateFrames = lastDraw && delta > 24 && delta < 160
+          ? lateFrames + 1 : Math.max(0, lateFrames - 0.5);
         lastDraw = now;
-        if (lateFrames === 4) renderer.setPixelRatio(1);
+        if (lateFrames >= 3) {
+          floor.visible = false;
+          renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 0.85));
+        }
       }
       if (flight) advance(now);
       updatePulses(now);
       raf = 0;
       renderer.render(scene, camera);
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (fence) frames.push(fence);
+      orientAxes();
       if (!canvas.dataset.ready) canvas.dataset.ready = "true";
       const draws = String(renderer.info.render.calls);
       if (canvas.dataset.draws !== draws) canvas.dataset.draws = draws;
@@ -1443,23 +1603,90 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
     invalidate();
   }
 
-  function view(top = false) {
-    travel(new T.Vector3(0, 0.64, 0), new T.Vector3(top ? 0 : -3, 17.36, top ? 0.1 : 10), 1);
+  // Fit the actual hardware and wire bends between the two floating toolbars.
+  const bounds = (x, z, width, depth, height) => {
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        for (const y of [0, height])
+          framing.push(vec(x + sx * width / 2, y, z + sz * depth / 2));
+  };
+  const boardStart = framing.length;
+  bounds(bx, 0, bw, bd, uno || stm ? 1.15 : 0.8);
+  bounds(usb, uz, uno ? 1.34 : 0.98, uno ? 1.18 : 0.99, uno ? 1.45 : 0.84);
+  const boardBounds = framing.slice(boardStart);
+  for (const { x, z, w, d } of targets.values()) bounds(x, z, w, d, 1.36);
+  if (feeds.length) bounds(0.65, 0, feeds.length * 0.277 + 0.09, halfStrip * 2, 0.5);
+  const poses = {
+    iso: vec(-0.64, 0.98, 1),
+    board: vec(-0.36, 2.18, 1),
+    top: vec(0, 1, 0.001),
+    front: vec(0, 0.34, 1),
+    side: vec(1, 0.39, 0.14),
+  };
+  let preset = "iso", fitDistance = 20;
+  function frame(name, immediate = false) {
+    preset = name;
+    showCircuit(name !== "board");
+    const dir = poses[name].clone().normalize();
+    const right = vec(dir.z, 0, -dir.x).normalize();
+    const up = dir.clone().cross(right);
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    const top = w <= 680 && !alone && peripherals.visible ? 96 : 54, bottom = 62;
+    const usable = Math.max(0.45, 1 - (top + bottom) / h);
+    const tan = Math.tan(T.MathUtils.degToRad(orbit.fov / 2));
+    const flat = name === "top";
+    // Perspective requires extra room for the corners closest to the lens.
+    const fitAxis = (axis, slope) => {
+      let lo = Infinity, hi = -Infinity;
+      for (const point of name === "board" ? boardBounds : framing) {
+        const margin = flat ? 0 : point.dot(dir) * slope;
+        lo = Math.min(lo, point.dot(axis) - margin);
+        hi = Math.max(hi, point.dot(axis) + margin);
+      }
+      return { center: (hi + lo) / 2, distance: (hi - lo) / (2 * slope) };
+    };
+    const x = fitAxis(right, tan * orbit.aspect * 0.94);
+    const y = fitAxis(up, tan * usable);
+    fitDistance = Math.max(x.distance, y.distance) * 1.025;
+    const centerDepth = vec(name === "board" ? bx : 0, 0.64, 0).dot(dir);
+    if (!flat) fitDistance -= centerDepth;
+    const half = fitDistance * tan;
+    const target = right.multiplyScalar(x.center).addScaledVector(dir, centerDepth)
+      .addScaledVector(up, y.center + ((top - bottom) / h) * half);
+    plan.top = half;
+    plan.bottom = -half;
+    plan.right = half * orbit.aspect;
+    plan.left = -plan.right;
+    plan.updateProjectionMatrix();
+    const next = flat ? plan : orbit;
+    if (camera !== next) {
+      next.position.copy(camera.position);
+      next.quaternion.copy(camera.quaternion);
+      camera = controls.object = next;
+    }
+    controls.minDistance = Math.max(3, fitDistance / 4);
+    controls.maxDistance = fitDistance * 2;
+    const offset = dir.multiplyScalar(fitDistance);
+    if (immediate) {
+      cancelFlight();
+      setPose(target, offset, 1);
+    } else travel(target, offset, 1);
   }
-  view();
+
+  let previousSize = "";
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const half = Math.max(
-      ((alone ? 4.7 : rows >= 4 && w < 530 ? 9.18 : 8.05) * h) / w,
-      rows >= 4 ? rows * 1.38 + 1.26 : alone ? 3.54 : rows === 3 ? 5.47 : 4.74,
-    );
-    camera.top = half + (w < 530 ? 0.85 : 0.24);
-    camera.bottom = -half + (w < 530 ? 0.85 : 0.24);
-    camera.right = (half * w) / h;
-    camera.left = -camera.right;
-    camera.updateProjectionMatrix();
+    if (previousSize !== w + "x" + h) {
+      previousSize = w + "x" + h;
+      orbit.aspect = w / h;
+      orbit.updateProjectionMatrix();
+      plan.right = plan.top * orbit.aspect;
+      plan.left = -plan.right;
+      plan.updateProjectionMatrix();
+      if (preset) frame(preset, true);
+    }
     const ratio = Math.min(
       devicePixelRatio,
       w < 550 ? 1.5 : 1.75,
@@ -1474,6 +1701,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       renderer.setSize(w, h, false);
     invalidate();
   }
+  resize();
   const size = new ResizeObserver(resize);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -1489,7 +1717,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   let drag;
   function down(event) {
     cancelFlight();
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!peripherals.visible || !event.isPrimary || event.button !== 0) return;
     const b = canvas.getBoundingClientRect();
     ray.setFromCamera(
       {
@@ -1536,34 +1764,32 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
   };
   for (const [name, fn] of Object.entries(events))
     canvas.addEventListener(name, fn, true);
-  resize();
   return {
-    view,
-    focus(id) {
+    focus(id, fallback = "iso") {
       const hit = targets.get(id);
       selection.visible = !!hit;
       if (!hit) {
-        view();
+        frame(fallback);
         delete canvas.dataset.focus;
         return;
       }
+      preset = null;
+      showCircuit(true);
       canvas.dataset.focus = id;
       selection.scale.set(hit.w + 0.19, hit.d + 0.19, 1);
       selection.position.set(hit.x, 0.064, hit.z);
-      const zoom = Math.min(
-        controls.maxZoom,
-        camera.right / (hit.w * 0.81),
-        (camera.top - camera.bottom) / 5.4,
-      );
-      travel(new T.Vector3(hit.x, 0.72, hit.z), new T.Vector3(-5, 14.28, 11), zoom);
+      const target = vec(hit.x, 0.72, hit.z);
+      const height = Math.max(4.8, hit.w * 1.5 / orbit.aspect);
+      const offset = vec(-5, 14.28, 11).normalize();
+      const distance = height / (2 * Math.tan(T.MathUtils.degToRad(orbit.fov / 2)));
+      if (camera === plan) travel(target, offset.multiplyScalar(fitDistance), Math.min(3.5, 2 * plan.top / height));
+      else travel(target, offset.multiplyScalar(distance), 1);
     },
     night(active) {
       this.studioMode(active ? "dark" : "light");
     },
     studioMode(mode) {
       if (mode === "dark") {
-        grid.material.color.setHex(0x3a4a68);
-        grid.material.opacity = 0.24;
         key.color.setHex(0xffe7c2);
         key.intensity = 2.0;
         rim.color.setHex(0x52e0ff);
@@ -1573,8 +1799,6 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         hemi.intensity = 1.15;
         renderer.toneMappingExposure = 1.05;
       } else if (mode === "blueprint") {
-        grid.material.color.setHex(0x6fb8ff);
-        grid.material.opacity = 0.44;
         key.color.setHex(0xe8f4ff);
         key.intensity = 2.1;
         rim.color.setHex(0x38f2dc);
@@ -1584,16 +1808,14 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
         hemi.intensity = 1.35;
         renderer.toneMappingExposure = 1.1;
       } else {
-        grid.material.color.setHex(0xb5c8da);
-        grid.material.opacity = 0.52;
-        key.color.setHex(0xfffaf0);
-        key.intensity = 2.25;
-        rim.color.setHex(0x9be2ff);
-        rim.intensity = 1.35;
-        hemi.color.setHex(0xffffff);
-        hemi.groundColor.setHex(0x7b93ad);
-        hemi.intensity = 1.6;
-        renderer.toneMappingExposure = 1.06;
+        key.color.setHex(0xfff8ef);
+        key.intensity = 2.05;
+        rim.color.setHex(0xddeaff);
+        rim.intensity = 0.65;
+        hemi.color.setHex(0xf3f7ff);
+        hemi.groundColor.setHex(0x8d765c);
+        hemi.intensity = 1.18;
+        renderer.toneMappingExposure = 1.04;
       }
       canvas.dataset.studio = mode;
       invalidate();
@@ -1604,15 +1826,19 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       invalidate();
     },
     preset(name) {
-      if (name === "top") view(true);
-      else if (name === "front")
-        travel(new T.Vector3(0, 0.72, 0), new T.Vector3(0, 5.2, 16.5), 1.06);
-      else if (name === "side")
-        travel(new T.Vector3(0, 0.72, 0), new T.Vector3(16.5, 6.2, 2.2), 1.02);
-      else view(false);
+      selection.visible = false;
+      delete canvas.dataset.focus;
+      frame(name);
     },
     zoom(factor) {
       cancelFlight();
+      preset = null;
+      if (camera === orbit) {
+        const offset = camera.position.clone().sub(controls.target);
+        offset.setLength(T.MathUtils.clamp(offset.length() / factor, controls.minDistance, controls.maxDistance));
+        setPose(controls.target, offset, 1);
+        return;
+      }
       camera.zoom = T.MathUtils.clamp(
         camera.zoom * factor,
         controls.minZoom,
@@ -1622,6 +1848,7 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       invalidate();
     },
     wires(show, mode = "all") {
+      if (traceFilter !== mode || cables.visible !== show) renderer.shadowMap.needsUpdate = true;
       traceFilter = mode;
       cables.visible = show;
       for (const cable of cables.children)
@@ -1665,7 +1892,8 @@ export function mountBench(canvas, board, parts, interact, failed, shared) {
       document.removeEventListener("visibilitychange", invalidate);
       for (const [name, fn] of Object.entries(events))
         canvas.removeEventListener(name, fn, true);
-      if (!shared) environment?.dispose();
+      for (const fence of frames) gl.deleteSync(fence);
+      key.shadow.dispose();
       scene.traverse((m) => {
         m.geometry?.dispose();
         m.material?.map?.dispose();
