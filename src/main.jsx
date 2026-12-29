@@ -750,6 +750,7 @@ function Auth({ config, login, guest, dark, toggle }) {
           <a href="/security"><ShieldCheck aria-hidden="true" />Security status</a>
           <a href="/privacy">Privacy</a>
           <a href="/contact">Contact me</a>
+          <a href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">Support ☕</a>
         </div>
       </footer>
     </div>
