@@ -167,7 +167,7 @@ try {
     if ((await heading()) !== "Install VS Code") await click("Install VS Code");
     assert.equal(await heading(), "Install VS Code");
 
-    assert.match(await page.locator(".row").innerText(), /^0 of 145/);
+    assert.match(await page.locator(".row").innerText(), /^0 of 157/);
 
     await checkNotes("Editor");
     await click("Open the VS Code terminal");
@@ -267,7 +267,7 @@ try {
     await page
       .locator(".progress .row")
       .innerText()
-      .then((x) => x.startsWith("1 of 145")),
+      .then((x) => x.startsWith("1 of 157")),
     true,
   );
   await click("Saved");

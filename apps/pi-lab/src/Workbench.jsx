@@ -1,3 +1,4 @@
+import SignalScope from "../../../src/components/SignalScope.jsx";
 import React, {
   useCallback,
   useEffect,
@@ -623,6 +624,9 @@ export default function Workbench({
         </div>
         <Axes axisRef={axes} />
         <div className="camtools">
+          <SignalScope running={sim.status==="Running"} read={()=>Object.fromEntries(
+            Object.entries(sim.levels).map(([k,state])=>["GPIO "+k,{value:Number(state.value),max:1}])
+          )}/>
           <button
             title="Focus live Pi screen"
             aria-label="Focus Pi screen"

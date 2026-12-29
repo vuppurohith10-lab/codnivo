@@ -1,0 +1,290 @@
+details.moduleCheck {
+  display: block;
+  margin: 18px 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.48;
+  text-align: left;
+}
+details.moduleCheck > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  background: linear-gradient(105deg, var(--soft), var(--panel));
+  padding: 13px 17px;
+  font-weight: 600;
+  list-style: none;
+  color: var(--ink);
+}
+.moduleCheck > summary::-webkit-details-marker {
+  display: none;
+}
+.moduleCheck > summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.moduleCheck > summary > svg:first-child {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+}
+.moduleCheck[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.moduleCheck > div {
+  padding: 18px;
+}
+.moduleCheck summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.moduleCheck > div p {
+  margin: 6px 0 12px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.moduleCheck > div details {
+  font-size: 15px;
+  color: var(--accent);
+  padding: 0;
+  background: none;
+  border: none;
+}
+.moduleCheck > div summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 6px 0;
+}
+.moduleSteps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.moduleSteps button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 2px;
+  text-align: left;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: normal;
+  background: none;
+  border: none;
+}
+.moduleSteps button:hover {
+  text-decoration: underline;
+}
+.moduleSteps svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.featuredHub .featuredHead.blueprint {
+  min-height: 264px;
+  padding: 29px 44% 29px 4%;
+  background:
+    radial-gradient(ellipse 39% 94% at 77% 64%, #184baf 0%, transparent 100%),
+    linear-gradient(117deg, #071830, #0d2858 70%, #08214d);
+}
+.featuredHub .featuredHead.blueprint:before {
+  opacity: 0.49;
+}
+.academyKicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 11px/1.5 monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8df5de;
+  margin-bottom: 9px;
+}
+.academyKicker i {
+  width: 20px;
+  height: 1px;
+  background: currentColor;
+}
+.featuredHub .featuredHead .featuredPrimaryBtn {
+  background: #86f6dd;
+  color: #09233b;
+}
+.featuredHub .featuredHead .featuredPrimaryBtn:hover:not(:disabled) {
+  background: white;
+  color: #0b2649;
+}
+.libraryChip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 45%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.libraryChip:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 37% 9% at 50% 88%, #001335e0, transparent),
+    radial-gradient(#65a4ef55 1px, transparent 1px) 0 0/18px 18px;
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
+}
+.libraryChip :is(canvas, img) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.libraryChip button {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #0a2046ec;
+  border: 1px solid #5992cf70;
+  color: #e2f4ff;
+  min-height: 36px;
+  border-radius: 9px;
+  font: 600 12px system-ui;
+  padding: 7px 10px;
+}
+.libraryChip button:hover {
+  background: #173c77;
+}
+.libraryChip button svg {
+  width: 15px;
+  height: 15px;
+  color: #83f6db;
+}
+@media (max-width: 760px) {
+  .featuredHub .featuredHead.blueprint {
+    padding: 22px 42% 22px 18px;
+    min-height: 210px;
+  }
+  .featuredHub .featuredHead.blueprint p {
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .featuredHub .featuredHead.blueprint h1 {
+    font-size: clamp(26px, 5.7vw, 34px);
+  }
+  .academyKicker {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    gap: 6px;
+  }
+  .academyKicker i {
+    width: 8px;
+  }
+  .libraryChip {
+    width: 41%;
+  }
+  .libraryChip :is(canvas, img) {
+    top: 3%;
+    height: 76%;
+  }
+  .libraryChip button {
+    bottom: 16px;
+    right: 50%;
+    translate: 50% 0;
+    white-space: nowrap;
+  }
+  .featuredHub .featuredHead .featuredPrimaryBtn {
+    font-size: 13px;
+    line-height: 1.3;
+    padding: 9px 10px;
+  }
+}
+@media (max-width: 385px) {
+  .academyKicker {
+    display: none;
+  }
+  .featuredHub .featuredHead.blueprint {
+    padding-left: 14px;
+  }
+}
+@media (min-width: 651px) and (max-width: 1170px) {
+  .benchWorld:not(.expanded) .benchHint {
+    display: none;
+  }
+}
+.bench .faultSwitch {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: inherit;
+  min-height: 34px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bench .faultSwitch input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #2360dd;
+}
+.editor .inputTrials {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #132644;
+  color: #edf6ff;
+}
+.editor .inputTrials button {
+  color: #ebf4ff;
+  background: #223d60;
+  border: 1px solid #4c6892;
+  border-radius: 8px;
+  min-height: 38px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.editor .inputTrials button[aria-pressed="true"] {
+  background: #91f6e0;
+  color: #0c2446;
+}
+.editor .inputTrials p {
+  flex-basis: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+  color: inherit;
+  margin: 4px 0;
+}
+@media (max-width: 520px) {
+  .workspace:has(.featuredHub) .bmcFloat {
+    display: none;
+  }
+  .workspace:has(.featuredHub) header .bmcHeaderBtn {
+    display: grid;
+    width: 34px;
+    height: 34px;
+  }
+}

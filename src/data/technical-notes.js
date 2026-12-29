@@ -1,3 +1,4 @@
+import {seatCount} from "../courses/c/input.js";
 import {guides} from "../simulators/hardware/component-guides.js";
 // Plain-English technical notes for every C17 (21 modules) and Arduino Uno R3 (12 modules) module.
 // Cross-checked against official documentation and respected technical references:
@@ -30,17 +31,18 @@ export const cModuleNotes = [
   // 0: Your first program
   {
     summary:
-      "Every C program starts running inside main(), uses #include <stdio.h> to print text, and returns 0 when it finishes cleanly.",
+      "In a hosted program like this one, your code begins in main. Include stdio.h when using its input and output functions. Embedded startup code may follow a different contract.",
     points: [
       "The compiler turns human-readable .c code into machine instructions your CPU can run.",
       "#include <stdio.h> unlocks input/output tools like printf() and scanf().",
-      "Every single statement ends with a semicolon (;), and blocks live inside curly braces { }.",
-      "return 0; politely tells the operating system \"everything worked with no errors\".",
+      "A semicolon ends an expression statement such as a function call. Braces group statements into a block.",
+      "Returning zero reports success to the host. Check important operations before choosing the status.",
     ],
     syntax: `#include <stdio.h>
 
 int main(void) {
-  printf("Hello, world!\\n");
+  if (puts("Hello, world!") == EOF) return 1;
+  if (fflush(stdout) == EOF) return 1;
   return 0;
 }`,
     watchOut: [
@@ -59,19 +61,17 @@ int main(void) {
       "A variable is a labeled box in memory that holds one type of value—like a whole number (int), decimal (double), or single letter (char).",
     points: [
       "Pick the right type: int for whole numbers, double for decimals, char for a single character.",
-      "Format specifiers tell printf/scanf what type to expect: %d (int), %f / %lf (float/double), %c (char).",
-      "scanf() needs the & (address-of) symbol before normal variables so it knows where to store the typed value.",
-      "Always give variables a starting value before reading them, otherwise they contain unpredictable garbage.",
+      "printf expects an int for %d, a long for %ld and a double for %f. For scanf, %f needs a float pointer and %lf needs a double pointer.",
+      "Check input before using it. strtol converts a decimal prefix and leaves an end pointer. Reject leftover characters and check errno for ERANGE.",
+      "Use a value only after initialization. Reading an uninitialized automatic int can have undefined behavior.",
     ],
-    syntax: `int age = 0;
-printf("Enter age: ");
-scanf("%d", &age);
-printf("You are %d\\n", age);`,
+    syntax: seatCount,
     watchOut: [
-      "Leaving out & in scanf(\"%d\", &age) can crash the program.",
-      "Using %d with a double prints nonsense—match the specifier to the variable type.",
+      "A successful conversion can still leave trailing text. Test a blank line, 3x and an oversized number.",
+      "Mismatching a variadic argument and its format specifier can cause undefined behavior.",
     ],
     sources: [
+      CPP("strtol", "string/byte/strtol"),
       CPP("Data types", "language/type"),
       CPP("scanf", "io/fscanf"),
       BEEJ("Variables and Statements", "variables-and-statements"),
@@ -91,7 +91,7 @@ printf("You are %d\\n", age);`,
 double exact = 5.0 / 2;     // 2.5
 int rem = 7 % 3;            // 1`,
     watchOut: [
-      "Dividing by zero is undefined behavior and will crash or corrupt results.",
+      "Check zero before integer division. Undefined behavior has no guaranteed symptom.",
       "Use % only with integer types, never with float or double.",
     ],
     sources: [
@@ -192,7 +192,7 @@ int rem = 7 % 3;            // 1`,
 
 int sum = add(3, 4); // 7`,
     watchOut: [
-      "Returning a pointer to a local variable is dangerous—that memory disappears when the function ends.",
+      "An automatic local object expires when its block ends. Returning its address does not extend its lifetime.",
       "Avoid overusing global variables; pass inputs as parameters instead.",
     ],
     sources: [
@@ -208,13 +208,13 @@ int sum = add(3, 4); // 7`,
     points: [
       "Indexing starts at 0: an array of length 5 has valid slots 0, 1, 2, 3, and 4.",
       "Every C string must end with the null terminator '\\0' so printf/strlen know where it stops.",
-      "Use sizeof(arr) / sizeof(arr[0]) only in the same scope where the array was declared (not after passing it to a function).",
+      "Use sizeof arr / sizeof arr[0] where arr still has an array type. An array parameter adjusts to a pointer. Pass its length separately.",
       "Include <string.h> for strlen, strcmp, and strncpy/memcpy helpers.",
     ],
     syntax: `int nums[3] = {10, 20, 30};
 char name[] = "Codnivo"; // 8 bytes including '\\0'`,
     watchOut: [
-      "C does not stop you from reading nums[10]—out-of-bounds access causes crashes or security bugs.",
+      "Out-of-bounds access has undefined behavior. It may appear to work. Test the last valid index and reject the next one.",
       "Never compare strings with ==; use strcmp(a, b) == 0 instead.",
     ],
     sources: [
@@ -226,17 +226,13 @@ char name[] = "Codnivo"; // 8 bytes including '\\0'`,
   // 8: Input & validation
   {
     summary:
-      "Never trust raw user input blindly: check scanf's return value or read full lines safely with fgets() and parse them.",
+      "Read a complete record, validate the conversion and check the application’s range before changing state.",
     points: [
-      "scanf(\"%d\", &x) returns how many items it successfully read (1 means valid integer).",
-      "fgets(buf, sizeof(buf), stdin) prevents buffer overflows by capping how many characters are read.",
-      "Always check min/max ranges (for example, age between 0 and 120) before using a value.",
-      "strtol() gives cleaner error handling than atoi() when converting text to numbers.",
+      "A scanf return count does not prove the whole token matched. Numeric conversion outside the destination range can have undefined behavior.",
+      "fgets limits the read. Check its result, then verify that the buffer contains the expected newline before parsing this line-based format.",
+      "Clear errno before strtol and test ERANGE immediately afterwards. Reject a missing number, trailing text and values outside policy.",
     ],
-    syntax: `char line[64];
-if (fgets(line, sizeof(line), stdin)) {
-  // safely process line
-}`,
+    syntax: seatCount,
     watchOut: [
       "Never use gets()—it was removed from C11 because it cannot limit input length.",
       "Remember fgets() keeps the trailing '\\n' if there is room in the buffer.",
@@ -253,9 +249,9 @@ if (fgets(line, sizeof(line), stdin)) {
       "C treats text as a sequence of bytes/characters; use <ctype.h> helpers to inspect letters, digits, spaces, and case cleanly.",
     points: [
       "Use isalpha, isdigit, isspace, tolower, and toupper from <ctype.h> instead of fragile ASCII math.",
-      "Always cast char to (unsigned char) when passing it to <ctype.h> functions.",
+      "Convert a plain char to unsigned char before classification. Keep an int returned by getchar intact until you have tested it for EOF.",
       "Process streams one character at a time using int ch = getchar(); until ch == EOF.",
-      "Store getchar() in an int (not char) because EOF is typically -1 and doesn't fit safely in char.",
+      "At EOF, check ferror(stdin) to distinguish an input error from normal exhaustion.",
     ],
     syntax: `#include <ctype.h>
 if (isdigit((unsigned char)ch)) {
@@ -274,7 +270,7 @@ if (isdigit((unsigned char)ch)) {
   // 10: Types, bits & precision
   {
     summary:
-      "Every type takes a fixed number of bytes; <stdint.h> gives exact widths (int32_t, uint8_t), and bitwise ops work directly on 0s and 1s.",
+      "Integer widths depend on the implementation. Exact-width typedefs such as uint8_t are optional. Use limits.h for bounds and sizeof for the storage required on your target.",
     points: [
       "Use size_t for array lengths and byte counts, and <stdint.h> when exact bit width matters.",
       "Floating-point numbers (float/double) are approximations—compare them with a tiny tolerance, not ==.",
@@ -286,7 +282,7 @@ flags |= (1u << 0);   // set bit 0
 flags &= ~(1u << 2);  // clear bit 2`,
     watchOut: [
       "Do not confuse logical && / || with bitwise & / |.",
-      "Compare doubles with fabs(a - b) < 1e-9 instead of a == b.",
+      "For approximate results, choose tolerances from the problem’s scale and acceptable error. No single epsilon fits every calculation.",
     ],
     sources: [
       CPP("Fixed width integers", "types/integer"),
@@ -301,7 +297,7 @@ flags &= ~(1u << 2);  // clear bit 2`,
     points: [
       "Header guards (#ifndef FOO_H / #define FOO_H / #endif) stop a header from being pasted twice.",
       "Use static on helper functions and file-local globals to keep them private to one .c file.",
-      "Use const to promise a value or pointer target will not be modified.",
+      "A pointer to const prevents modification through that pointer. It does not make a mutable object immutable through other aliases.",
       "Compile with warnings turned on: gcc -std=c17 -Wall -Wextra -Wpedantic.",
     ],
     syntax: `#ifndef MATH_UTIL_H
@@ -309,7 +305,7 @@ flags &= ~(1u << 2);  // clear bit 2`,
 int square(int n);
 #endif`,
     watchOut: [
-      "Never put function bodies (non-inline) inside a shared .h file—you'll get linker duplicate errors.",
+      "Keep a single external definition in a source file. Small static inline definitions in a guarded header have internal linkage.",
       "Keep each file focused on one clear job.",
     ],
     sources: [
@@ -326,15 +322,15 @@ int square(int n);
       "&x gives the address of x; *p reads or writes the value sitting at address p.",
       "Always initialize pointers (to a valid address or NULL) and check for NULL before using *p.",
       "fopen(path, mode) opens a file (\"r\" read, \"w\" write/overwrite, \"a\" append) and returns NULL on failure.",
-      "Always call fclose(fp) when finished so buffered data is saved and system handles are released.",
+      "Check both the write and fclose. Buffered output can fail at close. Never reuse a closed stream.",
     ],
     syntax: `FILE *fp = fopen("data.txt", "w");
-if (fp) {
-  fprintf(fp, "Hello file!\\n");
-  fclose(fp);
-}`,
+if (!fp) return 1;
+int written = fprintf(fp, "Hello file!\\n");
+int closed = fclose(fp);
+if (written < 0 || closed != 0) return 1;`,
     watchOut: [
-      "Dereferencing a NULL pointer crashes immediately (segmentation fault).",
+      "Dereferencing a null pointer has undefined behavior. A crash is only one possible result.",
       "Forgetting fclose() can leave written data stuck in memory or leak file descriptors.",
     ],
     sources: [
@@ -359,7 +355,7 @@ if (fp) {
   *b = tmp;
 }`,
     watchOut: [
-      "Never compute a pointer more than one slot past the end of an array.",
+      "Keep pointer arithmetic within one array or at its one-past position. Never dereference the one-past pointer.",
       "Use AddressSanitizer (-fsanitize=address) during learning to catch invalid memory reads/writes.",
     ],
     sources: [
@@ -397,7 +393,7 @@ Item pen = { .id = 1, .price = 1.50 };`,
   // 15: Dynamic memory & time
   {
     summary:
-      "malloc/calloc/realloc request heap memory whose size is only known at runtime—and every allocation must eventually be freed with free().",
+      "Dynamic storage lives until released or successfully reallocated. Choose an owner, check the size calculation and release the allocation exactly once.",
     points: [
       "malloc(bytes) gives uninitialized memory; calloc(n, size) clears all bytes to 0.",
       "Always check if malloc/calloc/realloc returned NULL (out of memory).",
@@ -410,8 +406,8 @@ if (!arr) return 1;
 free(arr);
 arr = NULL;`,
     watchOut: [
-      "Forgetting free() causes a memory leak; freeing twice or using memory after free() causes crashes.",
-      "Assign arr = NULL after free(arr) to prevent accidental reuse.",
+      "Freeing the same allocation twice or accessing it after free has undefined behavior.",
+      "Clearing one pointer does not invalidate other copies automatically. End all borrows before freeing storage.",
     ],
     sources: [
       CPP("Dynamic memory", "memory"),
@@ -422,7 +418,7 @@ arr = NULL;`,
   // 16: Linked records
   {
     summary:
-      "A linked list connects heap-allocated nodes with next pointers, making insertions and deletions at the front instant without shifting arrays.",
+      "A linked list connects nodes with pointers. With the head available, inserting a prepared node at the front takes constant time. Nodes may have automatic, static or allocated storage.",
     points: [
       "Each node stores its data plus a pointer to the next node (or NULL at the end).",
       "Arrays win on instant indexing (a[i]); linked lists win on cheap front inserts and growing dynamically.",
@@ -701,7 +697,8 @@ lcd.print("Angle: 90 deg");`,
       "DHT22 needs a ~2 second pause between readings—never poll it hundreds of times per second.",
       "Always check isnan(temp) to catch occasional bad sensor reads cleanly.",
     ],
-    syntax: `long us = pulseIn(ECHO, HIGH, 30000);
+    syntax: `unsigned long us = pulseIn(ECHO, HIGH, 30000);
+if (us == 0) { Serial.println("No echo"); return; }
 float cm = us * 0.0343f / 2.0f;`,
     watchOut: [
       "Always give pulseIn() a timeout (like 30000 µs) so the board never hangs waiting for a lost echo.",
@@ -1006,7 +1003,8 @@ lcd.print("ESP32 Online    ");`,
       "Map ESP32's 12-bit dial (0–4095) into servo angles (0–180°) with map().",
       "Format sensor readings as JSON (e.g., {\"temp\":25,\"hum\":58}) for web dashboards and MQTT.",
     ],
-    syntax: `long us = pulseIn(ECHO, HIGH, 30000);
+    syntax: `unsigned long us = pulseIn(ECHO, HIGH, 30000);
+if (us == 0) { Serial.println("No echo"); return; }
 int cm = us * 0.0343 / 2;
 int angle = map(analogRead(34), 0, 4095, 0, 180);`,
     watchOut: [
@@ -1277,7 +1275,8 @@ tone(18, 1000, 250);`,
       "Map Pico's 12-bit dial into degrees: map(analogRead(26), 0, 4095, 0, 180).",
       "Power servos from 5V/VBUS with shared GND on physical setups.",
     ],
-    syntax: `long us = pulseIn(ECHO, HIGH, 30000);
+    syntax: `unsigned long us = pulseIn(ECHO, HIGH, 30000);
+if (us == 0) { Serial.println("No echo"); return; }
 int cm = us * 0.0343 / 2;
 int angle = map(analogRead(26), 0, 4095, 0, 180);`,
     watchOut: [

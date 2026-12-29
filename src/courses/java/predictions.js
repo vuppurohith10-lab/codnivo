@@ -3,7 +3,7 @@
 const examples = [
   ['', '"Ready"', 'Ready', '"Ready"', 'ready', 'println writes the string contents and then a line break.'],
   ['int a = 3; int b = a; a++;', 'b', '3', '4', '0', 'Assigning an int copies its value. Changing a leaves b unchanged.'],
-  ['Scanner sc = new Scanner("8 13");', 'sc.nextInt()', '8', '13', '813', 'Scanner consumes one token at a time. Try a second nextInt call.'],
+  ['Scanner sc = new Scanner("8 13"); if (!sc.hasNextInt()) throw new IllegalArgumentException("Expected an integer");', 'sc.nextInt()', '8', '13', '813', 'hasNextInt checks the token before nextInt consumes it. Replace 8 with text and trace the rejected input.'],
   ['String noun = "robot";', '"tiny " + noun', 'tiny robot', 'tinyrobot', 'tiny noun', 'Put the space inside the literal when joining words.'],
   ['', '17 / 5', '3', '3.4', '2', 'Division with two positive integers discards the fractional part. Try 5.0 as the divisor.'],
   ['int cents = 150; int quantity = 3;', 'cents * quantity', '450', '153', '150', 'Keep prices in whole cents and multiply by the number of items.'],
@@ -32,7 +32,7 @@ const examples = [
   ['int balance = 50; int cost = 70; if (balance >= cost) balance -= cost;', 'balance', '50', '-20', '20', 'Check the balance before withdrawal. Test the exact-balance case.'],
   ['int[] rolls = {2, 6, 3};', 'Arrays.stream(rolls).sum()', '11', '6', '3', 'A fixed sequence of throws makes the scoring logic repeatable.'],
   ['int[] a = {4, 8, 12};', 'a[1]', '8', '4', '12', 'Java arrays use zero-based positions.'],
-  ['Scanner sc = new Scanner("7 8"); int[] a = {sc.nextInt(), sc.nextInt()};', 'a[0] + a[1]', '15', '78', '8', 'Both reads produce integers, so the plus operator adds their values.'],
+  ['Scanner sc = new Scanner("7 8"); int[] a = new int[2]; for (int i = 0; i < a.length; i++) { if (!sc.hasNextInt()) throw new IllegalArgumentException("Expected an integer"); a[i] = sc.nextInt(); }', 'a[0] + a[1]', '15', '78', '8', 'Both reads produce integers, so the plus operator adds their values.'],
   ['int[] a = {3, 5, 9};', 'Arrays.binarySearch(a, 9)', '2', '3', '9', 'Binary search needs sorted input and returns the matching index.'],
   ['class Count { int size(int... ns) { return ns.length; } }', 'new Count().size(4, 6)', '2', '10', '6', 'Variable arguments arrive as an array. Try calling size with no arguments.'],
   ['int[][] grid = {{1, 2}, {3, 4}};', 'grid[1][0]', '3', '2', '4', 'The first index selects the row, then the next index selects the column.'],

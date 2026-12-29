@@ -1,0 +1,105 @@
+dialog.signalScope {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(580px, 94vw);
+  max-width: 94vw;
+  max-height: 92dvh;
+  overflow: auto;
+  margin: auto;
+  border-radius: 20px;
+  background: #101f37;
+  color: #f5faff;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #44628b;
+  box-shadow: 0 22px 58px #03091e50;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  text-align: left;
+  color-scheme: dark;
+}
+dialog.signalScope::backdrop {
+  background: #020c24a8;
+}
+dialog.signalScope :is(header, footer, .scopeBar, .scopeStats) {
+  position: static;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+  margin: 0;
+}
+dialog.signalScope strong {
+  font-size: 20px;
+  color: white;
+}
+dialog.signalScope :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  max-width: 100%;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid #48678d;
+  background: #203655;
+  font: 600 14px system-ui;
+  cursor: pointer;
+}
+dialog.signalScope button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+dialog.signalScope button:hover:not(:disabled) {
+  background: #31527d;
+}
+dialog.signalScope .scopeBar {
+  margin: 16px 0 12px;
+}
+dialog.signalScope output {
+  color: #58edce;
+}
+dialog.signalScope label {
+  font-size: 14px;
+  color: white;
+}
+dialog.signalScope select {
+  margin-left: 6px;
+}
+dialog.signalScope .scopePlot {
+  display: block;
+  width: 100%;
+  height: clamp(105px, 22vh, 165px);
+  background:
+    linear-gradient(#24425f7a 1px, transparent 1px),
+    linear-gradient(90deg, #24425f7a 1px, transparent 1px), #09152a;
+  background-size: 10% 25%;
+  border: 1px solid #314966;
+  border-radius: 10px;
+}
+dialog.signalScope .scopeStats {
+  font: 13px/1.5 monospace;
+  color: #9ff5df;
+  margin: 12px 0;
+}
+dialog.signalScope p {
+  color: #c4d3ea;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px 0 18px;
+}
+dialog.signalScope footer {
+  justify-content: flex-end;
+}
+dialog.signalScope footer button:last-child {
+  background: #2360dd;
+}

@@ -1,3 +1,4 @@
+import ModuleCheck from "../../components/ModuleCheck.jsx";
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -203,6 +204,7 @@ export default function Stm32Course({ initialLesson = 0, initialTab = "lesson", 
               </div>
             )}
 
+            <ModuleCheck track="stm32" modules={stm32Modules} index={modIndex} go={openLesson} />
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
               <p>{lesson.plain}</p>

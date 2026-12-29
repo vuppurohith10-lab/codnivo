@@ -482,7 +482,13 @@ void loop() {
   delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
 
-  long us = pulseIn(ECHO, HIGH, 30000);
+  unsigned long us = pulseIn(ECHO, HIGH, 30000);
+  if (us == 0) {
+    Serial.println("No echo");
+    digitalWrite(LED, LOW);
+    delay(400);
+    return;
+  }
   int cm = us * 0.0343 / 2;
   Serial.print("Distance: ");
   Serial.print(cm);
@@ -717,9 +723,15 @@ void setup() {
   Serial.println(SSID);
   WiFi.begin(SSID, PASS);
 
-  while (WiFi.status() != WL_CONNECTED) {
+  int retries = 0;
+  while (WiFi.status() != WL_CONNECTED && retries < 10) {
+    retries++;
     Serial.print(".");
     delay(300);
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Offline. Check the network and restart.");
+    return;
   }
   Serial.println("Connected!");
   Serial.print("IP Address: ");
@@ -734,7 +746,7 @@ void loop() {
 }`,
     parts: [{ type: "led", id: "wifi_led", pin: 2, color: "blue", label: "Wi-Fi OK (GPIO 2)" }],
     expected: "Connects to Codnivo-Lab and prints IP 192.168.1.42 and RSSI -54 dBm.",
-    exercise: "Turn GPIO 2 HIGH once WiFi.status() == WL_CONNECTED.",
+    exercise: "Enable Simulate Wi-Fi outage before Start. Check that the sketch stops waiting after ten attempts. Restore the network and restart.",
     reference: ESP("WiFi STA API", "api/wifi.html"),
     q: ["Which Wi-Fi mode lets the ESP32 connect to your home router?", "WIFI_STA (Station mode)", "WIFI_OFF", "WIFI_SLEEP", "Station (STA) mode lets ESP32 act as a Wi-Fi client on an existing router."],
   },

@@ -1,3 +1,4 @@
+import ModuleCheck from "../../components/ModuleCheck.jsx";
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -204,6 +205,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
           </section>
         ) : (
           <>
+            <ModuleCheck track="git" modules={gitModules} index={modIndex} go={openLesson} />
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
               <p>{lesson.plain}</p>

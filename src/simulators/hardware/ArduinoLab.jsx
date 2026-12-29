@@ -1,3 +1,4 @@
+import SignalScope from "../../components/SignalScope.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Play,
@@ -239,6 +240,16 @@ function BenchView({ board, parts, snap, adjust, focus, clearFocus }) {
         </div>
       )}
       <div className="benchTools">
+        <SignalScope running={snap.running} read={()=>{
+          const result = {};
+          const label = k => pinName(k, snap.board==="esp32", snap.board==="pico", snap.board==="stm32");
+          for (const [k,p] of Object.entries(snap.pins)) {
+            if (p.mode==="INPUT" && !parts.some(part=>String(part.pin)===k && ["button","pir"].includes(part.type))) continue;
+            result[label(k)+(p.isPwm?" PWM":"")] = {value: p.isPwm?p.pwm:p.digital,max:p.isPwm?255:1};
+          }
+          for (const [k,v] of Object.entries(snap.analog)) result[label(k)+" ADC"]={value:v,max:snap.maxAdc};
+          return result;
+        }}/>
         {tool(
           night ? Sun : Moon,
           "Dark work surface",
@@ -834,7 +845,9 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
               runtime.current?.setSensor("distance", Number(e.target.value))
             }
           />
-          <small>{dist} cm</small>
+          <small>{snap.sensors.echoLost ? "No echo" : dist + " cm"}</small>
+          <label className="faultSwitch"><input type="checkbox" checked={!!snap.sensors.echoLost}
+            onChange={e=>runtime.current?.setSensor("echoLost",Number(e.target.checked))}/> Simulate lost echo</label>
         </div>
       </>,
       "ardPartWide",
@@ -2502,6 +2515,10 @@ function Session({
               <>
                 {isPico && (
                   <PicoBoard snap={snap} parts={parts} onReset={startSim} />
+                )}
+                {isEsp32 && code.includes("WiFi.begin") && (
+                  <label className="faultSwitch"><input type="checkbox" checked={!!snap.sensors.networkDown}
+                    onChange={e=>runtime.current?.setSensor("networkDown",Number(e.target.checked))}/> Simulate Wi-Fi outage</label>
                 )}
                 {isEsp32 && (snap.wifi.connected || snap.wifi.ap) && (
                   <small className="benchWifi">

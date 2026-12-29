@@ -199,7 +199,10 @@ export function starterSketch(board, parts) {
           "delayMicroseconds(10);",
           "digitalWrite(" + trig + ", LOW);",
         );
-        report("Distance cm", "pulseIn(" + echo + ", HIGH) / 58.82");
+        loop.push("unsigned long " + name + "Us = pulseIn(" + echo + ", HIGH, 30000);",
+          "if (" + name + "Us == 0) { Serial.println(\"No echo\"); } else {");
+        report("Distance cm", name + "Us / 58.82");
+        loop.push("}");
         break;
       }
       case "dht22":

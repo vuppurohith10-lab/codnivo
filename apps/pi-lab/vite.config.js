@@ -15,6 +15,7 @@ const headers = {
 };
 export default defineConfig({
   base: "./",
+  resolve: { dedupe: ["react", "react-dom"] },
   plugins: [
     {
       name: "local-python",

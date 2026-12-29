@@ -762,7 +762,12 @@ void loop() {
   delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
 
-  long duration = pulseIn(ECHO, HIGH);
+  unsigned long duration = pulseIn(ECHO, HIGH, 30000);
+  if (duration == 0) {
+    Serial.println("No echo");
+    delay(400);
+    return;
+  }
   int cm = duration * 0.034 / 2;
   Serial.print("Distance: ");
   Serial.print(cm);
@@ -770,7 +775,7 @@ void loop() {
   delay(400);
 }`,
     parts: [{ type: "ultrasonic", id: "us1", trigPin: 3, echoPin: 4, label: "HC-SR04 (D3/D4)", distance: 85 }],
-    expected: "Drag the Distance slider (2-400 cm) to update Serial readings live.",
+    expected: "Drag the Distance slider (2-400 cm), then simulate a lost echo. Serial should report No echo until the signal returns.",
     exercise: "Print 'TOO CLOSE' whenever cm < 25.",
     reference: guides["hc-sr04"],
     q: ["Why do we divide the sound travel distance by 2 in HC-SR04 calculations?", "The wave travels out to the object and back", "Because Uno runs at 5V", "To convert mm to cm", "Echo time includes both the outbound chirp and the return reflection."],
@@ -1203,7 +1208,17 @@ void loop() {
   digitalWrite(TRIG, LOW); delayMicroseconds(2);
   digitalWrite(TRIG, HIGH); delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
-  int cm = pulseIn(ECHO, HIGH) * 0.034 / 2;
+  unsigned long duration = pulseIn(ECHO, HIGH, 30000);
+  if (duration == 0) {
+    lcd.setCursor(0, 0);
+    lcd.print("No echo         ");
+    lcd.setCursor(0, 1);
+    lcd.print("Check sensor    ");
+    digitalWrite(LED, LOW);
+    delay(250);
+    return;
+  }
+  int cm = duration * 0.034 / 2;
 
   lcd.setCursor(0, 0);
   lcd.print("Dist: ");

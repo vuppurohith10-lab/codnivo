@@ -14,10 +14,10 @@ try {
   assert.equal(
     new Set(modules.flatMap((m) => m.items.flatMap((item) => item.examples)))
       .size,
-    184,
+    196,
   );
-  assert.equal(core.length, 145);
-  assert.equal(sequence("Browser").length, 145);
+  assert.equal(core.length, 157);
+  assert.equal(sequence("Browser").length, 157);
   assert.equal(
     normalize({ current: 11, review: true, done: [12, 57] }).tab,
     "quiz",

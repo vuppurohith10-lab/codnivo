@@ -95,18 +95,26 @@ print(f"bool(name) = {bool(name)}, bool('') = {bool('')}")`,
     heading: "Accept input() and turn text into numbers",
     example: "Calculate a shopping item total from stdin",
     detail: "Edit the Stdin box below to try your own item, price, and quantity.",
-    plain: "input(prompt) pauses the program and returns whatever the user types as a string. Combine it with int() or float() whenever you need to do math with the answer.",
+    plain: "input(prompt) pauses the program and returns whatever the user types as a string. Convert the text in a try block. An except clause handles invalid or missing values. The else block runs only after successful conversion. Check the allowed range before multiplication. This is a rounding exercise. Real billing needs exact minor units or Decimal.",
     keywords: {
       "input()": "Reads one line of text from the user as a str.",
       "stdin": "Standard input stream fed into input() calls.",
     },
-    code: `item = input("Item: ")
-price = float(input("Price: "))
-qty = int(input("Quantity: "))
-
-total = price * qty
-print(f"You bought {qty} x {item}")
-print(f"Total: \${total:.2f}")`,
+    code: `try:
+    item = input("Item: ").strip()
+    price = float(input("Price: "))
+    qty = int(input("Quantity: "))
+except ValueError:
+    print("Enter a numeric price and a whole quantity.")
+except EOFError:
+    print("Provide an item, price and quantity.")
+else:
+    if item and 0 <= price <= 100000 and 1 <= qty <= 1000:
+        total = price * qty
+        print(f"You bought {qty} x {item}")
+        print(f"Total: \${total:.2f}")
+    else:
+        print("Check the item, price and quantity.")`,
     stdin: "Notebook\n4.50\n3",
     expected: "Total: $13.50",
     exercise: "Change the Stdin box to test buying 5 Pens at 1.25 each.",
@@ -212,20 +220,27 @@ else:
     keywords: {
       "guard clause": "An extra check (like num2 == 0) that prevents a crash.",
     },
-    code: `op = input("Operator (+ - * /): ")
-num1 = float(input("First number: "))
-num2 = float(input("Second number: "))
-
-if op == "+":
-    print(f"Result: {round(num1 + num2, 3)}")
-elif op == "-":
-    print(f"Result: {round(num1 - num2, 3)}")
-elif op == "*":
-    print(f"Result: {round(num1 * num2, 3)}")
-elif op == "/":
-    print("Cannot divide by zero" if num2 == 0 else f"Result: {round(num1 / num2, 3)}")
+    code: `try:
+    op = input("Operator (+ - * /): ")
+    num1 = float(input("First number: "))
+    num2 = float(input("Second number: "))
+except ValueError:
+    print("Enter two numbers.")
+except EOFError:
+    print("Missing operator or operand.")
 else:
-    print(f"'{op}' is not a valid operator.")`,
+    if not (abs(num1) <= 1000000000 and abs(num2) <= 1000000000):
+        print("Enter finite numbers within the range.")
+    elif op == "+":
+        print(f"Result: {round(num1 + num2, 3)}")
+    elif op == "-":
+        print(f"Result: {round(num1 - num2, 3)}")
+    elif op == "*":
+        print(f"Result: {round(num1 * num2, 3)}")
+    elif op == "/":
+        print("Cannot divide by zero" if num2 == 0 else f"Result: {round(num1 / num2, 3)}")
+    else:
+        print(f"'{op}' is not a valid operator.")`,
     stdin: "*\n7.5\n4",
     expected: "Result: 30.0",
     exercise: "Add support for the exponent operator **.",

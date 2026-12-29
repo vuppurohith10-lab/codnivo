@@ -1,3 +1,4 @@
+import { systems } from "./systems.js";
 import { capstone } from "./capstone.js";
 import { cProjects } from "./c-projects.js";
 import { lessons as first, source, setups } from "./course.js";
@@ -17,7 +18,7 @@ const plan = [
   [
     11,
     "Your first program",
-    [[0, 70], 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, [11, 79], 58, 78],
+    [[0, 70], 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, [11, 79], 58, 184, 78],
   ],
   [
     17,
@@ -55,23 +56,23 @@ const plan = [
   ],
   [69, "Input & validation", [[68, 90], 60, 61, 62, 65, 66, 17, 69]],
   [93, "Text processing", [73, 74, 91, 77, 83, 84, 85, 86, 87, 88, 93]],
-  [111, "Types, bits & precision", [[94, 99], 106, 111, 109, 96, 98, 97, 108]],
+  [111, "Types, bits & precision", [[94, 99], 106, 185, 111, 109, 96, 98, 97, 108]],
   [
     138,
     "Program structure",
-    [127, 129, 136, [131, 92], 133, 134, 82, 138, 137],
+    [127, 129, 136, [131, 92], 133, 134, 82, 187, 188, 138, 137],
   ],
-  [52, "Pointers & file I/O", [[50, 140], 51, [52, 63]]],
+  [52, "Pointers & file I/O", [[50, 140], 186, 51, [52, 63]]],
   [
     150,
     "Pointers in depth",
-    [139, 141, 142, 143, 144, 147, 145, 148, 149, 150],
+    [139, 141, 142, 143, 144, 147, 145, 148, 149, 150, 193],
   ],
-  [49, "Structs & enums", [[46, 158], 47, [48, 151], 152, [49, 154]]],
-  [56, "Dynamic memory & time", [53, 54, 55, 56]],
-  [159, "Linked records", [153, 155, 156, 157, 159]],
+  [49, "Structs & enums", [[46, 158], 47, [48, 151], 152, [49, 154], 189, 192]],
+  [56, "Dynamic memory & time", [53, 54, 55, 194, 56]],
+  [159, "Linked records", [153, 155, 156, 157, 159, 190, 191]],
   [167, "Trees & hash tables", [163, 164, 165, 166, 167]],
-  [177, "Testing & capstone", [173, 174, 175, 176, 177]],
+  [177, "Testing & capstone", [173, 174, 175, 195, 176, 177]],
   [183, "Classic C projects", [178, 179, 180, 181, 182, 183]],
   [
     172,
@@ -110,7 +111,7 @@ const names = {
   169: "Grouping statements in C and Python",
 };
 const goals = [
-  "Print a ticket with a route and a fare on separate lines.",
+  "Print a ticket, then check whether the output reached its destination.",
   "Read quantities and calculate a shopping bill.",
   "Use decimals and math functions to price tiles and mats.",
   "Choose the right price or delivery fee with conditions.",
@@ -121,24 +122,25 @@ const goals = [
   "Read a full line safely and compare entered values.",
   "Count words and reverse a label without losing its terminator.",
   "Choose a number type and inspect individual bits.",
-  "Trace recursion and keep a value between function calls.",
+  "Follow a C program from macro expansion to linking across files.",
   "Change a value through its address and save a receipt.",
   "Use pointers to swap values and move through an array.",
   "Group related data and track the status of an order.",
   "Manage a changing list of scores and format a clock.",
-  "Pass records to functions and connect records with pointers.",
+  "Link records, traverse variadic arguments and use typed callbacks.",
   "Compare C lookup strategies, iterators and binary search trees.",
   "Validate input and test a stock manager when an order is rejected.",
   "Build classic programs covering escape sequences, math, strings, sorting and games.",
   "See how C concepts evolve in C++, object-oriented design and Python.",
 ];
-const original = [...first, ...advanced, ...capstone, ...cProjects];
+const original = [...first, ...advanced, ...capstone, ...cProjects, ...systems];
 export const lessons = original.map((l) => ({
   ...l,
   title: names[l.id] ?? l.title.replace(/^\d+\.\d+ /, ""),
 }));
 lessons[11].plain =
   "Start with main. The braces hold the steps to run. The line at the top includes stdio.h, which declares printf. Each \\n inside the quotes starts a new line, so the route and fare print separately. The semicolon ends each instruction. Returning 0 tells the system the program finished successfully.";
+lessons[11].body = "This first example assumes the terminal accepts its output. Running it successfully does not prove every write succeeded. The error paths lesson shows how to check both the write and the final flush.";
 lessons[58].plain =
   "An order screen needs a message and a changing counter number. puts prints one line and moves to the next. In printf, %d marks the spot for a whole number. Replace 3 with another counter number and predict what appears.";
 lessons[78].title = "A short history of C";
@@ -156,8 +158,7 @@ lessons[78].reference = [
   "Bell Labs · History of C",
   "https://www.nokia.com/bell-labs/about/dennis-m-ritchie/chist.html",
 ];
-lessons[15].plain +=
-  " In this example, if means only do this when the checks pass. The && symbol means every check must pass. You will practise these decisions in module 4.";
+
 const seen = new Set();
 export const modules = plan.map(([key, name, groups], index) => {
   const items = groups.map((group) => {

@@ -599,7 +599,7 @@ export function createArduinoRuntime({
   const strips = [];
   const spiMatrix = Array(8).fill(0);
   let spiRowPending = null;
-  const sensors = { distance: 80, temp: 26, humidity: 55, pressure: 1013, motion: 0 };
+  const sensors = { echoLost: 0, networkDown: 0, distance: 80, temp: 26, humidity: 55, pressure: 1013, motion: 0 };
   const interrupts = {};
   const serialRx = [];
   const memoryKey = isStm32 ? "codnivo_stm32_eeprom" : isPico ? "codnivo_pico_eeprom" : isEsp32 ? "codnivo_esp32_eeprom" : EEPROM_STORAGE_KEY;
@@ -757,6 +757,7 @@ export function createArduinoRuntime({
     FLASH_TYPEPROGRAM_WORD: 2,
     huart2: { id: "USART2" }, hadc1: { id: "ADC1" }, hi2c1: { id: "I2C1" },
     htim2: { id: "TIM2" }, htim3: { id: "TIM3" }, htim4: { id: "TIM4" }, hiwdg: { id: "IWDG" },
+    HAL_OK: 0,
     HAL_Init: () => 0,
     SystemClock_Config: () => 0,
     HAL_GetTick: () => Math.round(advanceClock()),
@@ -789,7 +790,9 @@ export function createArduinoRuntime({
       return 0;
     },
     HAL_I2C_Master_Transmit: () => 0,
-    HAL_ADC_Start_DMA: () => {
+    HAL_ADC_Start_DMA: (_h, buffer, count) => {
+      if (!Array.isArray(buffer) || !Number.isInteger(count) || count <= 0 || count > buffer.length) return 1;
+      buffer.fill(Math.round(analog[0] ?? 2048), 0, count);
       serialWrite(`[DMA] ADC1 PA0=${Math.round(analog[0] ?? 2048)}`, true);
       return 0;
     },
@@ -1011,9 +1014,9 @@ export function createArduinoRuntime({
       begin(ssid) {
         wifiSsid = String(ssid || "Codnivo-WiFi");
         wifiMode = "STA";
-        wifiConnected = true;
+        wifiConnected = !sensors.networkDown;
         emit(true);
-        return 3;
+        return wifiConnected ? 3 : 6;
       },
       softAP(ssid) {
         wifiAp = String(ssid || "Codnivo-ESP32");
@@ -1059,7 +1062,10 @@ export function createArduinoRuntime({
       }
     },
     noTone: () => stopTone(),
-    pulseIn: () => Math.round(sensors.distance * 58.82),
+    pulseIn: (_pin, _level, timeout = 1000000) => {
+      const width = Math.round(sensors.distance * 58.82);
+      return !sensors.echoLost && width <= Number(timeout) ? width : 0;
+    },
     digitalPinToInterrupt: (p) => normPin(p),
     attachInterrupt(pin, fn, mode) {
       interrupts[normPin(pin)] = { fn, mode };
@@ -1677,8 +1683,10 @@ export function createArduinoRuntime({
       }
     },
     setSensor(key, value) {
-      if (key in sensors) {
+      if (Object.hasOwn(sensors, key) && Number.isFinite(Number(value))) {
         sensors[key] = Number(value);
+        if (key === "networkDown" && wifiSsid && wifiMode === "STA")
+          wifiConnected = !sensors.networkDown;
         emit(true);
       }
     },

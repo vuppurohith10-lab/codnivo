@@ -9,7 +9,7 @@
     <title>C Programming Syllabus — Codnivo Embedded Systems</title>
     <meta
       name="description"
-      content="Complete C17 & Beyond C syllabus (21 modules, 145 lessons) to build strong embedded systems programming foundations."
+      content="Complete C17 & Beyond C syllabus (21 modules, 157 lessons) to build strong embedded systems programming foundations."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://codnivo.in/syllabus/c" />
@@ -117,7 +117,7 @@
       <span class="badge">Embedded Systems · Track 1</span>
       <h1>C Programming Syllabus</h1>
       <p>
-        145 core lessons across 21 modules and 6 stages.
+        157 core lessons across 21 modules and 6 stages.
         Includes quizzes, graded coding exercises, simple verified notes, and an in-browser WebAssembly Clang compiler.
       </p>
 
@@ -127,11 +127,12 @@
 
         <section class="mod">
           <h3>01 · Your first program</h3>
-          <p>Print a ticket with a route and a fare on separate lines.</p>
+          <p>Print a ticket, then check whether the output reached its destination.</p>
           <ul class="grid">
             <li><a href="/learn/introduction-to-c">Introduction to C</a> · <a href="/?lesson=0" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/your-first-c-program">Your first C program</a> · <a href="/?lesson=11" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/print-text-and-numbers">Print text and numbers</a> · <a href="/?lesson=58" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/error-paths-and-exit-status">Error paths and exit status</a> · <a href="/?lesson=184" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/a-short-history-of-c">A short history of C</a> · <a href="/?lesson=78" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
         </section>
@@ -288,6 +289,7 @@
           <ul class="grid">
             <li><a href="/learn/types-operators-and-expressions">Types, operators and expressions</a> · <a href="/?lesson=94" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/type-conversions">Type conversions</a> · <a href="/?lesson=106" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/signed-and-unsigned-conversions">Signed and unsigned conversions</a> · <a href="/?lesson=185" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/precedence-and-evaluation-order">Precedence and evaluation order</a> · <a href="/?lesson=111" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/assignment-expressions">Assignment expressions</a> · <a href="/?lesson=109" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/number-bases">Number bases</a> · <a href="/?lesson=96" style="font-size:12.5px;opacity:.8">Run</a></li>
@@ -299,7 +301,7 @@
 
         <section class="mod">
           <h3>12 · Program structure</h3>
-          <p>Trace recursion and keep a value between function calls.</p>
+          <p>Follow a C program from macro expansion to linking across files.</p>
           <ul class="grid">
             <li><a href="/learn/organizing-a-program">Organizing a program</a> · <a href="/?lesson=127" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/building-a-simple-program">Building a simple program</a> · <a href="/?lesson=129" style="font-size:12.5px;opacity:.8">Run</a></li>
@@ -308,6 +310,8 @@
             <li><a href="/learn/static-variables">Static variables</a> · <a href="/?lesson=133" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/register-variables">Register variables</a> · <a href="/?lesson=134" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/symbolic-constants">Symbolic constants</a> · <a href="/?lesson=82" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/macros-and-single-evaluation">Macros and single evaluation</a> · <a href="/?lesson=187" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/linker-flags-and-translation-units">Linker flags and translation units</a> · <a href="/?lesson=188" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/the-c-preprocessor">The C preprocessor</a> · <a href="/?lesson=138" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/recursion">Recursion</a> · <a href="/?lesson=137" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
@@ -323,6 +327,7 @@
           <p>Change a value through its address and save a receipt.</p>
           <ul class="grid">
             <li><a href="/learn/pointers">Pointers</a> · <a href="/?lesson=50" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/object-lifetime-and-ownership">Object lifetime and ownership</a> · <a href="/?lesson=186" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/writing-files">Writing files</a> · <a href="/?lesson=51" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/reading-files">Reading files</a> · <a href="/?lesson=52" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
@@ -342,6 +347,7 @@
             <li><a href="/learn/pointer-arrays-versus-2d-arrays">Pointer arrays versus 2D arrays</a> · <a href="/?lesson=148" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/command-line-arguments">Command-line arguments</a> · <a href="/?lesson=149" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/pointers-to-functions">Pointers to functions</a> · <a href="/?lesson=150" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/strict-aliasing-and-type-punning">Strict aliasing and type punning</a> · <a href="/?lesson=193" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
         </section>
 
@@ -354,6 +360,8 @@
             <li><a href="/learn/structs">Structs</a> · <a href="/?lesson=48" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/initialize-and-update-a-struct">Initialize and update a struct</a> · <a href="/?lesson=152" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/arrays-of-structs">Arrays of structs</a> · <a href="/?lesson=49" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/struct-apis-and-value-semantics">Struct APIs and value semantics</a> · <a href="/?lesson=189" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/padding-packing-and-bit-fields">Padding, packing and bit-fields</a> · <a href="/?lesson=192" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
         </section>
 
@@ -364,6 +372,7 @@
             <li><a href="/learn/malloc">malloc</a> · <a href="/?lesson=53" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/calloc">calloc</a> · <a href="/?lesson=54" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/realloc">realloc</a> · <a href="/?lesson=55" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/flexible-array-members">Flexible array members</a> · <a href="/?lesson=194" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/digital-clock">Digital clock</a> · <a href="/?lesson=56" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
         </section>
@@ -375,13 +384,15 @@
 
         <section class="mod">
           <h3>17 · Linked records</h3>
-          <p>Pass records to functions and connect records with pointers.</p>
+          <p>Link records, traverse variadic arguments and use typed callbacks.</p>
           <ul class="grid">
             <li><a href="/learn/structures-and-functions">Structures and functions</a> · <a href="/?lesson=153" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/pointers-to-structures">Pointers to structures</a> · <a href="/?lesson=155" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/self-referential-structures">Self-referential structures</a> · <a href="/?lesson=156" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/table-lookup">Table lookup</a> · <a href="/?lesson=157" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/unions">Unions</a> · <a href="/?lesson=159" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/variadic-functions-and-promotions">Variadic functions and promotions</a> · <a href="/?lesson=190" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/object-patterns-and-callback-abis">Object patterns and callback ABIs</a> · <a href="/?lesson=191" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>
         </section>
 
@@ -404,6 +415,7 @@
             <li><a href="/learn/validate-a-number">Validate a number</a> · <a href="/?lesson=173" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/size-a-text-buffer">Size a text buffer</a> · <a href="/?lesson=174" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/search-a-sorted-list">Search a sorted list</a> · <a href="/?lesson=175" style="font-size:12.5px;opacity:.8">Run</a></li>
+            <li><a href="/learn/the-c-memory-model-and-atomics">The C memory model and atomics</a> · <a href="/?lesson=195" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/test-the-boundaries">Test the boundaries</a> · <a href="/?lesson=176" style="font-size:12.5px;opacity:.8">Run</a></li>
             <li><a href="/learn/capstone-inventory-manager">Capstone · Inventory manager</a> · <a href="/?lesson=177" style="font-size:12.5px;opacity:.8">Run</a></li>
           </ul>

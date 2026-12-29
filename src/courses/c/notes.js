@@ -146,9 +146,9 @@ export const notes = {
       "Type 3 into Program input before you run the code. The program tries to read one whole number. If it succeeds, it checks the allowed range and works out the cost. A word like three fails the number check, so the program asks for a valid count.",
     keywords: {
       Input: "Data you give a program.",
-      scanf: "Reads input using a pattern you choose.",
-      "&count": "The address where scanf can store the number.",
-      "== 1": "Checks that scanf read and stored one item here.",
+      strtol: "Converts decimal text here and tells us where it stopped.",
+      errno: "Clear this before conversion. ERANGE signals overflow or underflow.",
+      end: "Points at the first character left after the number.",
     },
   },
   4014: {
@@ -255,8 +255,8 @@ export const notes = {
     plain:
       "For 450 / 3, the program reads 450, then the slash, then 3. The slash selects the division case. The program checks that the second number is not zero before it divides. It prints 150.00 for each person.",
     keywords: {
-      "%lf": "Tells scanf to read a double.",
-      "%c": "Tells scanf to read one character.",
+      strtod: "Converts text to a floating point value.",
+      isfinite: "Rejects infinity and invalid numeric values such as NaN.",
       switch: "Chooses the calculation using the operator.",
       "!=": "Checks that two values are different.",
     },
@@ -404,7 +404,7 @@ export const notes = {
       "Enter 23, 26 and 24 as three readings separated by spaces. The loop saves each number in a different slot. Day two uses slot 1, so the program prints 26. If any reading is missing, the program stops before printing a result.",
     keywords: {
       "temp[3]": "In this declaration, it reserves space for three readings.",
-      "&temp[i]": "The address of the slot that scanf should fill.",
+      "&temp[i]": "The address of the slot that read_int should fill.",
       "i < 3": "Keeps the counter within the three available slots.",
       "return 1": "Ends this program early to report an error.",
     },

@@ -1,3 +1,4 @@
+import ModuleCheck from "../../components/ModuleCheck.jsx";
 import { recordStudy } from "../../data/study.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -509,6 +510,7 @@ export default function PythonCourse({
               </div>
             </div>
 
+            <ModuleCheck track="python" modules={pythonModules} index={mIdx} go={go} />
             <section className="walkthrough">
               <p>{l.plain}</p>
             </section>

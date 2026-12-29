@@ -1,3 +1,4 @@
+import { exerciseInt } from "./input.js";
 // Modules keep stable assessment IDs so adding a course won't change old scores.
 // Input and output are fixtures for local practice, never sent to a native compiler.
 import { questions } from "./practice.js";
@@ -408,19 +409,23 @@ function task(
   why,
   cases,
   before = "",
-  start = 'int x;~if (scanf("%d", &x) != 1) return 1;',
+  start = 'int x;~if (read_int(&x) != 1) return 1;',
 ) {
   const lines = (s) => s.replaceAll("~", "\n");
   const main = [start, setup]
     .filter(Boolean)
     .join("~")
     .replaceAll("~", "\n    ");
+  const numeric = main.includes("read_int(");
   const template =
     "#include <stdio.h>\n#include <stdlib.h>\n\n" +
+    (main.includes("isspace(") ? "#include <ctype.h>\n" : "") +
+    (numeric ? "// Exercise inputs are limited to -1000 through 1000 on this 32-bit int target.\nstatic int read_int(int *out);\n\n" : "") +
     (before ? lines(before) + "\n\n" : "") +
     "int main(void) {\n    " +
     main +
-    "\n    return 0;\n}";
+    "\n    return fflush(stdout) == EOF || ferror(stdout);\n}" +
+    (numeric ? "\n\n" + exerciseInt : "");
   const code = template.replace("@", "/* Write your code here */");
   const solution = template.replace("@", fill.replaceAll("~", "\n    "));
   const tests = cases.map(([input, output]) => ({
@@ -429,9 +434,9 @@ function task(
   }));
   return { title, prompt, why, code, solution, tests, input: tests[0].input };
 }
-const pair = 'int x,y;~if (scanf("%d %d",&x,&y)!=2) return 1;';
-const triple = 'int a[3];~if (scanf("%d%d%d",&a[0],&a[1],&a[2])!=3) return 1;';
-const word = 'char s[32];~if (scanf("%31s",s)!=1) return 1;';
+const pair = 'int x,y;~if (read_int(&x)!=1 || read_int(&y)!=1) return 1;';
+const triple = 'int a[3];~for (int i=0; i<3; ++i) if (read_int(&a[i])!=1) return 1;';
+const word = 'char s[32];~if (scanf("%31s",s)!=1) return 1;~int sep = getchar();~if (ferror(stdin) || (sep != EOF && !isspace(sep))) return 1;';
 const tasks = [
   [
     task(
@@ -666,8 +671,8 @@ const tasks = [
     task(
       "Save a receipt",
       "Write x to the open file using fprintf. The starter reopens it and prints the saved number.",
-      'FILE *f=fopen("bill.txt","w");~if(!f) return 1;~@~if(fclose(f)!=0) return 1;~f=fopen("bill.txt","r");~if(!f) return 1;~int bill;~if(fscanf(f,"%d",&bill)==1) printf("%d",bill);~fclose(f);',
-      'fprintf(f,"%d",x);',
+      'FILE *f=fopen("bill.txt","w");~if(!f) return 1;~@~if(fclose(f)!=0) return 1;~f=fopen("bill.txt","r");~if(!f) return 1;~int bill;~int ok=fscanf(f,"%d",&bill)==1;~if(fclose(f)!=0 || !ok) return 1;~printf("%d",bill);',
+      'if (fprintf(f,"%d",x)<0) { fclose(f); return 1; }',
       "fprintf sends the number to the file. Closing the stream finishes the write before reading.",
       [
         [65, 65],
@@ -822,7 +827,7 @@ const tasks = [
     task(
       "Count down recursively",
       "Complete sum so it returns 1 + 2 + … + n. Return 0 when n is zero.",
-      'printf("%d",sum(x));',
+      'if (x < 0 || x > 100) return 1;~printf("%d",sum(x));',
       "if(n<=0) return 0;~return n+sum(n-1);",
       "Return zero to stop the calls. Otherwise add n to the result for the smaller number.",
       [

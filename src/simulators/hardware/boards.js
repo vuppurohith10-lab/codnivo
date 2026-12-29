@@ -355,7 +355,14 @@ void loop() {
   digitalWrite(TRIG, HIGH);
   delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
-  int cm = pulseIn(ECHO, HIGH) / 58.82;
+  unsigned long us = pulseIn(ECHO, HIGH, 30000);
+  if (us == 0) {
+    Serial.println("No echo");
+    digitalWrite(LED, LOW);
+    delay(250);
+    return;
+  }
+  int cm = us / 58.82;
   Serial.println(cm);
   digitalWrite(LED, cm < 30);
   if (cm < 30) tone(BUZZER, 880, 80);

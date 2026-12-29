@@ -688,7 +688,7 @@ void loop() {
   digitalWrite(TRIG, HIGH); delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
 
-  long us = pulseIn(ECHO, HIGH, 30000);
+  unsigned long us = pulseIn(ECHO, HIGH, 30000);
   if (us == 0) {
     Serial.println("No echo");
     digitalWrite(LED, LOW);

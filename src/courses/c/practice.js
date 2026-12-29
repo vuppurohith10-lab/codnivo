@@ -1,3 +1,4 @@
+import {systems} from "./systems.js";
 import {capstone} from "./capstone.js";
 import {cProjects} from "./c-projects.js";
 // Original questions keyed by permanent lesson IDs. Each row has a reference,
@@ -18,7 +19,7 @@ const rows = String.raw`
 12 operator_assignment|If seats starts at 10, what is its value after seats = seats - 2?|8|10|12|C subtracts 2 from 10 and stores 8 back in seats.
 13 io/fprintf|Which format prints 45.5 as 45.50?|%.2f|%.1f|%d|The 2 in %.2f asks for two digits after the decimal point.
 14 operator_arithmetic|You pack 14 eggs into boxes of 6. How many eggs are left over?|2|6|8|Two full boxes hold 12 eggs. The remainder 14 % 6 is 2.
-15 io/fscanf|If scanf reads one whole number successfully with %d, what does it return?|1|0|The number typed|scanf returns the number of items it successfully matched and stored.
+15 string/byte/strtol|Which input passes the whole-line quantity check?|3|3x|101|The parser must stop exactly at the newline and find a number from 1 to 100.
 16 operator_arithmetic|One apple costs 1,250 paise. How much do two apples cost in rupees?|Rs 25|Rs 12.50|Rs 250|Two cost 2,500 paise. Divide by 100 to get rupees.
 17 io/fscanf|Why does the example use %23s for a 24-byte array?|To leave room for the final zero|To require exactly 23 letters|To read 23 words|Each string needs one extra byte for its ending zero.
 18 numeric/math/sqrt|What is the result of sqrt(81)?|9|8|18|The square root is 9 because 9 times 9 is 81.
@@ -62,7 +63,7 @@ const rows = String.raw`
 56 chrono/gmtime|Which time does gmtime give the clock example?|UTC|The computer’s local time|Time since the program started|gmtime converts the time into calendar fields expressed in UTC.
 57 cs1|Which declaration gives cups the whole number 4?|int cups = 4|int cups = 5|char cups[] = "4"|int stores a whole number. The quoted 4 in a character array is text.
 58 io/puts|Which function adds a newline after the text it prints?|puts|printf|getchar|puts adds a newline automatically. With printf, you supply it yourself.
-59 io/fscanf|What does the table program show if you type five instead of 5?|Enter digits|Table 5|Table 0|The %d conversion needs digits. The word five does not match it.
+59 string/byte/strtol|What does the table program show if you type five instead of 5?|Enter digits|Table 5|Table 0|A decimal conversion needs digits. The word five does not match it.
 60 io/fscanf|If you type Meera Rao, which name does the first %15s read?|Meera|Rao|Meera Rao|The conversion stops at the space after Meera.
 61 io/fgetc|Why does the address example stop after the first line?|It checks for a newline|It stops at the first space|It stops after two digits|The loop tests for both a newline and the end of input. A space passes both tests.
 62 io/fgets|With a 16-byte buffer, how many bytes of input can fgets store at most?|15|16|17|One byte must stay available for the zero at the end of the string.
@@ -227,7 +228,7 @@ export const questions = rows
     return { question, answer, options, why, source: reference(key) };
   });
 
-for (const {id,q:[question,answer,a,b,why],reference:source} of [...capstone, ...cProjects]){
+for (const {id,q:[question,answer,a,b,why],reference:source} of [...capstone, ...cProjects, ...systems]){
  const options=[a,b];options.splice(id%3,0,answer);
  questions.push({question,answer,options,why,source});
 }

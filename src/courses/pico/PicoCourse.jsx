@@ -1,3 +1,4 @@
+import ModuleCheck from "../../components/ModuleCheck.jsx";
 import { recordStudy } from "../../data/study.js";
 import { Chip } from "../../components/HardwareArt.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -677,6 +678,7 @@ export default function PicoCourse({
               </div>
             </div>
 
+            <ModuleCheck track="pico" modules={picoModules} index={mod.index} go={go} />
             <h2>{l.heading}</h2>
             <p className="walkthrough">{l.plain}</p>
 

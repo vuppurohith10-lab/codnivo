@@ -1,3 +1,4 @@
+import {systems} from "../courses/c/systems.js";
 import { core, modules, lessons as cLessons } from "../courses/c/catalog.js";
 import { questions } from "../courses/c/practice.js";
 import { assessments } from "../courses/c/assessments.js";
@@ -98,6 +99,12 @@ export const paths = [
     ],
   },
   {
+    id: "systems",
+    title: "C from first program to systems",
+    goal: "Check input and output, design a typed API, then test memory and concurrency boundaries.",
+    steps: [0,11,184,12,13,15,21,32,28,40,62,173,101,185,82,187,188,50,186,51,52,150,193,48,189,192,53,55,194,190,191,195,177].map(id => "c:" + id),
+  },
+  {
     id: "vision",
     title: "Python to computer vision",
     goal: "Use loops and functions, then process camera images on a Raspberry Pi.",
@@ -144,7 +151,13 @@ export function catalog(progress) {
           .toLowerCase(),
       };
       rows.push(row);
-      if (track === "c") continue;
+      if (track === "c") {
+        if (systems.some(s => s.id === id)) {
+          bank.push({ ...questions[id], id: "c:systems:"+id, row,
+            studied: row.done, current: row.current, missed: false });
+        }
+        continue;
+      }
       const [question, answer, b, c, why] = lesson.q;
       const choice = p.answers?.[id];
       bank.push({

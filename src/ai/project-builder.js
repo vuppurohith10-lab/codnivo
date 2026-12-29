@@ -1,3 +1,4 @@
+import { readInt, readNumber } from "../courses/c/input.js";
 // Nivo AI Interactive Sandbox Project Builder
 // Parses natural-language project prompts strictly inside Sandbox mode across the course tracks
 // asks the learner for component values, then builds a conflict-free runnable project.
@@ -490,7 +491,9 @@ function generateArduinoCode(board, parts, values) {
       `digitalWrite(${us.trigPin}, LOW); delayMicroseconds(2);`,
       `digitalWrite(${us.trigPin}, HIGH); delayMicroseconds(10);`,
       `digitalWrite(${us.trigPin}, LOW);`,
-      `long distCm = pulseIn(${us.echoPin}, HIGH) * 0.034 / 2;`,
+      `unsigned long echoUs = pulseIn(${us.echoPin}, HIGH, 30000);`,
+      'if (echoUs == 0) { Serial.println("No echo"); delay(200); return; }',
+      'long distCm = echoUs * 0.034 / 2;',
       'Serial.print("DIST cm = "); Serial.println(distCm);',
     );
   }
@@ -814,18 +817,20 @@ for attempt in range(${samples.length}):
     print("Higher" if guess < target else "Lower")
 ` : `/* ${title} */
 #include <stdio.h>
+${readInt}
 
 int main(void) {
     const int target = ${values.target};
-    int guess;
-    while (scanf("%d", &guess) == 1) {
+    int guess, status;
+    while ((status = read_int(&guess)) == 1) {
+        if (guess < 1 || guess > 100) return 1;
         if (guess == target) {
             puts("Correct!");
             break;
         }
         puts(guess < target ? "Higher" : "Lower");
     }
-    return 0;
+    return status < 0 || fflush(stdout) == EOF || ferror(stdout);
 }`;
     return { title, code, stdin: stdin + "\n" };
   }
@@ -836,12 +841,14 @@ int main(void) {
 int main(void) {
     FILE *log = fopen("log.txt", "w+");
     if (!log) return 1;
-    fprintf(log, "Threshold: %d\\n", ${thresh});
-    rewind(log);
+    int failed = fprintf(log, "Threshold: %d\\n", ${thresh}) < 0;
+    if (!failed && fseek(log, 0, SEEK_SET) != 0) failed = 1;
     char line[64];
-    while (fgets(line, sizeof line, log)) printf("%s", line);
-    fclose(log);
-    return 0;
+    while (!failed && fgets(line, sizeof line, log))
+        if (fputs(line, stdout) == EOF) failed = 1;
+    if (ferror(log)) failed = 1;
+    if (fclose(log) != 0) failed = 1;
+    return failed || fflush(stdout) == EOF || ferror(stdout);
 }`;
     return { title, code, stdin: "" };
   }
@@ -864,17 +871,50 @@ int main(void) {
     return { title, code, stdin: stdin ? stdin + "\n" : "" };
   }
 
-  // C17 Compiler
-  const code =
-    spec.kind === "calculator"
-      ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    double a = 0, b = 0;\n    char op = '+';\n    if (scanf("%lf %c %lf", &a, &op, &b) != 3) return 1;\n    if (op == '+') printf("Result: %.2f\\n", a + b);\n    else if (op == '-') printf("Result: %.2f\\n", a - b);\n    else if (op == '*') printf("Result: %.2f\\n", a * b);\n    else if (op == '/') {\n        if (b == 0) printf("Divide by zero\\n");\n        else printf("Result: %.2f\\n", a / b);\n    }\n    return 0;\n}`
-      : spec.kind === "converter"
-        ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    double c = 0;\n    if (scanf("%lf", &c) != 1) return 1;\n    printf("%.1f C = %.1f F\\n", c, c * 9.0 / 5.0 + 32.0);\n    if (c >= ${thresh}.0) printf("Status: HIGH ALERT\\n");\n    return 0;\n}`
-        : spec.kind === "tracker"
-          ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    int n = ${thresh};\n    double sum = 0, x = 0;\n    for (int i = 0; i < n; i++) {\n        if (scanf("%lf", &x) != 1) return 1;\n        sum += x;\n    }\n    printf("Average: %.2f\\n", sum / n);\n    return 0;\n}`
-          : spec.kind === "banking"
-            ? `/* ${title} */\n#include <stdio.h>\n\nint main(void) {\n    double bal = 0, amt = 0;\n    if (scanf("%lf %lf", &bal, &amt) != 2) return 1;\n    if (amt > bal) printf("Insufficient funds\\n");\n    else printf("Remaining: %.2f\\n", bal - amt);\n    return 0;\n}`
-            : null;
+  // Keep the generated C source self-contained when downloaded.
+  const bodies = {
+    calculator: `double a, b, result;
+    char op[2];
+    if (read_number(&a) != 1 || scanf("%1s", op) != 1 ||
+        read_number(&b) != 1) return 1;
+    switch (op[0]) {
+        case '+': result = a + b; break;
+        case '-': result = a - b; break;
+        case '*': result = a * b; break;
+        case '/':
+            if (b == 0) { puts("Cannot divide by zero"); return 1; }
+            result = a / b;
+            break;
+        default: return 1;
+    }
+    printf("Result: %.2f\\n", result);`,
+    converter: `double c;
+    if (read_number(&c) != 1) return 1;
+    printf("%.1f C = %.1f F\\n", c, c * 9.0 / 5.0 + 32.0);
+    if (c >= ${thresh}.0) puts("Status: HIGH ALERT");`,
+    tracker: `int n = ${thresh};
+    double sum = 0, x;
+    for (int i = 0; i < n; i++) {
+        if (read_number(&x) != 1) return 1;
+        sum += x;
+    }
+    printf("Average: %.2f\\n", sum / n);`,
+    banking: `// Practice only. Use exact minor units for a real ledger.
+    double bal, amt;
+    if (read_number(&bal) != 1 || read_number(&amt) != 1 ||
+        bal < 0 || amt <= 0) return 1;
+    if (amt > bal) puts("Insufficient funds");
+    else printf("Remaining: %.2f\\n", bal - amt);`,
+  };
+  const code = `/* ${title} */
+#include <stdio.h>
+// Use separate tokens. Nonzero magnitudes must be between 1e-9 and 1e9.
+${readNumber}
+
+int main(void) {
+    ${bodies[spec.kind]}
+    return fflush(stdout) == EOF || ferror(stdout);
+}`;
   return { title, code, stdin: stdin ? stdin + "\n" : "" };
 }
 

@@ -1,3 +1,4 @@
+import { inputTrials } from "./courses/c/input.js";
 import Review from "./components/Review.jsx";
 import { recordStudy } from "./data/study.js";
 import { assessments, score, matches } from "./courses/c/assessments.js";
@@ -37,6 +38,7 @@ import {
 import "./styles/fonts.css";
 import "./styles/style.css";
 import "./styles/welcome.css";
+import Chip from "./components/Chip.jsx";
 import Studio from "./components/Studio.jsx";
 import Tutor from "./ai/Tutor.jsx";
 import SandboxProjects, { useSandbox } from "./ai/SandboxProjects.jsx";
@@ -58,6 +60,8 @@ import "./styles/git.css";
 import "./styles/java.css";
 import "./styles/stm32.css";
 import "./styles/lab-shell.css";
+import "./styles/academy.css";
+import ModuleCheck from "./components/ModuleCheck.jsx";
 const LearningHub = lazy(() => import("./components/LearningHub.jsx"));
 const ArduinoCourse = lazy(() => import("./courses/arduino/ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./courses/pico/PicoCourse.jsx"));
@@ -792,11 +796,13 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
   const starter = project?.code ?? lesson.code;
   const sample = project?.stdin ?? lesson.input;
   const inputKey = "stdin_" + key;
+  const trials = !project && !full ? inputTrials[lesson.id] : null;
   const [code, C] = state(() => storageGet(key, starter)),
     [input, I] = state(() => storageGet(inputKey, sample)),
     [busy, B] = state(false),
     [out, O] = state(""),
     [copied, P] = state(false);
+  const trial = trials?.find(([,value]) => value === input);
   useNivoEditor(() => ({
     code,
     diagnostic: out?.match(/^.*(?:error:|warning:).*$/gmi)?.slice(0, 3).join("\n"),
@@ -986,6 +992,14 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
       {!onGrade && (
         <details open={!!lesson.input || full}>
           <summary>Program input (stdin)</summary>
+          {trials && (
+            <div className="inputTrials" role="group" aria-label="Try sample inputs">
+              {trials.map(([label,value])=>
+                <button key={label} type="button" disabled={busy} aria-pressed={input===value}
+                  onClick={()=>{O("");I(value);storageSet(inputKey,value)}}>{label}</button>)}
+              {trial && <p>With the original code · {trial[2]}</p>}
+            </div>
+          )}
           <textarea
             id="c-stdin-input"
             name="stdin"
@@ -995,6 +1009,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
             readOnly={busy}
             onChange={(e) => {
               onEdit?.();
+              O("");
               I(e.target.value);
               storageSet(inputKey, e.target.value);
             }}
@@ -1713,10 +1728,11 @@ function App() {
         <main className="featuredHub">
           <section className="featuredHead blueprint">
             <div>
+              <div className="academyKicker">Codnivo <i/> 9 courses</div>
               <h1 className="featuredTitle">
                 {user ? "Welcome, " + (user.name || "Learner").split(" ")[0] : "Course library"}
               </h1>
-              <p>{resume ? currentActivity : "Write your first C program, then explore a virtual board."}</p>
+              <p>{resume ? currentActivity : "Write your first program, then debug a 3D circuit."}</p>
               <button
                 type="button"
                 className="featuredPrimaryBtn"
@@ -1742,7 +1758,7 @@ function App() {
                 <ArrowRight aria-hidden="true" />
               </button>
             </div>
-            <Studio small />
+            {hubCategory === "all" || hubCategory === "hardware" || hubCategory === "software" ? <Chip /> : <Studio small />}
           </section>
 
           <MotionRail selected={hubCategory}
@@ -2758,6 +2774,7 @@ function App() {
                   </div>
                   <Studio small />
                 </div>
+                {!isGuide && <ModuleCheck track="c" modules={modules} index={m} go={go} />}
                 {l.examples.length > 1 && (
                   <label className="platform variant">
                     Example
@@ -2843,7 +2860,16 @@ function App() {
                       .map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}
                   </p>
                 </div>
-                <pre className="shell lessonCode">{highlight(l.code)}</pre>
+                {l.code.includes("static int read_int(") ? (
+                  <>
+                    <pre className="shell lessonCode">{highlight(l.code.slice(l.code.indexOf("int main(void)")))}</pre>
+                    <details className="sample">
+                      <summary>How read_int validates input · includes and helper</summary>
+                      <p>The editor includes this helper before main. A conversion failure leaves the destination unchanged. Only use it after a return value of 1.</p>
+                      <pre className="shell">{highlight(l.code.slice(0,l.code.indexOf("int main(void)")))}</pre>
+                    </details>
+                  </>
+                ) : <pre className="shell lessonCode">{highlight(l.code)}</pre>}
                 <div className="exampleLinks">
                   <button
                     className="complete"

@@ -1,4 +1,5 @@
 import { lessons as published } from "../src/courses/c/catalog.js";
+import { systems } from "../src/courses/c/systems.js";
 import { capstone } from "../src/courses/c/capstone.js";
 import { cProjects } from "../src/courses/c/c-projects.js";
 import { questions } from "../src/courses/c/practice.js";
@@ -18,14 +19,14 @@ for (const { title, plain, keywords } of published) {
 }
 console.log(
   "Verified learning notes and definitions for",
-  lessons.length + advanced.length + capstone.length + cProjects.length,
+  lessons.length + advanced.length + capstone.length + cProjects.length + systems.length,
   "topics",
 );
 assert.equal(
   questions.length,
-  lessons.length + advanced.length + capstone.length + cProjects.length,
+  lessons.length + advanced.length + capstone.length + cProjects.length + systems.length,
 );
-for (const lesson of [...lessons, ...advanced]) {
+for (const lesson of published) {
   const q = questions[lesson.id];
   assert.ok(q.question.endsWith("?"), lesson.title);
   assert.equal(q.options.length, 3);

@@ -96,6 +96,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/learn/error-paths-and-exit-status</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/learn/a-short-history-of-c</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -476,6 +481,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/learn/signed-and-unsigned-conversions</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/learn/precedence-and-evaluation-order</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -541,6 +551,16 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/learn/macros-and-single-evaluation</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/linker-flags-and-translation-units</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/learn/the-c-preprocessor</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -552,6 +572,11 @@
   </url>
   <url>
     <loc>https://codnivo.in/learn/pointers</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/object-lifetime-and-ownership</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -616,6 +641,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/learn/strict-aliasing-and-type-punning</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/learn/type-aliases</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -641,6 +671,16 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://codnivo.in/learn/struct-apis-and-value-semantics</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/padding-packing-and-bit-fields</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://codnivo.in/learn/malloc</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -652,6 +692,11 @@
   </url>
   <url>
     <loc>https://codnivo.in/learn/realloc</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/flexible-array-members</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -682,6 +727,16 @@
   </url>
   <url>
     <loc>https://codnivo.in/learn/unions</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/variadic-functions-and-promotions</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/object-patterns-and-callback-abis</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -722,6 +777,11 @@
   </url>
   <url>
     <loc>https://codnivo.in/learn/search-a-sorted-list</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://codnivo.in/learn/the-c-memory-model-and-atomics</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
