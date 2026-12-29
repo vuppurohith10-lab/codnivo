@@ -28,22 +28,22 @@
     inject("https://n6wxm.com/vignette.min.js", "12591882");
   }
 
-  function isDesktopAuthScreen() {
+  function isReadyForAds() {
+    if (path !== "/" || window.innerWidth < 960) return true;
+    // On desktop /, keep the login screen clean; start once the learner enters courses.
     return (
-      path === "/" &&
-      window.innerWidth >= 960 &&
-      !!document.querySelector(".launch, .authBox, .login")
+      !document.querySelector(".launch") &&
+      !!document.querySelector(".featuredHub, .wrap, .courseShell, .studyHub, .topbar")
     );
   }
 
   function checkAndStart() {
-    if (!isDesktopAuthScreen()) {
+    if (isReadyForAds()) {
       window.setTimeout(start, 300);
       return;
     }
-    // Keep desktop sign-in header clear; activate once the learner enters courses.
     var obs = new MutationObserver(function () {
-      if (!isDesktopAuthScreen()) {
+      if (isReadyForAds()) {
         obs.disconnect();
         window.setTimeout(start, 300);
       }
