@@ -32,6 +32,7 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      input: { index: "index.html", shell: "shell.html" },
       output: {
         manualChunks(id) {
           if (id.includes("/three/build/three.core")) return "three-core";

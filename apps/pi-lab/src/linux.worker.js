@@ -25,7 +25,7 @@ function output(byte) {
     }, 20);
 }
 
-async function boot(base) {
+async function boot(base, memory) {
   async function image(name) {
     const response = await fetch(base + name, { credentials: "omit" });
     if (!response.ok) throw Error(name);
@@ -40,7 +40,7 @@ async function boot(base) {
     initrd,
     wasm_fn: async (imports) =>
       (await WebAssembly.instantiate(wasm.buffer, imports)).instance.exports,
-    memory_size: 128 << 20,
+    memory_size: (memory === 256 ? 256 : 128) << 20,
     cmdline:
       "console=ttyS0,115200 rdinit=/init tsc=reliable random.trust_cpu=on loglevel=1 acpi=off",
     disable_keyboard: true,
@@ -55,7 +55,7 @@ async function boot(base) {
 }
 
 onmessage = ({ data }) => {
-  if (data.base) boot(data.base).catch(() => postMessage({ failed: true }));
+  if (data.base) boot(data.base, data.memory).catch(() => postMessage({ failed: true }));
   else if (data.pause !== undefined) {
     paused = data.pause;
     if (vm) paused ? vm.stop() : vm.run();

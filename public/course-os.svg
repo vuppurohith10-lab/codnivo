@@ -1,0 +1,21 @@
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#166b85"/><stop offset="1" stop-color="#07162b"/></radialGradient>
+ <linearGradient id="rim"><stop stop-color="#3bcccd"/><stop offset=".51" stop-color="#006482"/><stop offset="1" stop-color="#1b3c76"/></linearGradient>
+ <linearGradient id="surface" x2=".9" y2="1"><stop stop-color="#50e5d4"/><stop offset=".54" stop-color="#1f9ba7"/><stop offset="1" stop-color="#175590"/></linearGradient>
+ <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.4" fill="#a9dfff" opacity=".25"/></pattern>
+ <g id="layer" stroke-linejoin="round" stroke-width="4">
+ <path d="M160 0v16l160 86 160-86V0" fill="url(#rim)" stroke="#4789c5"/>
+ <path d="M160 0l160-86L480 0l-160 86Z" fill="#102e53" stroke="#85eeea"/>
+ </g>
+ <g id="path" stroke="#52cdd4" fill="none" stroke-width="2">
+ <path d="M222 208l-80 42H70L25 274m211-44-130 70H8m180-100H70L0 239m240-61-132-71H20m231 53L68 60H0"/>
+ <circle cx="108" cy="107" r="4"/><circle cx="142" cy="250" r="4"/><circle cx="106" cy="300" r="4"/>
+ </g>
+</defs>
+<rect width="640" height="360" fill="url(#bg)"/><rect width="640" height="360" fill="url(#dots)"/>
+<use href="#path"/><use href="#path" transform="translate(640) scale(-1 1)"/>
+<use href="#layer" y="228"/><use href="#layer" y="174"/><use href="#layer" y="120"/>
+<path d="M171 120l149-79 149 79-149 79Z" fill="url(#surface)"/>
+<g transform="matrix(1 .52 -1 .52 320 120)" fill="none" stroke="#e1fffa" stroke-width="10" stroke-linejoin="round"><path d="M-50-25l32 25-32 25M-5 25h52"/></g>
+</svg>

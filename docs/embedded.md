@@ -35,7 +35,22 @@ The child reports its parent shell's PID. The first word after the command suppl
 
 Try `cat reading` before the file exists. The program asks the kernel to open the path. The kernel reports ENOENT, cat prints an error and returns nonzero. Run `echo 42 > reading`, then `cat reading` and `echo "$?"`. You should see 42 then 0.
 
-**Capstone.** Start a Python circuit. Select **GPIO snapshot** in Linux and run it. Change the input and run again. Save each copy of ~/gpio.tsv under a different name before the next run. Compare them with diff. Explain why a press that ends before the second run may disappear. The snapshot is one-way. No physical pins or account files are mounted.
+**Capstone.** Start a Python circuit. Select **GPIO snapshot** in Linux and run it. Change the input and run again. Save each copy of ~/gpio.tsv under a different name before the next run. Compare them with diff. Explain why a press that ends before the second run may disappear. Inputs are sampled when you click Run Bash. The script can update virtual LEDs during a run. No physical pins or account files are mounted.
+
+**Drive the board from Bash**
+
+1. Stop Python. Open the Traffic light example and select Linux. Choose Blink a wired LED and press Run Bash, then Watch in 3D.
+2. Return to Linux. Try the following script in My script with a wired LED on BCM 17. The read shows the starting value. The later writes change the simulated circuit.
+
+```bash
+echo "Starting level $(gpio_read 17)"
+gpio_write 17 1 || exit 1
+sleep 1
+gpio_write 17 0
+```
+
+3. Try Button input with the Button to LED script. Toggle the button sample and run again. Compare this with [polling and interrupts](https://codnivo.in/?page=os&lesson=72).
+4. Save .sh exports the editor contents. Open .sh loads a text draft without running it. Codnivo adds the simulator helpers to the guest script during Run Bash. These functions are specific to this simulator. Real Pi GPIO requires the appropriate hardware libraries.
 
 **Recovery.** Use Ctrl+C for a busy foreground command. Reset VM discards guest files and starts a clean session. Reloading loses unsaved scripts. Never enter secrets. Use Pi Screen and the transcript above if the guest cannot start. See [rebuild instructions and licenses](../apps/pi-lab/linux/README.md).
 

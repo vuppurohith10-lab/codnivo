@@ -25,7 +25,8 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
   const [initialExample] = useState(exampleName || "Traffic light");
   const frameRef = useRef(null);
   const query = project ? "workspace=" + project.id : "example=" + encodeURIComponent(initialExample);
-  const iframeSrc = "/pi-lab/?embed=1&" + query;
+  const [bash] = useState(()=>new URLSearchParams(location.search).get("bash"));
+  const iframeSrc = "/pi-lab/?embed=1&" + query + (bash ? "&bash=" + encodeURIComponent(bash) : "");
 
   function currentProject() {
     if (project) {
@@ -81,6 +82,7 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
           {liveName && <small>Preset: {liveName}</small>}
         </div>
         <div className="rpiLabActions">
+          <a className="pyBtn ghost" href="/?page=os" target="_blank" rel="noreferrer">OS course</a>
           <span className="rpiIsoBadge" title="Python runs in a separate browser worker">
             <ShieldCheck aria-hidden="true" />
             Python worker

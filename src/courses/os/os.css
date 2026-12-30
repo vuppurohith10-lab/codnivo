@@ -1,0 +1,527 @@
+.osCourse {
+  display: grid;
+  grid-template-columns: 282px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 62px);
+  width: min(1170px, 94%);
+  margin: 30px auto 80px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.osCourse svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.osCourse button,
+.osCourse select,
+.osCourse a {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  border-radius: 9px;
+  padding: 8px 13px;
+  line-height: 1.4;
+}
+.osCourse select,
+.osCourse button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.osCourse button:hover:not(:disabled) {
+  background: var(--soft);
+  border-color: var(--muted);
+}
+.osCourse a {
+  color: var(--accent);
+  padding: 4px 0;
+}
+.osCourse .osPrimary {
+  background: #086355;
+  color: white;
+  border-color: transparent;
+}
+.osCourse .osPrimary:hover:not(:disabled) {
+  background: #08493f;
+  color: white;
+}
+.osRail,
+.osQuiz,
+.osMachine {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 18px;
+}
+.osRail {
+  position: sticky;
+  top: 90px;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  padding: 15px;
+  scrollbar-width: thin;
+}
+.osRail select {
+  display: none;
+}
+.osIdentity,
+.osControls,
+.osLine,
+.osMachine strong,
+.osCrumb,
+.osQuiz > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.osIdentity {
+  flex-wrap: nowrap;
+  line-height: 1.38;
+}
+.osIdentity img {
+  width: 58px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.osIdentity small {
+  display: block;
+  color: var(--muted);
+}
+.osRail progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #17977d;
+}
+.osList b,
+.osCrumb,
+.osQuiz > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 17px 0 6px;
+}
+.osList button {
+  justify-content: flex-start;
+  width: 100%;
+  border: 1px solid transparent;
+  padding: 7px;
+  font-weight: 500;
+  text-align: left;
+  font-size: 13px;
+}
+.osList span {
+  font: 12px monospace;
+  color: var(--muted);
+  min-width: 17px;
+}
+.osList button[aria-current] {
+  background: #d9f8ec;
+  color: #104e45;
+  font-weight: 700;
+}
+.osList button[aria-current] span {
+  color: inherit;
+}
+.osLesson {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.osCrumb,
+.osQuiz > b {
+  margin: 0;
+  color: var(--accent);
+  flex-wrap: wrap;
+}
+.osLesson h1 {
+  font-size: clamp(26px, 3.2vw, 41px);
+  line-height: 1.14;
+  letter-spacing: -0.036em;
+  margin: 10px 0 12px;
+  color: var(--ink);
+}
+.osLesson p {
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 10px 0 18px;
+  color: inherit;
+}
+.osLine {
+  justify-content: space-between;
+}
+.osModel {
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 80% 0%, #174051, transparent 70%), #0c1b2d;
+  color: #ecf5ff;
+  padding: clamp(14px, 2.3vw, 26px);
+  margin-top: 22px;
+}
+.osModel .osLine {
+  margin-bottom: 14px;
+}
+.osModel span,
+.osModel small {
+  font: 13px monospace;
+  color: #b7d5e1;
+  white-space: pre-wrap;
+}
+.osModel select,
+.osControls button {
+  background: #1a3247;
+  color: white;
+  border-color: #486476;
+}
+.osControls button:hover:not(:disabled) {
+  color: white;
+  background: #224b59;
+}
+.osControls button:first-child {
+  background: #80eed0;
+  color: #083b37;
+}
+.osControls input {
+  flex: 1;
+  min-width: 58px;
+  width: 60px;
+  accent-color: #80eed0;
+  cursor: pointer;
+}
+.osCells {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+.osCells div {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 68px;
+  padding: 6px 0;
+  line-height: 1.25;
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-weight: 650;
+  border-radius: 10px;
+  border: 1px solid #365671;
+  background: #182f46;
+  transition:
+    background 0.24s ease,
+    transform 0.24s ease;
+}
+.osCells div[data-job="A"] {
+  background: #234b76;
+}
+.osCells div[data-job="B"] {
+  background: #604480;
+}
+.osCells div[data-job="C"] {
+  background: #0f645e;
+}
+.osCells div[data-focus="true"] {
+  background: #114d4f;
+  border-color: #7fe8d1;
+  box-shadow: inset 0 -3px #75e4cb;
+  transform: translateY(-3px);
+  color: #9affea;
+}
+.osModel p {
+  min-height: 3.2em;
+  color: #d5e7f4;
+  font-size: 15px;
+}
+.osTask {
+  background: var(--soft);
+  border-left: 3px solid var(--accent);
+  padding: 12px 17px;
+  margin: 18px 0;
+  border-radius: 0 10px 10px 0;
+}
+.osTask b {
+  margin-right: 8px;
+}
+.osMachine iframe {
+  width: 100%;
+  height: 655px;
+  display: block;
+  border: 0;
+  border-radius: 12px;
+}
+.osMachine p,
+.osQuiz p {
+  font-size: 14px;
+  margin: 9px 0;
+}
+.osMachine .osLite {
+  font-size: 13px;
+  min-height: 32px;
+}
+.osMachine pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  background: #101a2a;
+  color: #deeff6;
+  padding: 15px;
+  border-radius: 12px;
+  margin: 14px 0 0;
+  font: 14px/1.6 monospace;
+}
+.osQuiz {
+  margin-top: 18px;
+}
+.osQuiz h2 {
+  font-size: 19px;
+  line-height: 1.35;
+  margin: 7px 0 14px;
+}
+.osQuiz button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.osNext {
+  margin: 15px 0;
+}
+@media (max-width: 900px) {
+  .osCourse {
+    display: block;
+    max-width: 760px;
+    margin-top: 14px;
+  }
+  .osRail {
+    position: static;
+    max-height: none;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    padding: 12px;
+  }
+  .osIdentity img {
+    width: 42px;
+    height: 42px;
+  }
+  .osRail progress,
+  .osList {
+    display: none;
+  }
+  .osRail select {
+    display: block;
+    grid-column: 1/-1;
+    width: 100%;
+    grid-row: 2;
+  }
+  .osRail a {
+    font-size: 12px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 540px) {
+  .osRail a svg {
+    display: none;
+  }
+  .osLesson p {
+    font-size: 14px;
+  }
+  .osMachine,
+  .osQuiz {
+    padding: 12px;
+  }
+
+  .osControls,
+  .osCells {
+    gap: 5px;
+  }
+  .osControls button {
+    padding: 7px;
+    gap: 4px;
+  }
+  .osCells:not(.osTicks) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+  .osCells:not(.osTicks) div:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .osTicks {
+    gap: 2px;
+  }
+  .osTicks div {
+    border-radius: 4px;
+  }
+  .osCells div {
+    min-height: 46px;
+  }
+  .osModel p {
+    min-height: 4.8em;
+  }
+  .osQuiz button {
+    width: 100%;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .osCells div {
+    transition: none;
+    transform: none !important;
+  }
+}
+.osCourse .osModel .osLine strong {
+  color: #e4f7ff;
+  letter-spacing: 0;
+  font-size: 16px;
+}
+.osCells div svg {
+  height: 23px;
+  width: 23px;
+  margin: 6px 0;
+  color: #96cbd9;
+}
+.osCourse .osMachine .osLine strong {
+  letter-spacing: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+@media (max-width: 650px) {
+  .osCourse .osMachine iframe {
+    height: 785px;
+  }
+}
+.osCourse .osWatch {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  gap: 6px;
+}
+.osWorked {
+  margin: 14px 0 18px;
+  padding: 14px 18px;
+  border-left: 3px solid #1ab090;
+  border-radius: 0 12px 12px 0;
+  background: var(--panel);
+}
+.osWorked b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.osCourse .osWorked p {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.osList details,
+.osMachine .osScript {
+  border: 0;
+  padding: 0;
+  margin: 6px 0;
+  background: none;
+  color: var(--ink);
+}
+.osList summary,
+.osScript summary {
+  font-size: 14px;
+  cursor: pointer;
+  line-height: 1.5;
+  padding: 9px 0;
+  font-weight: 650;
+}
+.osList summary small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.osList details[open] summary {
+  color: var(--accent);
+}
+.osModel .osLine select {
+  max-width: 100%;
+}
+.osModel .osMetrics {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.osModel .osMetrics small {
+  color: #a6ffdf;
+}
+@media (max-width: 540px) {
+  .osCourse .osWorked p {
+    font-size: 14px;
+  }
+  .osCourse .osWatch {
+    min-height: 28px;
+  }
+  .osLesson > .osLine:first-child {
+    gap: 3px;
+  }
+}
+.osArrivals {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.osArrivals label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.osArrivals select {
+  max-width: 100%;
+}
+.osList summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: start;
+}
+.osList summary:before {
+  content: "▸";
+  font-size: 14px;
+}
+.osList details[open] summary:before {
+  content: "▾";
+}
+.osList summary span {
+  font: inherit;
+  color: inherit;
+}
+.osList summary small {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.osLesson .osField {
+  margin: -10px 0 18px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel);
+  padding: 0 15px;
+  border-radius: 12px;
+}
+.osField summary {
+  cursor: pointer;
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.osLesson .osField p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+.osLesson a.osPiLink {
+  margin-top: 8px;
+  justify-content: flex-start;
+  line-height: 1.6;
+}

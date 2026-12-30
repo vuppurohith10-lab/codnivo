@@ -10,6 +10,7 @@ import { rpiLessons, rpiModules } from "../courses/rpi/rpi-course.js";
 import { gitLessons, gitModules } from "../courses/git/git-course.js";
 import { javaLessons, javaModules } from "../courses/java/java-course.js";
 import { stm32Lessons, stm32Modules } from "../courses/stm32/stm32-course.js";
+import { osSequence, osModules } from "../courses/os/os-course.js";
 
 export const tracks = [
   ["c", "C Programming", core, modules],
@@ -21,6 +22,7 @@ export const tracks = [
   ["pico", "Raspberry Pi Pico", picoLessons, picoModules],
   ["stm32", "STM32 Nucleo", stm32Lessons, stm32Modules],
   ["rpi", "Raspberry Pi 4", rpiLessons, rpiModules],
+  ["os", "Operating Systems", osSequence, osModules],
 ];
 
 export const paths = [
@@ -130,6 +132,12 @@ export const paths = [
       "rpi:21",
       "rpi:22",
     ],
+  },
+  {
+    id: "os",
+    title: "Operating systems and embedded Linux",
+    goal: "Trace a system call, inspect Linux processes and build a Bash event logger.",
+    steps: osSequence.map(l => "os:" + l.id),
   },
 ];
 

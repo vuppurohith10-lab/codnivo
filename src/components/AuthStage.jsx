@@ -11,6 +11,7 @@ const tracks = [
   [Cpu, "Pi Pico", "pico"],
   [Cpu, "STM32", "stm32"],
   [Layers, "Raspberry Pi 4", "rpi"],
+  [Terminal, "OS & Linux", "os"],
 ];
 
 export function AuthHeroShowcase() {

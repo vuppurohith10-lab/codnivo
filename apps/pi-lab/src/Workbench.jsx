@@ -247,8 +247,9 @@ export default function Workbench({
     screenActionRef = useRef(),
     bootTimer = useRef();
   editor.current = edit;
-  const [linux, openLinux] = useState(false);
-  const [view, setView] = useState("3d");
+  const [bashRunning,setBashRunning]=useState(false);
+  const [linux, openLinux] = useState(()=>new URLSearchParams(location.search).has("bash"));
+  const [view, setView] = useState(linux ? "linux" : "3d");
   useEffect(() => {
     if (
       parts.some((p) => p.kind === "camera") &&
@@ -558,7 +559,7 @@ export default function Workbench({
         </h2>
         <span className={"state " + sim.status} role="status">
           <i />
-          {sim.status}
+          {bashRunning && !sim.active ? "Bash running" : sim.status}
         </span>
         <Selection className="view-switch" value={view}>
           <button
@@ -717,6 +718,10 @@ export default function Workbench({
               levels={sim.levels}
               parts={parts.filter(isGPIO)}
               pressed={sim.pressed}
+              pythonActive={sim.active}
+              setPin={sim.setManualPin}
+              watchBoard={failed?undefined:()=>setView("3d")}
+              onRunning={setBashRunning}
             />
           </React.Suspense>
         </LinuxBoundary>
@@ -859,7 +864,7 @@ export default function Workbench({
                     </small>
                   </span>
                 </button>
-                {signals && sim.status==="Running" && view==="3d" && <LevelTrace pin={p.pin} level={level}/>}
+                {signals && (sim.status==="Running" || bashRunning) && view==="3d" && <LevelTrace pin={p.pin} level={level}/>}
                 <button
                   className="part-btn"
                   title="Component settings"

@@ -323,3 +323,6 @@
     transform: translateY(14px) rotate(-3deg) scale(0.95);
   }
 }
+@media(min-width:971px){
+  .authTracks a:last-child:nth-child(3n + 1){grid-column:1 / -1;justify-content:center;}
+}

@@ -130,8 +130,14 @@ try {
   await page.waitForTimeout(1100);
   await click("Ctrl+C");
   await ready();
-  await click("Reset VM");
+  const memory = lab.getByLabel("Linux memory");
+  await memory.selectOption("256");
+  await click("Cancel");
+  assert.equal(await memory.inputValue(), "128");
+  await memory.selectOption("256");
+  await click("Restart with 256 MiB");
   await ready();
+  await run("awk '/^MemTotal:/{if ($2 > 131072) print \"medium-ready\"}' /proc/meminfo", /medium-ready/);
   await run("[[ ! -f token ]] && echo fresh-$((5+3))", /fresh-8/);
   if (!live) {
     await page.route("**/linux/root.bin", (route) => route.abort());

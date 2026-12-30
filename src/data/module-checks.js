@@ -1,6 +1,8 @@
 // One worked investigation per module, in syllabus order. Each starts with
 // a concrete model, asks for a prediction, then explains the failure case.
+import { osModules } from "../courses/os/os-course.js";
 export const investigations = {
+  os: osModules.map(m => m.challenge),
   c: [
     [
       "Separate program output from its exit status.",

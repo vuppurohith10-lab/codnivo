@@ -64,6 +64,8 @@ import "./styles/stm32.css";
 import "./styles/lab-shell.css";
 import "./styles/academy.css";
 import ModuleCheck from "./components/ModuleCheck.jsx";
+import { osLessons } from "./courses/os/os-course.js";
+const OsCourse = lazy(() => import("./courses/os/OsCourse.jsx"));
 const LearningHub = lazy(() => import("./components/LearningHub.jsx"));
 const ArduinoCourse = lazy(() => import("./courses/arduino/ArduinoCourse.jsx"));
 const PicoCourse = lazy(() => import("./courses/pico/PicoCourse.jsx"));
@@ -288,7 +290,7 @@ function parseUrlRoute() {
       : null;
   const pageParam = q.get("page");
   const page =
-    pageParam === "git"
+    pageParam === "os" ? "OS" : pageParam === "git"
       ? "Git"
       : pageParam === "java"
         ? "Java"
@@ -314,14 +316,14 @@ function parseUrlRoute() {
   const hasDeepLink =
     (lessonId !== null && !!lessons[lessonId]) ||
     labId !== null ||
-    ["compiler", "bookmarks", "arduino", "esp32", "pico", "python", "rpi", "git", "java", "stm32", "library"].includes(pageParam);
+    ["compiler", "bookmarks", "arduino", "esp32", "pico", "python", "rpi", "git", "java", "stm32", "library", "os"].includes(pageParam);
   return {
     labId:
       page === "Pico" && picoLessons[labId ?? lessonId]
         ? (labId ?? lessonId)
         : null,
     lessonId:
-      page === "Pico"
+      page === "OS" ? (osLessons[lessonId ?? labId]?.id ?? null) : page === "Pico"
         ? null
         : page === "Git"
           ? (lessonId !== null && gitLessons[lessonId] ? lessonId : 0)
@@ -368,7 +370,7 @@ function buildUrl(page, lessonId, tab, track = null) {
     )
       q.set("track", track);
   } else if (page === "Bookmarks") q.set("page", "bookmarks");
-  else if (page === "Git" || page === "Java") {
+  else if (page === "Git" || page === "Java" || page === "OS") {
     q.set("page", page.toLowerCase());
     if (Number.isInteger(lessonId) && lessonId >= 0) q.set("lesson", String(lessonId));
     if (tab && tab !== "lesson") q.set("tab", tab);
@@ -1073,7 +1075,7 @@ function App() {
     if (initialRoute.page === "Git") return "git";
     if (initialRoute.page === "Java") return "java";
     if (initialRoute.page === "STM32") return "stm32";
-    if (initialRoute.page === "RPi") return "rpi";
+    if (initialRoute.page === "RPi" || initialRoute.page === "OS") return "rpi";
     if (initialRoute.page === "Python") return "python";
     if (initialRoute.page === "Arduino") return "arduino";
     if (initialRoute.page === "Pico") return "pico";
@@ -1157,6 +1159,16 @@ function App() {
     setActiveTrack("rpi");
     V("Compiler");
     syncUrl("Compiler", rpiId, "lesson", false, "rpi");
+    window.scrollTo(0, 0);
+  }
+  const [osProgress, setOsProgress] = state(() => readTrack("codnivo_os_progress", osLessons));
+  const [osId, setOsId] = state(() => initialRoute.page === "OS" ? (initialRoute.lessonId ?? osProgress.current) : osProgress.current);
+  function openOS(n = osId) {
+    setDemo(null);
+    setActiveTrack("rpi");
+    setOsId(n);
+    V("OS");
+    syncUrl("OS", n, "lesson");
     window.scrollTo(0, 0);
   }
   const [gitProgress, setGitProgress] = state(() => readTrack("codnivo_git_progress", gitLessons));
@@ -1455,7 +1467,10 @@ function App() {
         setFindTrack(history.state?.findTrack || "");
       }
       navigated.current = true;
-      if (route.page === "Git") {
+      if (route.page === "OS") {
+        setActiveTrack("rpi");
+        setOsId(route.lessonId ?? readTrack("codnivo_os_progress", osLessons).current);
+      } else if (route.page === "Git") {
         setActiveTrack("git");
         setGitId(route.lessonId ?? readTrack("codnivo_git_progress", gitLessons).current);
         setGitTab(route.tab);
@@ -1567,9 +1582,10 @@ function App() {
       : page === "Library" ? ({ learning: "My learning", find: "Find lessons", notes: "Notes and labs", contact: "Contact" }[hubCategory] || "Course library")
       : page === "Compiler" ? "Sandbox · " + activeTrack.toUpperCase()
       : page === "Course" ? "C · " + l.title
+      : page === "OS" ? "Operating Systems · " + osLessons[osId].title
       : page === "RPi" ? "Raspberry Pi 4" : page;
     document.title = title + " | Codnivo";
-  }, [signedOut, page, hubCategory, activeTrack, l.title]);
+  }, [signedOut, page, hubCategory, activeTrack, l.title, osId]);
   // A deep link should never instantiate the sign-in scene while /me is pending.
   if (signedOut && !cfg.ready && initialRoute.hasDeepLink)
     return <main role="status" className="routeLoading"><img src="/mark.svg" alt="" /> Opening Codnivo…</main>;
@@ -1599,6 +1615,7 @@ function App() {
     if (track === "c") return go(item);
     if (track === "python") return openPython(item);
     if (track === "java") return openJava(item);
+    if (track === "os") return openOS(item);
     if (track === "git") return openGit(item);
     if (track === "stm32") return openStm32(item);
     if (track === "rpi") return openRpi(item);
@@ -1614,6 +1631,7 @@ function App() {
   }
   function navigate(name) {
     setDemo(null);
+    if (name === "OS") return openOS();
     if (name === "Git") return openGit();
     if (name === "Java") return openJava();
     if (name === "STM32") return openStm32();
@@ -1647,6 +1665,7 @@ function App() {
     ["Python", CodeXml, "Python"],
     ["Java", CodeXml, "Java"],
     ["Git", CodeXml, "Git"],
+    ["OS", Terminal, "OS · Linux"],
     ["Arduino", Cpu, "Arduino"],
     ["ESP32", Cpu, "ESP32"],
     ["Pico", Cpu, "Pico"],
@@ -1673,7 +1692,7 @@ function App() {
               <option value="" disabled>Jump to</option>
               {["Software", "Hardware labs"].map((category, i) => (
                 <optgroup key={category} label={category}>
-                  {(i ? courseOptions.slice(4) : courseOptions.slice(0, 4)).map(([name, , text]) => (
+                  {(i ? courseOptions.slice(5) : courseOptions.slice(0, 5)).map(([name, , text]) => (
                     <option key={name} value={name}>{text}</option>
                   ))}
                 </optgroup>
@@ -1731,7 +1750,7 @@ function App() {
         <main className="featuredHub">
           <section className="featuredHead blueprint">
             <div>
-              <div className="academyKicker">Codnivo <i/> 9 courses</div>
+              <div className="academyKicker">Codnivo <i/> {courseOptions.length} courses</div>
               <h1 className="featuredTitle">
                 {user ? "Welcome, " + (user.name || "Learner").split(" ")[0] : "Course library"}
               </h1>
@@ -1766,7 +1785,7 @@ function App() {
 
           <div className="galleryKpiStrip" aria-label="Curriculum overview">
             <div>
-              <b>{progressionStats().trackCount}</b>
+              <b>{courseOptions.length}</b>
               <span>Full tracks</span>
             </div>
             <div>
@@ -1779,7 +1798,7 @@ function App() {
                   (espMeta?.length ?? 26) +
                   picoLessons.length +
                   stm32Lessons.length +
-                  rpiLessons.length}
+                  rpiLessons.length + osLessons.length}
               </b>
               <span>Core lessons &amp; labs</span>
             </div>
@@ -1988,6 +2007,16 @@ function App() {
                   total={gitLessons.length}
                   unit="lessons"
                 />
+              </CourseCard>
+            )}
+            {(hubCategory === "all" || hubCategory === "software") && (
+              <CourseCard type="button" className="featuredCard os" onClick={() => openOS()}>
+                <div className="featuredCardMedia">
+                  <img src="/course-os.svg" alt="" loading="lazy" />
+                  <div className="featuredCardSheen" aria-hidden="true" />
+                </div>
+                <TrackInfo title="Operating Systems" description="Step through CPU scheduling and paging. Boot Linux and write Bash scripts."
+                  completed={osProgress.done.length} total={osLessons.length} unit="lessons" />
               </CourseCard>
             )}
             {(hubCategory === "all" || hubCategory === "hardware") && (
@@ -2337,6 +2366,10 @@ function App() {
           )}
 
         </main>
+      ) : page==="OS" ? (
+        <Suspense fallback={<main className="standalone" role="status">Loading Operating Systems…</main>}>
+          <OsCourse id={osId} onOpen={openOS} progress={osProgress} onProgress={setOsProgress} />
+        </Suspense>
       ) : page==="Git" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Git &amp; GitHub course…</main>}>
           <GitCourse initialLesson={gitId} initialTab={gitTab} onRoute={(n, t) => { setGitId(n); setGitTab(t); syncUrl("Git", n, t, true); }} onProgress={setGitProgress} learnerKey={user?.email?.toLowerCase() || "guest"} learnerName={user?.name || ""} isGuest={!user} />
@@ -3351,6 +3384,7 @@ function App() {
           <a href="/syllabus/python">Python Syllabus</a>
           <a href="/syllabus/java">Java Syllabus</a>
           <a href="/syllabus/git">Git Syllabus</a>
+          <a href="/syllabus/os">Operating Systems Syllabus</a>
           <a href="/syllabus/arduino">Arduino Syllabus</a>
           <a href="/syllabus/esp32">ESP32 Syllabus</a>
           <a href="/syllabus/pico">Pico Syllabus</a>

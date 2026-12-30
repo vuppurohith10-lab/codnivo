@@ -138,3 +138,7 @@
     min-height: 480px;
   }
 }
+
+.rpiBashGuide { margin:16px 0;padding:14px 18px;background:var(--soft);border-radius:12px;line-height:1.6 }
+.rpiBashGuide summary { cursor:pointer;font-weight:650;color:var(--accent) }
+.rpiBashGuide a { color:var(--accent);font-weight:600;padding:0 }

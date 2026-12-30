@@ -166,7 +166,9 @@ function App() {
       if (!menubar.current.contains(e.target)) setMenu("");
     };
     const keys = (e) => {
-      if (modal) return;
+      // Linux has its own editor shortcuts. Never start Python through
+      // the window capture handler while typing a shell command.
+      if (modal || e.target.closest?.(".linuxLab")) return;
       if (e.key === "Escape") {
         setMenu("");
         setFull(false);
@@ -492,6 +494,11 @@ function App() {
               open files.
             </p>
             <p>
+              <b>Run Bash.</b> Open Linux and select a script. Stop Python before writing LEDs.
+              Run Bash takes a snapshot of the GPIO pins. Choose Watch in 3D to see LED changes.
+              Return to Linux to interrupt a loop with Ctrl+C. Save .sh downloads the editable script.
+            </p>
+            <p>
               <b>Explore the board.</b> Drag to rotate, right-drag to pan, and
               scroll or pinch to zoom. Select a header pin to inspect it in
               Pinout. Signals highlights wire activity and shows the last six seconds of displayed GPIO levels on wide component cards.
@@ -520,8 +527,7 @@ function App() {
               <b>Libraries.</b> Common GPIO Zero, RPi.GPIO, spidev, SMBus,
               CircuitPython and Picamera calls connect to virtual hardware.
               NumPy, Pillow and OpenCV run in the Python worker. The desktop is
-              simulated. Electrical faults, kernel drivers and Linux processes
-              are outside the model.
+              simulated. The Linux tab boots a separate x86 guest with real processes. Pi hardware drivers and electrical faults are outside this model.
             </p>
           </div>
         </Dialog>

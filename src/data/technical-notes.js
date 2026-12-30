@@ -1,3 +1,5 @@
+import { osModules } from "../courses/os/os-course.js";
+export const osModuleNotes = osModules.map(m => ({ summary: m.challenge[0] }));
 import {seatCount} from "../courses/c/input.js";
 import {guides} from "../simulators/hardware/component-guides.js";
 // Plain-English technical notes for every C17 (21 modules) and Arduino Uno R3 (12 modules) module.

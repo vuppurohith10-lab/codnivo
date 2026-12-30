@@ -21,11 +21,11 @@ const { rows, bank } = catalog({
     answers: { 0: "wrong" },
   },
 });
-assert.equal(rows.length, 473);
-assert.equal(paths.length, 10);
-assert.equal(tracks.length, 9);
+assert.equal(rows.length, 557);
+assert.equal(paths.length, 11);
+assert.equal(tracks.length, 10);
 for (const row of rows) assert.ok(row.topic && Number.isInteger(row.module), row.key);
-assert.equal(bank.length, 412);
+assert.equal(bank.length, 496);
 assert.equal(new Set(bank.map((q) => q.id)).size, bank.length);
 for (const [id] of tracks)
   assert.ok(bank.filter((q) => q.row.track === id).length >= 5);

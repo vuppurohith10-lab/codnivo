@@ -24,11 +24,11 @@ try {
     "Page overflow " + page.url());
   await page.goto(base + "/?page=library&view=learning");
   await page.getByLabel("Weekly study goal").waitFor();
-  assert.equal(await page.locator(".trackProgress").count(), 9);
+  assert.equal(await page.locator(".trackProgress").count(), 10);
   assert.equal(await page.locator(".studio canvas").count(), 0);
   await fit();
   await tab("All").click();
-  assert.equal(await page.locator(".featuredCard").count(), 9);
+  assert.equal(await page.locator(".featuredCard").count(), 10);
   for (const [track, pageName, index] of [["git", "Git", 0], ["java", "Java", 0], ["stm32", "STM32", 0]]) {
     console.log("Checking", track);
     await page.getByLabel("Switch course").selectOption(pageName);

@@ -100,7 +100,7 @@ function BoardGuide({ lesson }) {
       <details className="picoGuide rpiGuide">
         <summary>Using a real Raspberry Pi 4 · setup &amp; 3.3V wiring safety</summary>
         <p>
-          These labs run Python directly on Raspberry Pi OS (Linux). Every GPIO pin
+          The browser runs Python in WebAssembly and offers a separate x86 Linux lab. On a physical Pi running Raspberry Pi OS, each GPIO pin
           operates strictly at <b>3.3V logic</b> and is <b>not 5V tolerant</b>. Shut down
           cleanly (<code>sudo poweroff</code>) before unplugging power and disconnect
           power while wiring.
@@ -679,6 +679,13 @@ export default function RpiCourse({
               </h2>
               <p>{l.detail}</p>
             </div>
+
+            <details className="rpiBashGuide">
+              <summary>Try Bash with this circuit</summary>
+              <p>Open <b>Linux</b> below. Wait for Ready, select <b>Processes</b> and press <b>Run Bash</b>. Run twice. The script gets a new process ID each time while its parent shell stays open.</p>
+              <p>With an LED wired, stop Python and select <b>Blink a wired LED</b>. Run the script and choose <b>Watch in 3D</b>. Change the sleep interval to see how timing changes. The x86 guest controls virtual LEDs using simulator helpers.</p>
+              <a href="/?page=os&lesson=72" target="_blank" rel="noreferrer">Explore how short button presses can be missed</a>
+            </details>
 
             <RpiLab key={"rpi-lab-" + l.id} exampleName={l.simExample} code={l.code} />
 

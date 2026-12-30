@@ -1,3 +1,4 @@
+import { osModules, osLessons, sources, videoUrl, timecode } from "../src/courses/os/os-course.js";
 import { picoLessons, picoModules, picoStages } from "../src/courses/pico/pico-course.js";
 import {
   pythonLessons,
@@ -211,7 +212,7 @@ const headerHtml = (ctaHref = "/?lesson=0", ctaText = "Start learning") => `
 const footerHtml = `<aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
   <div>
     <strong>Support Codnivo</strong>
-    <span>Help keep all 9 courses and 3D embedded simulators free for learners.</span>
+    <span>Help keep all 10 courses and 3D embedded simulators free for learners.</span>
   </div>
   <a class="coffeeBtn" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee →</a>
 </div></aside>
@@ -640,10 +641,10 @@ const syllabusHub = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Embedded Systems Syllabus — C, Arduino, ESP32 &amp; Pico | Codnivo</title>
+    <title>Course syllabi · Programming, operating systems and electronics | Codnivo</title>
     <meta
       name="description"
-      content="Choose your syllabus separately: C17 (${modules.length} modules, ${core.length} lessons), Arduino Uno R3 (${arduinoModules.length} modules, ${arduinoLessons.length} labs), Raspberry Pi Pico (${picoLessons.length} labs), or ESP32 DevKit V1 (${esp32Modules.length} modules, ${esp32Lessons.length} labs)."
+      content="Explore Codnivo’s courses in programming, Git, operating systems, Bash and embedded electronics. Browse lessons and open interactive browser labs."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${site}/syllabus" />
@@ -656,7 +657,7 @@ const syllabusHub = `<!doctype html>
       ${headerHtml("/?page=library", "Open Dashboard")}
       <span class="badge">Learn Embedded Systems from Scratch</span>
       <h1>Choose a Syllabus</h1>
-      <p>Choose C, Python 3, Java, Git &amp; GitHub, Arduino Uno R3, ESP32, Raspberry Pi Pico, STM32 Nucleo-F401RE, or Raspberry Pi 4. Each track has its own syllabus and interactive lab.</p>
+      <p>Choose C, Python 3, Java, Git &amp; GitHub, Operating Systems, Arduino Uno R3, ESP32, Raspberry Pi Pico, STM32 Nucleo-F401RE, or Raspberry Pi 4. Each track has its own syllabus and interactive lab.</p>
       <div class="chooser">
         <a class="trackCard" href="/syllabus/c">
           <span class="badge">Track 1 · Software Foundations</span>
@@ -711,6 +712,12 @@ const syllabusHub = `<!doctype html>
           <h2>STM32 Nucleo-F401RE Syllabus</h2>
           <p>${stm32Lessons.length} labs across ${stm32Modules.length} modules — HAL GPIO, USART2, 12-bit ADC, timers/PWM, I2C, EXTI, DMA, IWDG &amp; Flash.</p>
           <span class="go">View STM32 Syllabus (${stm32Modules.length} modules) →</span>
+        </a>
+        <a class="trackCard" href="/syllabus/os">
+          <span class="badge">Track 10 · Linux</span>
+          <h2>Operating Systems Syllabus</h2>
+          <p>${osLessons.length} lessons covering processes, synchronization, memory, storage, Bash and embedded Linux.</p>
+          <span class="go">View Operating Systems Syllabus →</span>
         </a>
       </div>
       ${footerHtml}
@@ -894,6 +901,7 @@ const sitemapEntries = [
   { loc: `${site}/syllabus/rpi`, priority: "0.9" },
   { loc: `${site}/syllabus/git`, priority: "0.9" },
   { loc: `${site}/syllabus/java`, priority: "0.9" },
+  { loc: `${site}/syllabus/os`, priority: "0.9" },
   { loc: `${site}/syllabus/stm32`, priority: "0.9" },
   { loc: `${site}/learn/`, priority: "0.9" },
   { loc: `${site}/contact`, priority: "0.5" },
@@ -1062,17 +1070,23 @@ writeFileSync(path.join(syllabusDir, "rpi.html"), syllabusRpi);
 function buildExtraSyllabus(slug, title, badge, intro, stageList, modList, launchHref, launchLabel) {
   const sections = stageList.map(([stageName, summary], sIdx) => {
     const mods = modList.filter((m) => m.stage === sIdx).map((m) => {
-      const items = m.items.map((item) => `<li><a href="/?page=${slug}&amp;${slug === "stm32" ? "lab" : "lesson"}=${item.id}">${esc(item.title)}</a></li>`).join("\n            ");
-      return `<section class="mod"><h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3><p>${esc(m.goal)}</p><ul class="grid">${items}</ul></section>`;
+      const items = m.items.map((item) => `<li><a href="/?page=${slug}&amp;${slug === "stm32" ? "lab" : "lesson"}=${item.id}">${esc(item.title)}</a>${slug === "os" && item.seconds !== undefined ? ` <a href="${esc(videoUrl(item.seconds))}" target="_blank" rel="noreferrer">Video · ${timecode(item.seconds)}</a>` : ""}</li>`).join("\n            ");
+      return `<section class="mod"><h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3><p>${esc(m.goal)}</p><ul class="grid">${items}</ul>${slug === "os" ? m.refs.map(k => `<a href="${esc(sources[k][1])}">${esc(sources[k][0])}</a>`).join(" · ") : ""}</section>`;
     }).join("\n");
     return `<section><h2>Stage ${sIdx + 1}: ${esc(stageName)}</h2><p>${esc(summary)}</p>${mods}</section>`;
   }).join("\n");
-  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${esc(title)} — Codnivo</title><meta name="description" content="${esc(intro)}" /><meta name="robots" content="index, follow" /><link rel="canonical" href="${site}/syllabus/${slug}" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>${pageStyle}</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>${headerHtml(launchHref, launchLabel)}<nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">${esc(badge)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p>${sections}${footerHtml}</main></body></html>`;
 }
+writeFileSync(path.join(syllabusDir, "os.html"), buildExtraSyllabus("os", "Operating Systems Syllabus", "Track 10 · Linux", "Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash.", [
+  ["Operating systems", "Follow the seven chapters in video order. Each lesson includes a worked example, a knowledge check and an optional Bash exercise."],
+  ["Linux practice", "Work inside an isolated x86 guest with a real Bash shell."],
+  ["Applied OS concepts", "Explore interrupts, process communication, timing budgets and service recovery with real-world examples."],
+  ["Embedded Linux", "Compare hardware targets, stage a tool and build a sensor logger."],
+], osModules.map((m,index) => ({...m,index,stage:m.start!==undefined?0:m.applied?2:m.refs.includes("pi")?3:1,goal:m.challenge[0]})), "/?page=os", "Open Operating Systems"));
 writeFileSync(path.join(syllabusDir, "git.html"), buildExtraSyllabus("git", "Git & GitHub Syllabus", "Track 7 · Version Control", `${gitLessons.length} timestamped lessons across ${gitModules.length} modules and ${gitStages.length} stages.`, gitStages, gitModules, "/?page=git&lesson=0", "Start Git Course"));
 writeFileSync(path.join(syllabusDir, "java.html"), buildExtraSyllabus("java", "Java 21 Syllabus", "Track 8 · OOP & JVM", `${javaLessons.length} lessons across ${javaModules.length} modules and ${javaStages.length} stages with hands-on projects.`, javaStages, javaModules, "/?page=java&lesson=0", "Start Java Course"));
 writeFileSync(path.join(syllabusDir, "stm32.html"), buildExtraSyllabus("stm32", "STM32 Nucleo-F401RE Syllabus", "Track 9 · ARM Cortex-M4", `${stm32Lessons.length} labs across ${stm32Modules.length} modules and ${stm32Stages.length} stages — from blinking PA5 to Smart Monitor capstone.`, stm32Stages, stm32Modules, "/?page=stm32&lab=0", "Open STM32 Lab"));
 
 console.log(
-  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + 9 tracks, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length + rpiPages.length} /learn/* pages.`,
+  `Generated sitemap.xml (${sitemapEntries.length} URLs), separate /syllabus hub + 10 tracks, and ${cPages.length + pyPages.length + aPages.length + ePages.length + picoPages.length + rpiPages.length} /learn/* pages.`,
 );

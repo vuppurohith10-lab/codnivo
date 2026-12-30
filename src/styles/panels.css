@@ -114,6 +114,9 @@
   .featuredCard.pico {
     view-transition-name: course-pico;
   }
+  .featuredCard.os {
+    view-transition-name: course-os;
+  }
   .featuredCard.git {
     view-transition-name: course-git;
   }

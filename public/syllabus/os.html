@@ -1,0 +1,186 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Operating Systems Syllabus — Codnivo</title><meta name="description" content="Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/os" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f6f7fa; color: #181a29; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; text-decoration: none; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  a { color: #0047ff; text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+  .cta { background: #0047ff; color: #fff; padding: 10px 18px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .cta:hover { text-decoration: none; background: #0039cc; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0047ff; background: #e8efff; padding: 4px 10px; border-radius: 999px; }
+  .badge.ard { color: #0b6e85; background: #e0f5f9; }
+  .badge.esp { color: #5b21b6; background: #ede9fe; }
+  .badge.py { color: #92400e; background: #fef3c7; }
+  .badge.rpi { color: #9f1239; background: #ffe4e6; }
+  h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 10px 0 8px; }
+  .tabs { display: flex; gap: 10px; border-bottom: 1px solid #e4e5ed; margin: 20px 0 26px; flex-wrap: wrap; }
+  .tabs a { padding: 11px 16px; border-bottom: 3px solid transparent; color: #64748b; font-size: 15px; }
+  .tabs a.active { color: #0047ff; border-bottom-color: #0047ff; font-weight: 700; }
+  .tabs a.active.ard { color: #0b6e85; border-bottom-color: #0ea5e9; }
+  .tabs a.active.esp { color: #6d28d9; border-bottom-color: #7c3aed; }
+  .tabs a.active.py { color: #b45309; border-bottom-color: #f59e0b; }
+  .tabs a.active.rpi { color: #be123c; border-bottom-color: #be123c; }
+  .tabs a:hover { text-decoration: none; color: #0f172a; }
+  .chooser { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 24px; }
+  .trackCard { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #e4e5ed; border-radius: 18px; padding: 26px; color: inherit; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .trackCard:hover { transform: translateY(-3px); border-color: #0047ff; box-shadow: 0 14px 32px -18px rgba(0, 71, 255, .28); text-decoration: none; }
+  .trackCard.ard:hover { border-color: #0ea5e9; box-shadow: 0 14px 32px -18px rgba(14, 165, 233, .28); }
+  .trackCard.esp:hover { border-color: #7c3aed; box-shadow: 0 14px 32px -18px rgba(124, 58, 237, .28); }
+  .trackCard.py:hover { border-color: #f59e0b; box-shadow: 0 14px 32px -18px rgba(245, 158, 11, .28); }
+  .trackCard.rpi:hover { border-color: #be123c; box-shadow: 0 14px 32px -18px rgba(190, 18, 60, .28); }
+  .trackCard h2 { margin: 0; font-size: 22px; color: #0f172a; }
+  .trackCard p { margin: 0; color: #454657; font-size: 14.5px; }
+  .trackCard .go { margin-top: auto; font-weight: 700; color: #0047ff; }
+  .trackCard.ard .go { color: #0b6e85; }
+  .trackCard.esp .go { color: #6d28d9; }
+  .trackCard.py .go { color: #b45309; }
+  .trackCard.rpi .go { color: #be123c; }
+  article.card, section.mod { background: #fff; border: 1px solid #e4e5ed; border-radius: 16px; padding: 22px 24px; margin: 16px 0; }
+  pre { background: #141824; color: #e2e8f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  dl { display: grid; gap: 8px; margin: 0; }
+  dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
+  dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
+  dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
+  .supportCard > div { flex: 1 1 260px; min-width: 0; }
+  .supportCard strong { display: block; font-size: 16px; color: #181a29; }
+  .supportCard span { display: block; font-size: 13.5px; color: #52525b; margin-top: 2px; }
+  .coffeeBtn { display: inline-flex; align-items: center; gap: 7px; background: #ffdd00; color: #181a29; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .coffeeBtn:hover { filter: brightness(0.96); text-decoration: none; }
+  footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e4e5ed; font-size: 13.5px; color: #64748b; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer span { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .adNote { font-size: 12px; color: #64748b; margin-top: 10px; }
+  @media (prefers-color-scheme: dark) {
+    .supportCard { background: #262211; border-color: #6b5916; }
+    .supportCard strong { color: #fef9c3; }
+    .supportCard span { color: #d6d3d1; }
+    body { background: #11121a; color: #f6f6fe; }
+    .brand, .trackCard h2 { color: #f8fafc; }
+    article.card, section.mod, .trackCard { background: #1a1b26; border-color: #303243; }
+    .trackCard p, dd { color: #d5d6e6; }
+    dl div { background: #252638; }
+    .tabs, footer { border-color: #303243; }
+    footer { color: #94a3b8; }
+    a { color: #60a5fa; }
+    .tabs a.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    .tabs a.active.ard { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tabs a.active.esp { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .tabs a.active.py { color: #fbbf24; border-bottom-color: #fbbf24; }
+    .tabs a:hover { color: #fff; }
+    .badge { background: #1e293b; color: #93c5fd; }
+    .badge.ard { background: #12343d; color: #7dd3fc; }
+    .badge.esp { background: #2e1065; color: #c4b5fd; }
+    .badge.py { background: #451a03; color: #fcd34d; }
+  }
+</style><link rel="stylesheet" href="/system.css" /></head><body class="reference"><main>
+<header><div data-nosnippet style="display:contents">
+  <a class="brand" href="/">
+    <img src="/mark.svg" alt="" />
+    Codnivo
+  </a>
+  <a class="cta" href="/?page=os">Open Operating Systems →</a>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 10 · Linux</span><h1>Operating Systems Syllabus</h1><p>Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash.</p><section><h2>Stage 1: Operating systems</h2><p>Follow the seven chapters in video order. Each lesson includes a worked example, a knowledge check and an optional Bash exercise.</p><section class="mod"><h3>01 · Introduction and background</h3><p>Follow one request across the kernel boundary.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=0">Course introduction · from power to a shell</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=0s" target="_blank" rel="noreferrer">Video · 00:00:00</a></li>
+            <li><a href="/?page=os&amp;lesson=15">What does an operating system do?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=220s" target="_blank" rel="noreferrer">Video · 00:03:40</a></li>
+            <li><a href="/?page=os&amp;lesson=16">OS types and multiprogramming</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=1297s" target="_blank" rel="noreferrer">Video · 00:21:37</a></li>
+            <li><a href="/?page=os&amp;lesson=1">User mode, kernel mode and system calls</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=3651s" target="_blank" rel="noreferrer">Video · 01:00:51</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a> · <a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a></section>
+<section class="mod"><h3>02 · Processes and CPU scheduling</h3><p>Compare two jobs on one processor.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=17">A program and its processes</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=5331s" target="_blank" rel="noreferrer">Video · 01:28:51</a></li>
+            <li><a href="/?page=os&amp;lesson=18">Process states and transitions</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=6785s" target="_blank" rel="noreferrer">Video · 01:53:05</a></li>
+            <li><a href="/?page=os&amp;lesson=19">Scheduling queues</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=9023s" target="_blank" rel="noreferrer">Video · 02:30:23</a></li>
+            <li><a href="/?page=os&amp;lesson=20">Arrival, burst, waiting and turnaround</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=10101s" target="_blank" rel="noreferrer">Video · 02:48:21</a></li>
+            <li><a href="/?page=os&amp;lesson=21">First come, first served (FCFS)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=11200s" target="_blank" rel="noreferrer">Video · 03:06:40</a></li>
+            <li><a href="/?page=os&amp;lesson=22">Shortest job first (SJF)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=15043s" target="_blank" rel="noreferrer">Video · 04:10:43</a></li>
+            <li><a href="/?page=os&amp;lesson=23">Shortest remaining time first (SRTF)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=15565s" target="_blank" rel="noreferrer">Video · 04:19:25</a></li>
+            <li><a href="/?page=os&amp;lesson=24">Highest response ratio next (HRRN)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=17450s" target="_blank" rel="noreferrer">Video · 04:50:50</a></li>
+            <li><a href="/?page=os&amp;lesson=25">Longest remaining time first (LRTF)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=17948s" target="_blank" rel="noreferrer">Video · 04:59:08</a></li>
+            <li><a href="/?page=os&amp;lesson=26">Priority scheduling and starvation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=18782s" target="_blank" rel="noreferrer">Video · 05:13:02</a></li>
+            <li><a href="/?page=os&amp;lesson=2">Round robin scheduling (RR)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=19702s" target="_blank" rel="noreferrer">Video · 05:28:22</a></li>
+            <li><a href="/?page=os&amp;lesson=27">Multilevel queue scheduling</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=21841s" target="_blank" rel="noreferrer">Video · 06:04:01</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a> · <a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a></section>
+<section class="mod"><h3>03 · Process synchronization</h3><p>Protect a one-slot sensor buffer.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=28">Synchronization and coordination</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=22342s" target="_blank" rel="noreferrer">Video · 06:12:22</a></li>
+            <li><a href="/?page=os&amp;lesson=4">Race conditions and locks</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=23297s" target="_blank" rel="noreferrer">Video · 06:28:17</a></li>
+            <li><a href="/?page=os&amp;lesson=29">When do tasks need synchronization?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=24607s" target="_blank" rel="noreferrer">Video · 06:50:07</a></li>
+            <li><a href="/?page=os&amp;lesson=30">The critical section problem</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=25152s" target="_blank" rel="noreferrer">Video · 06:59:12</a></li>
+            <li><a href="/?page=os&amp;lesson=31">Why a lock variable can fail</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=25863s" target="_blank" rel="noreferrer">Video · 07:11:03</a></li>
+            <li><a href="/?page=os&amp;lesson=32">Strict alternation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=27315s" target="_blank" rel="noreferrer">Video · 07:35:15</a></li>
+            <li><a href="/?page=os&amp;lesson=33">Peterson’s two-task solution</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=28070s" target="_blank" rel="noreferrer">Video · 07:47:50</a></li>
+            <li><a href="/?page=os&amp;lesson=34">Dekker’s algorithm</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=29629s" target="_blank" rel="noreferrer">Video · 08:13:49</a></li>
+            <li><a href="/?page=os&amp;lesson=35">Atomic test and set (TSL)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=30321s" target="_blank" rel="noreferrer">Video · 08:25:21</a></li>
+            <li><a href="/?page=os&amp;lesson=36">Atomic swap</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=30814s" target="_blank" rel="noreferrer">Video · 08:33:34</a></li>
+            <li><a href="/?page=os&amp;lesson=37">Sleeping and waking up</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=32648s" target="_blank" rel="noreferrer">Video · 09:04:08</a></li>
+            <li><a href="/?page=os&amp;lesson=38">Counting semaphores</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=33681s" target="_blank" rel="noreferrer">Video · 09:21:21</a></li>
+            <li><a href="/?page=os&amp;lesson=39">Producer and consumer</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=38596s" target="_blank" rel="noreferrer">Video · 10:43:16</a></li>
+            <li><a href="/?page=os&amp;lesson=40">Readers and writers</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=39675s" target="_blank" rel="noreferrer">Video · 11:01:15</a></li>
+            <li><a href="/?page=os&amp;lesson=41">Dining philosophers</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=40618s" target="_blank" rel="noreferrer">Video · 11:16:58</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a></section>
+<section class="mod"><h3>04 · Deadlock</h3><p>Distinguish a race from a deadlock.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=42">What is deadlock?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=45128s" target="_blank" rel="noreferrer">Video · 12:32:08</a></li>
+            <li><a href="/?page=os&amp;lesson=43">Resource allocation graphs</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=45907s" target="_blank" rel="noreferrer">Video · 12:45:07</a></li>
+            <li><a href="/?page=os&amp;lesson=44">Preventing and handling deadlock</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=46420s" target="_blank" rel="noreferrer">Video · 12:53:40</a></li>
+            <li><a href="/?page=os&amp;lesson=45">Banker’s algorithm</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=48030s" target="_blank" rel="noreferrer">Video · 13:20:30</a></li>
+            <li><a href="/?page=os&amp;lesson=46">Detection and recovery</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=49945s" target="_blank" rel="noreferrer">Video · 13:52:25</a></li></ul><a href="https://www.cs.williams.edu/~tom/courses/432/outlines/lect16_2.html">Williams College · Banker’s algorithm</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a></section>
+<section class="mod"><h3>05 · Memory management</h3><p>Translate a byte address using a page table.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=47">Memory management</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=51623s" target="_blank" rel="noreferrer">Video · 14:20:23</a></li>
+            <li><a href="/?page=os&amp;lesson=48">Loading and linking</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=52940s" target="_blank" rel="noreferrer">Video · 14:42:20</a></li>
+            <li><a href="/?page=os&amp;lesson=49">Memory allocation techniques</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=54744s" target="_blank" rel="noreferrer">Video · 15:12:24</a></li>
+            <li><a href="/?page=os&amp;lesson=50">Fixed partitioning</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=55399s" target="_blank" rel="noreferrer">Video · 15:23:19</a></li>
+            <li><a href="/?page=os&amp;lesson=51">Variable partitioning</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=56104s" target="_blank" rel="noreferrer">Video · 15:35:04</a></li>
+            <li><a href="/?page=os&amp;lesson=52">Non-contiguous allocation and address spaces</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=57892s" target="_blank" rel="noreferrer">Video · 16:04:52</a></li>
+            <li><a href="/?page=os&amp;lesson=53">Paging and page tables</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=58723s" target="_blank" rel="noreferrer">Video · 16:18:43</a></li>
+            <li><a href="/?page=os&amp;lesson=54">Memory management unit (MMU)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=60107s" target="_blank" rel="noreferrer">Video · 16:41:47</a></li>
+            <li><a href="/?page=os&amp;lesson=55">Paging performance, TLB and cache</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=61516s" target="_blank" rel="noreferrer">Video · 17:05:16</a></li>
+            <li><a href="/?page=os&amp;lesson=56">Hashed paging</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=64183s" target="_blank" rel="noreferrer">Video · 17:49:43</a></li>
+            <li><a href="/?page=os&amp;lesson=57">Multilevel paging</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=64665s" target="_blank" rel="noreferrer">Video · 17:57:45</a></li>
+            <li><a href="/?page=os&amp;lesson=58">Segmentation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=68482s" target="_blank" rel="noreferrer">Video · 19:01:22</a></li>
+            <li><a href="/?page=os&amp;lesson=59">Virtual memory and demand paging</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=69610s" target="_blank" rel="noreferrer">Video · 19:20:10</a></li>
+            <li><a href="/?page=os&amp;lesson=3">Page replacement · FIFO, LRU and OPT</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=71594s" target="_blank" rel="noreferrer">Video · 19:53:14</a></li>
+            <li><a href="/?page=os&amp;lesson=60">Thrashing</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=74893s" target="_blank" rel="noreferrer">Video · 20:48:13</a></li>
+            <li><a href="/?page=os&amp;lesson=61">The working set and locality</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76096s" target="_blank" rel="noreferrer">Video · 21:08:16</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a></section>
+<section class="mod"><h3>06 · File systems and disk scheduling</h3><p>Choose a turnaround point for a disk head.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=62">How a file system works</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76827s" target="_blank" rel="noreferrer">Video · 21:20:27</a></li>
+            <li><a href="/?page=os&amp;lesson=63">Disk tracks, sectors and heads</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76900s" target="_blank" rel="noreferrer">Video · 21:21:40</a></li>
+            <li><a href="/?page=os&amp;lesson=64">Partitions, formatting and booting</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=78827s" target="_blank" rel="noreferrer">Video · 21:53:47</a></li>
+            <li><a href="/?page=os&amp;lesson=5">Files, directories and hard links</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=79470s" target="_blank" rel="noreferrer">Video · 22:04:30</a></li>
+            <li><a href="/?page=os&amp;lesson=65">Contiguous, linked and indexed allocation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=80358s" target="_blank" rel="noreferrer">Video · 22:19:18</a></li>
+            <li><a href="/?page=os&amp;lesson=66">Free space management</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=82147s" target="_blank" rel="noreferrer">Video · 22:49:07</a></li>
+            <li><a href="/?page=os&amp;lesson=67">Disk scheduling · FCFS, SSTF, SCAN and LOOK</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=83445s" target="_blank" rel="noreferrer">Video · 23:10:45</a></li></ul><a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/10_MassStorage.html">UIC · Mass storage</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
+<section class="mod"><h3>07 · Threads, fork and inverted tables</h3><p>Count processes after two successful forks.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=68">Connecting processes, threads and memory</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=85369s" target="_blank" rel="noreferrer">Video · 23:42:49</a></li>
+            <li><a href="/?page=os&amp;lesson=69">Threads and multithreading</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=85403s" target="_blank" rel="noreferrer">Video · 23:43:23</a></li>
+            <li><a href="/?page=os&amp;lesson=70">System calls and fork</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=87093s" target="_blank" rel="noreferrer">Video · 24:11:33</a></li>
+            <li><a href="/?page=os&amp;lesson=71">Inverted page tables</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=88803s" target="_blank" rel="noreferrer">Video · 24:40:03</a></li></ul><a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section></section>
+<section><h2>Stage 2: Linux practice</h2><p>Work inside an isolated x86 guest with a real Bash shell.</p><section class="mod"><h3>08 · Linux and Bash</h3><p>Compare command success with visible output.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=6">Navigate the Linux filesystem</a></li>
+            <li><a href="/?page=os&amp;lesson=7">Bash arguments and exit codes</a></li>
+            <li><a href="/?page=os&amp;lesson=8">Pipes, filters and redirection</a></li></ul><a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a> · <a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a></section>
+<section class="mod"><h3>09 · Processes and I/O</h3><p>Explain the lifetime of a child process.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=9">Process IDs and /proc</a></li>
+            <li><a href="/?page=os&amp;lesson=10">Background jobs and signals</a></li>
+            <li><a href="/?page=os&amp;lesson=11">Permissions and file descriptors</a></li></ul><a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a> · <a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a> · <a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a></section></section>
+<section><h2>Stage 3: Applied OS concepts</h2><p>Explore interrupts, process communication, timing budgets and service recovery with real-world examples.</p><section class="mod"><h3>10 · Devices and interrupts</h3><p>Catch a short button pulse without wasting CPU time.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=72">Polling and interrupts</a></li>
+            <li><a href="/?page=os&amp;lesson=73">Interrupt handlers and deferred work</a></li>
+            <li><a href="/?page=os&amp;lesson=74">DMA and double buffering</a></li></ul><a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/13_IOSystems.html">UIC · Device I/O</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
+<section class="mod"><h3>11 · Communication between processes</h3><p>Choose how two processes should exchange samples.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=75">Named pipes and end of stream</a></li>
+            <li><a href="/?page=os&amp;lesson=76">Message queues and backpressure</a></li>
+            <li><a href="/?page=os&amp;lesson=77">Shared memory and consistent snapshots</a></li></ul><a href="https://man7.org/linux/man-pages/man7/pipe.7.html">Linux · Pipes and FIFOs</a> · <a href="https://man7.org/linux/man-pages/man7/mq_overview.7.html">Linux · Message queues</a> · <a href="https://man7.org/linux/man-pages/man7/shm_overview.7.html">Linux · Shared memory</a></section>
+<section class="mod"><h3>12 · Real-time scheduling</h3><p>Budget time for the entire input-to-output path.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=78">Deadlines, periods and slack</a></li>
+            <li><a href="/?page=os&amp;lesson=79">Latency, jitter and drift</a></li>
+            <li><a href="/?page=os&amp;lesson=80">Priority inversion and inheritance</a></li></ul><a href="https://docs.kernel.org/scheduler/sched-deadline.html">Linux · Deadline scheduling</a> · <a href="https://docs.kernel.org/locking/rt-mutex.html">Linux · Priority inheritance</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
+<section class="mod"><h3>13 · Failure and recovery</h3><p>Separate a live process from a healthy service.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=81">Watchdogs and heartbeats</a></li>
+            <li><a href="/?page=os&amp;lesson=82">Supervising and restarting workers</a></li>
+            <li><a href="/?page=os&amp;lesson=83">Atomic file replacement</a></li></ul><a href="https://docs.kernel.org/watchdog/watchdog-api.html">Linux · Watchdog timers</a> · <a href="https://man7.org/linux/man-pages/man2/rename.2.html">Linux · File replacement</a> · <a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a></section></section>
+<section><h2>Stage 4: Embedded Linux</h2><p>Compare hardware targets, stage a tool and build a sensor logger.</p><section class="mod"><h3>14 · Embedded Linux</h3><p>Plan a move from simulation to hardware.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=12">Raspberry Pi and the Linux guest</a></li>
+            <li><a href="/?page=os&amp;lesson=13">Yocto layers and recipes</a></li>
+            <li><a href="/?page=os&amp;lesson=14">Capstone · sensor event logger</a></li></ul><a href="https://www.raspberrypi.com/documentation/computers/os.html">Raspberry Pi OS documentation</a> · <a href="https://docs.yoctoproject.org/5.0/dev-manual/new-recipe.html">Yocto Project · Writing a recipe</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section></section><aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
+  <div>
+    <strong>Support Codnivo</strong>
+    <span>Help keep all 10 courses and 3D embedded simulators free for learners.</span>
+  </div>
+  <a class="coffeeBtn" href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee →</a>
+</div></aside>
+<footer><div data-nosnippet style="display:contents">
+  <span>© 2026 Codnivo</span>
+  <span>
+    <a href="/syllabus">Syllabus</a> ·
+    <a href="/privacy">Privacy</a> ·
+    <a href="/contact">Contact me</a> ·
+    <a href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">Support</a> ·
+    <a href="/security">Security</a> ·
+    <a href="/wiring">Wiring guide</a>
+  </span>
+</div></footer></main></body></html>

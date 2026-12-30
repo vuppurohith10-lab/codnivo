@@ -35,10 +35,10 @@ try {
     );
     for (const [name, total] of [
       ["Hardware labs", 5],
-      ["Software", 4],
+      ["Software", 5],
       ["Notes & Labs", 0],
       ["Contact me", 0],
-      ["All", 9],
+      ["All", 10],
     ]) {
       const tab = p.getByRole("tab", { name, exact: true });
       await tab.click();

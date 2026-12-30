@@ -4,10 +4,9 @@
   display: grid;
   padding: 10px 14px;
   gap: 7px;
-  grid-template-rows: auto minmax(135px, 1fr) auto auto minmax(
-      85px,
-      0.52fr
-    ) auto;
+  grid-template-rows:
+    auto minmax(135px, 1fr) auto auto minmax(85px, 0.52fr)
+    auto;
   overflow: auto;
   background: #f4f7fc;
   color: #203652;
@@ -72,5 +71,136 @@
     flex: none;
     height: 610px;
     padding: 8px;
+  }
+}
+.osShell {
+  margin: 0;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+.osShell * {
+  box-sizing: border-box;
+}
+.osShell .linuxLab:not([hidden]) {
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows:
+    auto minmax(185px, 1fr) auto auto minmax(145px, 0.8fr)
+    auto;
+}
+.osShell button {
+  cursor: pointer;
+}
+.osShell .linuxConsole {
+  box-sizing: border-box;
+}
+.osShell .linuxLab small a {
+  color: #1558ac;
+}
+.linuxLab .linuxTools select {
+  min-width: 0;
+  max-width: 100%;
+}
+.osSnapshot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  background: #e0f4ed;
+  color: #155448;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+.osSnapshot meter {
+  width: 88px;
+}
+.osSnapshot span {
+  margin-right: 0;
+}
+.linuxRamConfirm {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  background: #fff5da;
+  padding: 6px;
+  border-radius: 6px;
+}
+.linuxRamConfirm span {
+  color: #6a4900;
+}
+.linuxPins {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: 100%;
+  font-size: 12px;
+}
+.linuxPins .linuxLamp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #ccdaeb;
+  border-radius: 7px;
+  background: white;
+  color: #344d64;
+  font-weight: 600;
+  padding: 5px 7px;
+  margin: 0;
+}
+.linuxLamp:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a1afc2;
+}
+.linuxLamp[data-level="1"]:before {
+  background: #018563;
+  box-shadow: 0 0 0 3px #88e8c45c;
+}
+.linuxPins button[aria-pressed="true"] {
+  background: #d2eee6;
+}
+.linuxPins button:last-child {
+  margin-left: auto;
+}
+.linuxLab:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.linuxLab .linuxTools button {
+  cursor: pointer;
+}
+.linuxLab .linuxTools button:disabled {
+  cursor: default;
+}
+.linuxLab .linuxTools button:focus-visible {
+  outline: 2px solid #005ac8;
+}
+@media (max-width: 630px) {
+  .linuxLab:not([hidden]) {
+    height: 780px;
+  }
+}
+@media (max-width: 630px) {
+  .app:not(.expanded) .workbench[data-view="linux"] {
+    height: auto;
+    max-height: none;
+  }
+  .workbench[data-view="linux"] .linuxLab:not([hidden]) {
+    height: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-template-rows: auto 210px auto auto 176px auto;
+    scroll-margin-top: 60px;
+  }
+  .linuxLab .linuxTools button,
+  .linuxLab .linuxTools select {
+    min-height: 36px;
   }
 }
