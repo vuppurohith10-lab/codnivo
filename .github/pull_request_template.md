@@ -15,3 +15,4 @@
 - [ ] I reviewed the diff and removed unrelated changes, credentials and private data.
 - [ ] I checked the affected behavior or read through the documentation changes.
 - [ ] I included tests, references or screenshots where useful.
+- [ ] I can contribute this work under the [public core terms](https://github.com/vuppurohith10-lab/codnivo/blob/main/LICENSING.md) and included any required third-party notices.

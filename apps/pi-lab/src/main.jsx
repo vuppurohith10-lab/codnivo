@@ -380,6 +380,9 @@ function App() {
                   <FolderOpen />
                   Open .json or .py
                 </button>
+                <a href="/source" target="_blank" rel="noreferrer" style={{display:"block", padding:"8px 12px", color:"inherit"}}>
+                  Simulator source code
+                </a>
               </div>
             )}
             <input
@@ -488,6 +491,7 @@ function App() {
       {modal?.type === "help" && (
         <Dialog title="Using the simulator" close={close}>
           <div className="guide">
+            <p><a href="/source" target="_blank" rel="noreferrer">Source code and licenses</a></p>
             <p>
               <b>Run Python</b> with Ctrl or ⌘ + Enter. Stop and rerun after
               editing. Changes save in this browser. Use Save to download or

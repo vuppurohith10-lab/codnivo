@@ -461,8 +461,9 @@ export default function LinuxLab({
           </>
         )}{" "}
         <a href="./linux/NOTICE.txt" target="_blank" rel="noreferrer">
-          Sources & licenses
-        </a>
+          Linux licenses
+        </a>{" · "}
+        <a href="/source" target="_blank" rel="noreferrer">Source code</a>
       </small>
     </section>
   );

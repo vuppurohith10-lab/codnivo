@@ -758,6 +758,7 @@ function Auth({ config, login, guest, dark, toggle }) {
         <Syllabi />
         <div>
           <a href="/security"><ShieldCheck aria-hidden="true" />Security status</a>
+          <a href="/source">Source code</a>
           <a href="/privacy">Privacy</a>
           <a href="/contact">Contact me</a>
           <a href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">Support ☕</a>
@@ -3391,6 +3392,7 @@ function App() {
           <a href="/syllabus/stm32">STM32 Syllabus</a>
           <a href="/syllabus/rpi">Raspberry Pi Syllabus</a>
           <a href="/learn/">All lessons</a>
+          <a href="/source" target="_blank" rel="noreferrer">Source code</a>
           <button type="button" onClick={() => M("contact")}>
             <Mail aria-hidden="true" />
             Contact me

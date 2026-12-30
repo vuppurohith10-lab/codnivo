@@ -58,9 +58,9 @@ git commit -m "Explain how to capture a button press on D2"
 git push -u origin improve-signal-guide
 ```
 
-Use `git add path/to/file` for a new file before committing. Open a pull request from your fork to `vuppurohith10-lab/codnivo` on `main`. Link the issue, explain what changed and share the checks you ran. If a check could not run, say why. Push follow-up edits to the same branch.
+Use `git add path/to/file` for a new file before committing. Open a pull request from your fork to `vuppurohith10-lab/codnivo` on `main`. Link the issue, explain what changed and share the checks you ran. If a check could not run, say why. Push follow-up edits to the same branch. Contributor pull requests need one approval, resolved conversations and a passing GitHub Actions `test` check on an up-to-date branch. Changes after approval require fresh review.
 
-Please contribute work you have the right to share under the [ISC license](LICENSE). Credit third-party sources and include any required notices. See [Contributors](CONTRIBUTORS.md) for recognition.
+You retain copyright in your contributions. Submit original core contributions under [AGPL v3 only](LICENSE). Only submit work you have the right to share. See [license scope and third-party notices](LICENSING.md). Credit third-party sources and include any required notices. See [Contributors](CONTRIBUTORS.md) for recognition.
 
 ## Propose a lesson without running the site
 

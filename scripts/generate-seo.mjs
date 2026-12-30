@@ -220,6 +220,7 @@ const footerHtml = `<aside class="supportCard" aria-label="Support Codnivo"><div
   <span>© 2026 Codnivo</span>
   <span>
     <a href="/syllabus">Syllabus</a> ·
+    <a href="/source">Source code</a> ·
     <a href="/privacy">Privacy</a> ·
     <a href="/contact">Contact me</a> ·
     <a href="https://buymeacoffee.com/rohith2005" target="_blank" rel="noopener noreferrer">Support</a> ·

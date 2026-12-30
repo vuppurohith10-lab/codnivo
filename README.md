@@ -76,4 +76,8 @@ Visit [localhost on port 3000](http://127.0.0.1:3000). Rebuild after frontend ch
 
 [Watch the original Arduino demo](https://raw.githubusercontent.com/vuppurohith10-lab/codnivo/main/docs/media/codnivo-demo.mp4) · [Ask the community](https://www.reddit.com/r/Codnivo/)
 
-Report security concerns privately using the [security policy](SECURITY.md). Codnivo is available under the [ISC license](LICENSE).
+Report security concerns privately using the [security policy](SECURITY.md).
+
+The public core is licensed under [AGPL v3 only](LICENSE). You can still run it locally, contribute and host it. Modified network deployments must offer users the corresponding source. Earlier ISC permissions and separate third-party licenses remain in place. See [licensing, source and brand guidance](LICENSING.md).
+
+Community development stays public. The core runs without private services or a paid subscription. Share ideas in [GitHub Discussions](https://github.com/vuppurohith10-lab/codnivo/discussions).
