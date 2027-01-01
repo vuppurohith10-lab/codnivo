@@ -111,9 +111,16 @@ try {
   await page.locator(".askNivo").waitFor();
   await page.locator(".moduleTabs button").last().click();
   assert.match(page.url(), /lesson=0&tab=coding/);
-  assert.equal(await page.locator(".bubble.assistant").count(), 1);
+  // A lesson explanation stays available in its original tab. Graded work
+  // gets a clean conversation with the hint policy and no previous answers.
+  assert.equal(await page.locator(".bubble.assistant").count(), 0);
+  await page.locator(".askNivo").click();
+  await page.getByText("Give me a hint", { exact: true }).waitFor();
+  await page.getByTitle("Close tutor").click();
   await page.goBack();
   await page.locator(".hero").waitFor();
+  assert.equal(await page.locator(".bubble.assistant").count(), 1);
+  assert.match(await page.locator(".bubble.assistant").innerText(), /printf writes/);
   await page.goForward();
   await page.locator(".codingNav").waitFor();
   await page.goBack();

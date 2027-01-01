@@ -293,6 +293,8 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     chat = useRef(),
     field = useRef(),
     button = useRef(),
+    conversations = useRef(new Map()),
+    activeTab = useRef(tab),
     pendingForm = useRef(),
     request = useRef(),
     pinned = useRef(true);
@@ -335,11 +337,26 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     },
     [],
   );
-  useEffect(() => {
-    stop();
+  // Each lesson mounts a fresh tutor. Keep its tabs independent so switching
+  // to graded work never carries over a lesson solution or an attachment.
+  React.useLayoutEffect(() => {
+    if (activeTab.current === tab) return;
+    const pending = request.current;
+    conversations.current.set(activeTab.current, {
+      history: pending ? history.slice(0,-1) : history,
+      draft: draft || pending?.question || "",
+    });
+    request.current = null;
+    pending?.abort();
+    activeTab.current = tab;
+    const saved = conversations.current.get(tab);
+    conversations.current.delete(tab);
+    wait(false);
+    stream("");
     attach(null);
     notify("");
-    save([]);
+    save(saved?.history || []);
+    type(saved?.draft || "");
   }, [tab]);
   useEffect(() => {
     if (opened) field.current?.focus({ preventScroll: true });
@@ -636,6 +653,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
             aria-label="Clear conversation"
             onClick={() => {
               stop();
+              conversations.current.clear();
               save([]);
               type("");
               attach(null);
