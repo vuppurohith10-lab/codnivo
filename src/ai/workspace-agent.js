@@ -33,13 +33,14 @@ export function planBlink(text, track, previous) {
     track;
   if (!boards.some(([key]) => key === target)) return null;
   const time = readTiming(q, true);
-  if (time?.ms === "")
+  const speeds = q.match(/\b(?:faster|slower)\b/g) || [];
+  if (time?.ms === "" || speeds.length > 1 || (time && speeds.length))
     throw Error(
       "Give one blink interval, such as 500 ms or 1 Hz. Your workspace is unchanged.",
     );
   const color = q.match(colors)?.[1];
-  const speed = q.match(/\b(faster|slower)\b/)?.[1];
-  if (speed && (!follow || time)) return null;
+  const [speed] = speeds;
+  if (speed && !follow) return null;
   if (follow && !time && !color && !speed && !board && !/\bblink/.test(q))
     return null;
   // Extra components, constraints or negations must never silently disappear.
