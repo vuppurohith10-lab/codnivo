@@ -74,6 +74,12 @@ npm start
 
 Visit [localhost on port 3000](http://127.0.0.1:3000). Rebuild after frontend changes. The [developer guide](docs/developer-guide.md) covers the local server, accounts, course structure and Cloudflare deployment.
 
+## Official site and independent hosting
+
+Check the address bar for [codnivo.in](https://codnivo.in/) before signing in. All courses, labs and simulators are free. [Report suspected impersonation privately](https://codnivo.in/security#report).
+
+Local development works on loopback. Copies on other domains show a warning until the operator configures an independent site. See [hosting your own deployment](docs/developer-guide.md#hosting-your-own-deployment).
+
 ## Community
 
 [Contribution guide](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Contributors](CONTRIBUTORS.md) · [Code of conduct](CODE_OF_CONDUCT.md)

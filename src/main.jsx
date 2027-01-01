@@ -5,6 +5,7 @@ import { progressionStats } from "./data/industry-mastery.js";
 import { recordStudy } from "./data/study.js";
 import { assessments, score, matches } from "./courses/c/assessments.js";
 import React, { useState as state, useEffect as effect, useRef, lazy, Suspense } from "react";
+import { siteOrigin } from "./site-policy.js";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
@@ -578,7 +579,10 @@ function Auth({ config, login, guest, dark, toggle }) {
         <section className="entry">
           <Signals />
         <div className="credentials authCardGlass" data-nosnippet="">
-          <div className="authBadge"><ShieldCheck aria-hidden="true" /> Secure access</div>
+          <div className="authBadge">
+            <ShieldCheck aria-hidden="true" />
+            {location.origin === siteOrigin ? "Check address · " + location.host : "Local development"}
+          </div>
           <h2>{titles[mode]}</h2>
           <p>{descriptions[mode]}</p>
           {!config.ready ? (

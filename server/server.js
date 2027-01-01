@@ -1,5 +1,5 @@
 import { safeTutorPayload } from "../src/ai/tutor-policy.js";
-import { allowedPost } from "./request-policy.js";
+import { allowedApiRequest } from "./request-policy.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   progressKeys,
@@ -239,15 +239,18 @@ app.use("/api", (req, res, next) => {
     (!req.is("application/json") || req.headers["x-codnivo"] !== "1")
   )
     return res.sendStatus(403);
-  if (
-    req.method === "POST" &&
-    !allowedPost(
-      req.get("sec-fetch-site"),
-      req.get("origin"),
-      req.protocol + "://" + req.get("host"),
-    )
-  )
-    return res.sendStatus(403);
+  const origin = req.get("origin");
+  const site = req.get("sec-fetch-site");
+  const target = req.protocol + "://" + req.get("host");
+  // A separate account backend receives authenticated server-to-server
+  // requests from Pages. Never grant this exception to a browser or tutor.
+  const accountProxy =
+    origin == null && site == null && req.secure &&
+    /^\/(?:me|login|signup|google|forgot|reset|logout|logout-all|progress)$/.test(req.path) &&
+    env.ACCOUNT_PROXY_SECRET &&
+    safeEqual(req.get("x-codnivo-proxy"), env.ACCOUNT_PROXY_SECRET);
+  if (!accountProxy && !allowedApiRequest(target, req.method, site, origin, !prod))
+    return res.status(403).json({ error: "Untrusted site." });
   next();
 });
 app.use("/api", express.json({ limit: "12kb" }), (req, res, next) => {

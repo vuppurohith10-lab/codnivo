@@ -1,4 +1,4 @@
-"use strict";
+import { siteReady } from "/src/site-guard.js";
 const byId = (id) => document.getElementById(id);
 const refresh = byId("refresh");
 const list = byId("list");
@@ -163,7 +163,7 @@ async function get(path, method = "GET") {
   if (!response.ok) throw Error("Unavailable");
   return response;
 }
-const badges = checks.map(([, name, info]) => {
+const badges = siteReady && checks.map(([, name, info]) => {
   const row = document.createElement("li");
   const detail = document.createElement("div");
   const title = document.createElement("strong");
@@ -251,5 +251,7 @@ async function check() {
     "Checked in this browser at " + new Date().toLocaleTimeString();
   refresh.disabled = false;
 }
-refresh.addEventListener("click", check);
-check();
+if (siteReady) {
+  refresh.addEventListener("click", check);
+  check();
+}

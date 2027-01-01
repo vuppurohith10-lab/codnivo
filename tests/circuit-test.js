@@ -90,6 +90,7 @@ for (const url of urls) {
 console.log(urls.length, "canonical pages verified");
 for (const status of [200, 403, 429, 503]) {
   const response = await onRequest({
+    request: new Request("https://codnivo.in/api/me"),
     next: async () =>
       new Response("data: ok", {
         status,

@@ -12,6 +12,14 @@ We aim to acknowledge reports within 48 hours and remediate verified issues prom
 
 Choose **Sign out everywhere** in the account menu to revoke active learner sessions.
 
+## Impersonation and unofficial sites
+
+Check the complete address in your browser before signing in. The official service is [https://codnivo.in](https://codnivo.in). A similar name, logo or HTTPS icon alone cannot identify the operator. Access to the LMS is free. Send suspicious domains and redacted screenshots to the private contact above.
+
+The application, administrator console, Pi simulator and generated guides check the deployment origin. An unchanged build on another public domain shows an address warning. The source and license page remains available. The official API separately rejects unrecognized destinations and foreign browser requests before accessing account data or AI. The public POST routes require a matching Origin.
+
+The warning is a safeguard for visitors to unmodified copies. Open-source forks can change it. A server can relay requests or supply its own headers, so the origin checks complement session checks, rate limits and Google identity verification. They cannot prevent independent hosting, impersonation, or every automated request. See [deployment guidance](docs/developer-guide.md#hosting-your-own-deployment).
+
 ## What the site protects
 
 - The main site uses HTTPS, one year of HSTS, an approved script allowlist (`'self'`, `'wasm-unsafe-eval'`, Google Sign-In and Cloudflare Insights), frame blocking, no MIME sniffing, origin separation and a restrictive referrer policy — with zero inline scripts and no root `sw.js`. See [live checks](https://codnivo.in/security).

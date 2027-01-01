@@ -1,8 +1,22 @@
+import { allowedApiRequest } from "../../server/request-policy.js";
+
 // Pages static _headers do not apply to Functions. Preserve streams and Set-Cookie.
-export async function onRequest({ next }) {
-  const result = await next();
+export async function onRequest({ request, next }) {
+  const allowed = allowedApiRequest(
+    new URL(request.url).origin,
+    request.method,
+    request.headers.get("sec-fetch-site"),
+    request.headers.get("origin"),
+  );
+  const result = allowed
+    ? await next()
+    : Response.json({ error: "Untrusted site." }, { status: 403 });
   const response = new Response(result.body, result);
   const headers = response.headers;
+  // The optional account proxy must never widen browser access.
+  for (const name of [...headers.keys()]) {
+    if (name.startsWith("access-control-")) headers.delete(name);
+  }
   headers.set("Cache-Control", "private, no-store, no-transform");
   headers.set(
     "Content-Security-Policy",

@@ -1,7 +1,15 @@
 import { publishSourcePage } from "./source-page.mjs";
 import { checkClient } from "./check-client.mjs";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
@@ -42,7 +50,14 @@ function runPi(args) {
   const result = spawnSync(npmCmd, args, { cwd: piLabDir, stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-if (["pyodide/pyodide.mjs", "v86/build/v86.wasm", "@xterm/xterm", "@xterm/addon-fit"].some(file => !existsSync(path.join(piLabDir, "node_modules", file)))) {
+if (
+  [
+    "pyodide/pyodide.mjs",
+    "v86/build/v86.wasm",
+    "@xterm/xterm",
+    "@xterm/addon-fit",
+  ].some((file) => !existsSync(path.join(piLabDir, "node_modules", file)))
+) {
   runPi(["ci", "--no-audit", "--no-fund"]);
 }
 runPi(["run", "build", "--", "--configLoader", "native"]);
@@ -137,6 +152,31 @@ writeFileSync(
 </html>
 `,
 );
+
+// The app and Pi builds bundle their own entry checks. Apply the same
+// browser policy to static documents, including every generated lesson.
+// Generate /source separately below so license and source access stay open.
+mkdirSync(path.join(dist, "src"), { recursive: true });
+for (const name of ["site-guard.js", "site-policy.js", "site-warning.css"])
+  cpSync(path.join(root, "src", name), path.join(dist, "src", name));
+for (const file of readdirSync(dist, { recursive: true })) {
+  if (
+    !file.endsWith(".html") ||
+    ["index.html", "admin.html"].includes(file) ||
+    file.startsWith("pi-lab" + path.sep)
+  )
+    continue;
+  const page = path.join(dist, file);
+  const html = readFileSync(page, "utf8");
+  if (!html.includes("</head>")) throw Error("Missing head in " + file);
+  writeFileSync(
+    page,
+    html.replace(
+      "</head>",
+      '<script type="module" src="/src/site-guard.js"></script></head>',
+    ),
+  );
+}
 
 const maxBytes = 25 * 1024 * 1024;
 function checkSize(dir) {

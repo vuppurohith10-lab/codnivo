@@ -63,6 +63,7 @@ console.log("Account, proxy and tutor request safeguards passed");
 
 for (const status of [200, 400, 403, 413, 429, 503]) {
   const response = await middleware({
+    request: new Request("https://codnivo.in/api/me"),
     next: async () => new Response(null, { status }),
   });
   assert.equal(response.status, status);
@@ -74,3 +75,82 @@ for (const status of [200, 400, 403, 413, 429, 503]) {
   assert.equal(h.get("referrer-policy"), "no-referrer");
 }
 console.log("API security headers passed on success and error responses");
+
+const official = "https://codnivo.in";
+for (const [base, method, headers] of [
+  ...[
+    "http://codnivo.in",
+    "https://www.codnivo.in",
+    "https://codnivo.in.",
+    "https://codnivo.in:444",
+    "https://codnivo.in.example.org",
+    "https://other.codnivo.in",
+    "https://codenivo.pages.dev",
+    "https://preview.codenivo.pages.dev",
+    "https://localhost.example.org",
+    "https://127.0.0.2",
+  ].map((base) => [
+    base,
+    "POST",
+    { origin: base, "sec-fetch-site": "same-origin" },
+  ]),
+  ["https://copy.example.org", "GET", { "x-forwarded-host": "codnivo.in" }],
+  [official, "GET", { origin: "null" }],
+  [official, "GET", { "sec-fetch-site": "same-site" }],
+  [official, "GET", { "sec-fetch-site": "cross-site" }],
+  [official, "GET", { origin: "https://example.org" }],
+  [official, "OPTIONS", { origin: "https://example.org" }],
+  [official, "POST", {}],
+  [official, "POST", { origin: "null" }],
+  [
+    official,
+    "POST",
+    { origin: "https://example.org", "sec-fetch-site": "same-origin" },
+  ],
+  [official, "POST", { origin: official, "sec-fetch-site": "cross-site" }],
+]) {
+  for (const action of ["me", "login", "progress", "admin", "tutor"]) {
+    const response = await middleware({
+      request: new Request(base + "/api/" + action, { method, headers }),
+      next: () => assert.fail("Untrusted request reached " + action),
+    });
+    assert.equal(response.status, 403);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+}
+for (const base of [
+  official,
+  "http://localhost:3000",
+  "http://127.0.0.1:8788",
+  "http://[::1]:8080",
+]) {
+  for (const [method, headers] of [
+    ["GET", {}],
+    ["GET", { "sec-fetch-site": "same-origin" }],
+    ["POST", { origin: base }],
+    ["POST", { origin: base, "sec-fetch-site": "same-origin" }],
+  ]) {
+    const response = await middleware({
+      request: new Request(base + "/api/me", { method, headers }),
+      next: () =>
+        new Response("ok", {
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-credentials": "true",
+            "set-cookie": "sid=test; HttpOnly; Secure",
+          },
+        }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "ok");
+    assert.match(response.headers.get("set-cookie"), /HttpOnly/);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal(
+      response.headers.get("access-control-allow-credentials"),
+      null,
+    );
+  }
+}
+console.log("Domain, browser origin and API isolation checks passed");

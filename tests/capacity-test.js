@@ -38,12 +38,13 @@ const samples = [];
 async function call(cookie, data, status = 200) {
   const start = performance.now();
   const action = data ? "progress" : "me";
-  const request = new Request("https://example.invalid/api/" + action, {
+  const request = new Request("https://codnivo.in/api/" + action, {
     method: data ? "POST" : "GET",
-    headers: { "x-codnivo": "1", "content-type": "application/json", cookie },
+    headers: { origin: "https://codnivo.in", "x-codnivo": "1", "content-type": "application/json", cookie },
     body: data ? JSON.stringify(data) : undefined,
   });
   const res = await policy({
+    request,
     next: () => onRequest({ request, params: { action }, env }),
   });
   assert.equal(res.status, status);

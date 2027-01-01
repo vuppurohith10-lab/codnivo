@@ -2,6 +2,8 @@ import { onRequest } from "../functions/api/[action].js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { get } from "node:http";
+import { randomBytes } from "node:crypto";
 const port = 3287;
 const server = spawn(process.execPath, ["server/server.js"], {
   env: {
@@ -84,6 +86,17 @@ try {
     },
   );
   assert.equal(blocked.status, 403);
+  for (const headers of [
+    { origin: "https://other.example" },
+    { "sec-fetch-site": "cross-site" },
+    { origin: "null" },
+  ]) {
+    const response = await nativeFetch("http://127.0.0.1:" + port + "/api/me", {
+      headers,
+    });
+    assert.equal(response.status, 403);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
   for (let i = 0; i < 5; i++)
     assert.equal((await call("forgot", {})).status, 400);
   assert.equal((await call("forgot", {})).status, 429);
@@ -99,4 +112,62 @@ try {
 } finally {
   globalThis.fetch = nativeFetch;
   server.kill();
+}
+
+// Simulate the TLS terminator and split account service on loopback only.
+const proxyKey = randomBytes(32).toString("hex");
+const production = spawn(process.execPath, ["server/server.js"], {
+  env: {
+    ...process.env,
+    NODE_ENV: "production",
+    PORT: "3288",
+    DB_PATH: ":memory:",
+    PROGRESS_KEY: randomBytes(32).toString("base64"),
+    ACCOUNT_PROXY_SECRET: proxyKey,
+  },
+});
+try {
+  await once(production.stdout, "data");
+  function status(host, headers = {}) {
+    return new Promise((resolve, reject) => {
+      get(
+        {
+          host: "127.0.0.1",
+          port: 3288,
+          path: "/api/me",
+          headers: { host, "x-forwarded-proto": "https", ...headers },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        },
+      ).on("error", reject);
+    });
+  }
+  const proxy = { "x-codnivo-proxy": proxyKey };
+  assert.equal(await status("codnivo.in"), 200);
+  assert.equal(await status("localhost"), 403);
+  assert.equal(await status("www.codnivo.in"), 403);
+  assert.equal(
+    await status("copy.example", { "x-forwarded-host": "codnivo.in" }),
+    403,
+  );
+  assert.equal(
+    await status("api.example", { "x-codnivo-proxy": "invalid" }),
+    403,
+  );
+  assert.equal(await status("api.example", proxy), 200);
+  assert.equal(
+    await status("api.example", { ...proxy, "x-forwarded-proto": "http" }),
+    403,
+  );
+  assert.equal(
+    await status("api.example", { ...proxy, origin: "https://copy.example" }),
+    403,
+  );
+  console.log(
+    "Production origin and authenticated split account backend passed",
+  );
+} finally {
+  production.kill();
 }

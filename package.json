@@ -46,7 +46,7 @@
     "build:pages": "node scripts/build-pages.mjs",
     "dev": "npm run build && node --env-file-if-exists=.env server/server.js",
     "start": "node --env-file-if-exists=.env server/server.js",
-    "smoke": "node tests/smoke.js && node tests/security-browser.js && node tests/admin-browser.js",
+    "smoke": "node tests/smoke.js && node tests/security-browser.js && node tests/admin-browser.js && node tests/domain-browser.mjs",
     "render:studio": "node src/simulators/hardware/render-studio.js",
     "lint": "biome lint --only=correctness/noUndeclaredVariables --only=correctness/noUnreachable --only=suspicious/noDuplicateObjectKeys --only=correctness/noInvalidUseBeforeDeclaration src server tests functions scripts",
     "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"server/*.js\" \"tests/*.js\" scripts functions"
