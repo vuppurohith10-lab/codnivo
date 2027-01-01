@@ -30,7 +30,7 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const lab = (n) => origin + "/?page=pico&lab=" + n;
   await page.goto(origin + "/syllabus/pico");
-  assert.equal(await page.locator(".mod a[href*='?page=pico']").count(), 25);
+  assert.equal(await page.locator(".mod li a[href*='?page=pico']").count(), 25);
   await page.goto(origin + "/?page=library");
   await page.locator(".featuredCard.pico").waitFor();
   await page.screenshot({ path: "/tmp/cod-pico-hub.png", fullPage: true });

@@ -85,7 +85,7 @@ try {
     );
   await p.goto(base + "/syllabus/os");
   assert.equal(
-    await p.locator('a[href*="page=os&lesson="]').count(),
+    await p.locator('.mod li a[href*="page=os&lesson="]').count(),
     osSequence.length,
   );
   assert.deepEqual(
@@ -163,6 +163,13 @@ try {
   const term = shell.locator(".xterm-rows");
   const ready = () =>
     shell.getByText("Ready", { exact: true }).waitFor({ timeout: 90000 });
+  await ready();
+  const guest = await p.locator(".osMachine iframe").elementHandle();
+  await p.getByRole("button", {name: "Notes", exact: true}).click();
+  await p.locator(".studyNotes").waitFor();
+  assert.ok(await p.locator(".osMachine iframe").isHidden());
+  await p.getByRole("button", {name: "Lesson", exact: true}).click();
+  assert.ok(await guest.evaluate(frame => frame.isConnected));
   await ready();
   assert.equal(await shell.getByLabel("Linux memory").inputValue(), "256");
   await shell.getByText("Inspect system").click();

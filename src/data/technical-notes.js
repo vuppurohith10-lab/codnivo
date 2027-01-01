@@ -1,11 +1,16 @@
-import { osModules } from "../courses/os/os-course.js";
-export const osModuleNotes = osModules.map(m => ({ summary: m.challenge[0] }));
-import {seatCount} from "../courses/c/input.js";
-import {guides} from "../simulators/hardware/component-guides.js";
-// Plain-English technical notes for every C17 (21 modules) and Arduino Uno R3 (12 modules) module.
-// Cross-checked against official documentation and respected technical references:
-//   C17: cppreference.com, GNU C Manual (gnu.org), Beej's Guide to C Programming (beej.us)
-//   Arduino Uno R3: docs.arduino.cc, learn.adafruit.com, Microchip ATmega328P datasheet
+import { osModuleNotes as os } from "../courses/os/module-notes.js";
+import { noteExamples } from "./note-examples.js";
+import { seatCount } from "../courses/c/input.js";
+import { guides } from "../simulators/hardware/component-guides.js";
+
+function withExamples(track, notes) {
+  return notes.map((note, index) => ({
+    ...note,
+    example: noteExamples[track][index],
+  }));
+}
+
+export const osModuleNotes = withExamples("os", os);
 
 const CPP = (label, path) => [
   "cppreference · " + label,
@@ -29,7 +34,7 @@ const AVR = (label) => [
   "https://www.microchip.com/en-us/product/ATmega328P",
 ];
 
-export const cModuleNotes = [
+export const cModuleNotes = withExamples("c", [
   // 0: Your first program
   {
     summary:
@@ -564,9 +569,9 @@ typedef struct {
       BEEJ("Memory allocation", "manual-memory-allocation"),
     ],
   },
-];
+]);
 
-export const arduinoModuleNotes = [
+export const arduinoModuleNotes = withExamples("arduino", [
   // 0: Arduino basics
   {
     summary:
@@ -885,7 +890,7 @@ oled.begin();
 bme.begin(0x76);`,
     watchOut: [
       "Add pull-up resistors (usually built into breakout boards) on I²C SDA/SCL lines.",
-      "Never switch mains AC power directly from an Arduino pin — always isolate with a relay.",
+      "Use the simulated relay with a virtual load in this lab. Keep mains electricity out of breadboard projects.",
     ],
     sources: [
       ARD("Wire Library", "learn/communication/wire/"),
@@ -914,14 +919,14 @@ digitalWrite(CS, HIGH);`,
       AVR("ATmega328P Architecture"),
     ],
   },
-];
+]);
 
 const ESP_DOC = (label, path = "") => [
   "Espressif Docs · " + label,
   "https://docs.espressif.com/projects/arduino-esp32/en/latest/" + path,
 ];
 
-export const esp32ModuleNotes = [
+export const esp32ModuleNotes = withExamples("esp32", [
   // 0: ESP32 essentials
   {
     summary:
@@ -1199,7 +1204,7 @@ if (now - lastBeat >= 1000) { publishJson(); }`,
       ESP_DOC("Wi-Fi API", "api/wifi.html"),
     ],
   },
-];
+]);
 
 const PICO_DOC = (label, path = "") => [
   "arduino-pico Docs · " + label,
@@ -1210,7 +1215,7 @@ const RPI_DOC = (label, path = "microcontrollers/pico-series.html") => [
   "https://www.raspberrypi.com/documentation/" + path,
 ];
 
-export const picoModuleNotes = [
+export const picoModuleNotes = withExamples("pico", [
   // 0: Pico essentials
   {
     summary:
@@ -1354,7 +1359,7 @@ int angle = map(analogRead(26), 0, 4095, 0, 180);`,
     points: [
       "Always store millis() values in unsigned long and compare (now - last >= interval).",
       "Call attachInterrupt(digitalPinToInterrupt(pin), isr, FALLING) on any input GP pin.",
-      "Mark shared ISR flags or counters volatile so loop() always sees updates.",
+      "A volatile flag can signal a change, but it cannot make a multi-step counter update atomic. Protect shared updates.",
       "Keep ISRs fast and tiny — do Serial or LCD printing back in loop().",
     ],
     syntax: `volatile int clicks = 0;
@@ -1456,7 +1461,7 @@ Adafruit_NeoPixel strip(8, 15);`,
     points: [
       "arduino-pico runs setup()/loop() on Core 0 and setup1()/loop1() on Core 1 automatically.",
       "RP2040 includes 2 PIO blocks × 4 state machines (8 total) with just 9 opcodes.",
-      "PIO delivers jitter-free hardware waveforms for NeoPixels, I2S audio, and custom protocols.",
+      "PIO executes timed instructions independently of the CPU. FIFO stalls can still change the output timing.",
     ],
     syntax: `// Core 1 runs in parallel with Core 0 in arduino-pico
 void setup1() { pinMode(25, OUTPUT); }
@@ -1466,9 +1471,9 @@ void loop1() { digitalWrite(25, !digitalRead(25)); delay(300); }`,
     ],
     sources: [PICO_DOC("Multicore", "multicore.html"), PICO_DOC("PIO", "pio.html")],
   },
-];
+]);
 
-export const pythonModuleNotes = [
+export const pythonModuleNotes = withExamples("python", [
   {
     summary: "Run your first script, store data in variables, cast types safely, read user input, and do math with Python.",
     points: [
@@ -1732,9 +1737,9 @@ export const pythonModuleNotes = [
       ["QTime Class", "https://doc.qt.io/qt-5/qtime.html"],
     ],
   },
-];
+]);
 
-export const rpiModuleNotes = [
+export const rpiModuleNotes = withExamples("rpi", [
   {
     practice: {
       title: "Find the program on the Pi desktop",
@@ -1956,10 +1961,10 @@ export const rpiModuleNotes = [
       ["Raspberry Pi Docs", "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"],
     ],
   },
-];
+]);
 
 const GIT_SRC = [["Pro Git Book", "https://git-scm.com/book/en/v2"], ["Git Reference", "https://git-scm.com/docs"]];
-export const gitModuleNotes = [
+export const gitModuleNotes = withExamples("git", [
   { summary: "Version control tracks file history safely; Git runs locally while GitHub hosts shared cloud repos.", points: ["Git records complete project snapshots inside .git/.", "Working Tree → Staging Area → Local Repo → Remote Repo.", "Verify local vs remote roles before pushing."], watchOut: ["Avoid naming copies final_v2_REAL.zip — commit instead."], syntax: "git --version", sources: GIT_SRC },
   { summary: "Install Git on Windows, macOS, or Linux, verify CLI commands, create starter files, and run git init.", points: ["git init initializes a hidden .git/ database.", "touch and ls manage local starter files cleanly."], watchOut: ["Never delete the hidden .git/ folder unless intentionally erasing history."], syntax: "git init\ngit status", sources: GIT_SRC },
   { summary: "Link existing repos to GitHub with remote add origin, or copy remote projects with git clone.", points: ["origin is the standard nickname for your primary remote.", "git clone downloads files, history, and remote links in one step."], watchOut: ["Leave a new GitHub repo empty when pushing an existing local repo."], syntax: "git remote add origin <url>\ngit clone <url>", sources: GIT_SRC },
@@ -1971,15 +1976,15 @@ export const gitModuleNotes = [
       code: "git status --short\ngit diff --cached -- sensor.c\ngit diff -- sensor.c",
     },
     summary: "Check edits with git status, choose files with add / add . / add -A, and unstage mistakes with git reset.", points: ["Run git status constantly before committing.", "git reset <file> unstages safely without deleting local work."], watchOut: ["Review untracked files so secrets like .env never get staged."], syntax: "git status\ngit add .\ngit reset <file>", sources: GIT_SRC },
-  { summary: "Record permanent commits with author identity, undo last commits cleanly, remove or untrack files, and inspect log history.", points: ["Configure user.name and user.email globally once.", "git rm --cached untracks a file while keeping it on disk."], watchOut: ["Never run destructive reset --hard on shared commits."], syntax: "git commit -m \"message\"\ngit log --oneline", sources: GIT_SRC },
-  { summary: "Develop safely on lightweight branches, switch with checkout/switch, merge back into main, and resolve conflicts calmly.", points: ["Branches are tiny pointers to commits.", "Remove <<<, ===, and >>> markers when resolving merge conflicts."], watchOut: ["Always check which branch you are on before running git merge."], syntax: "git checkout -b feat\ngit merge feat", sources: GIT_SRC },
+  { summary: "A commit records a snapshot with an author and a message. Use the history to find when a file changed and decide how to undo the change.", points: ["Configure user.name and user.email globally once.", "git rm --cached untracks a file while keeping it on disk."], watchOut: ["Never run destructive reset --hard on shared commits."], syntax: "git commit -m \"message\"\ngit log --oneline", sources: GIT_SRC },
+  { summary: "Develop safely on lightweight branches, switch with checkout/switch, merge back into main, and resolve conflicts calmly.", points: ["Branches are tiny pointers to commits.", "Choose the intended contents, remove conflict markers, test the result and stage the resolved file."], watchOut: ["Always check which branch you are on before running git merge."], syntax: "git switch -c feat\n# Make and commit your changes on feat.\ngit switch main\ngit merge feat", sources: GIT_SRC },
   { summary: "Inspect historical snapshots via detached HEAD and audit line-by-line changes with git diff.", points: ["git diff shows + additions and - removals before committing.", "Return to main after inspecting an older commit hash."], watchOut: ["Do not commit directly while on detached HEAD unless you branch first."], syntax: "git diff\ngit checkout <hash>", sources: GIT_SRC },
-  { summary: "Synchronize local and GitHub branches using push, fetch (safe preview), and pull (fetch + merge).", points: ["Only committed changes upload via git push.", "Prefer fetch first when reviewing active team branches."], watchOut: ["Avoid force-pushing over teammates' commits on main."], syntax: "git fetch\ngit pull\ngit push origin main", sources: GIT_SRC },
+  { summary: "Fetch updates your view of remote history. Pull fetches and integrates changes according to your options or configuration, such as fast-forward only, merge or rebase.", points: ["Only committed changes upload via git push.", "Prefer fetch first when reviewing active team branches."], watchOut: ["Avoid force-pushing over teammates' commits on main."], syntax: "git fetch origin\ngit log --oneline HEAD..origin/main\n# On main, accept a fast-forward only.\ngit pull --ff-only origin main", sources: GIT_SRC },
   { summary: "Recover cleanly with restore, stash, non-destructive revert, linear rebase, and team Pull Requests.", points: ["git stash shelves unfinished work while you switch tasks.", "git revert safely undoes public commits without rewriting history."], watchOut: ["Never rebase commits already shared on public main."], syntax: "git stash\ngit revert HEAD\ngit rebase main", sources: GIT_SRC },
-];
+]);
 
 const JAVA_SRC = [["Oracle Java 21 Docs", "https://docs.oracle.com/en/java/javase/21/"]];
-export const javaModuleNotes = [
+export const javaModuleNotes = withExamples("java", [
   { summary: "Write Main.java, declare primitive/String variables, read Scanner input, perform arithmetic, and build Mad Libs & Shopping Cart.", points: ["Every Java program starts in public static void main(String[] args).", "Use int, double, boolean, char, and String explicitly."], watchOut: ["Always match your public class name to Main.java and end statements with semicolons."], syntax: 'System.out.println("Hello, Java!");', sources: JAVA_SRC },
   { summary: "Branch logic with if/else, generate random values, call Math helpers, format with printf, and calculate compound interest.", points: ["printf placeholders: %s (text), %d (int), %.2f (2-decimal double).", "Math.pow(a, b) computes exponents cleanly."], watchOut: ["Integer division drops decimals (5 / 2 == 2)."], syntax: 'System.out.printf("Total: %.2f\\n", amt);', sources: JAVA_SRC },
   { summary: "Refine branching with nested ifs, manipulate strings and substrings, and build weight/temperature converters.", points: ["Strings are immutable — methods return new String values.", "substring(start, end) excludes the end index."], watchOut: ["Compare Strings using .equals(), not ==."], syntax: "email.substring(0, 7).toUpperCase();", sources: JAVA_SRC },
@@ -1991,11 +1996,11 @@ export const javaModuleNotes = [
   { summary: "Write flexible architectures via abstraction, interfaces, polymorphism, encapsulation getters/setters, aggregation, and composition.", points: ["Interfaces define capability contracts independent of inheritance.", "Composition models 'has-a' ownership cleanly."], watchOut: ["Keep fields private and expose validated getters/setters."], syntax: "interface Sensor { double read(); }", sources: JAVA_SRC },
   { summary: "Adopt wrapper classes, resizable ArrayLists, try/catch exception handling, file read/write, music player, and Hangman.", points: ["ArrayList<T> grows dynamically unlike fixed arrays.", "Close file streams cleanly with try-with-resources."], watchOut: ["Always catch specific exceptions instead of silencing everything."], syntax: "ArrayList<String> list = new ArrayList<>();", sources: JAVA_SRC },
   { summary: "Ship modern Java apps using LocalDate/Time, anonymous classes, TimerTask, generics, HashMaps, enums, and multithreading.", points: ["HashMap<K, V> delivers fast key-value lookups.", "Enums restrict choices to named compile-time constants."], watchOut: ["Synchronize shared mutable state across multiple threads."], syntax: "HashMap<String, Integer> map = new HashMap<>();", sources: JAVA_SRC },
-];
+]);
 
 const STM_SRC = [["ST Nucleo-F401RE", "https://www.st.com/en/evaluation-tools/nucleo-f401re.html"], ["ST RM0368 Reference", "https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf"]];
-export const stm32ModuleNotes = [
-  { summary: "Meet the Nucleo-F401RE (Cortex-M4 @ 84 MHz, onboard ST-LINK), set up STM32CubeMX/IDE, and blink LD2 (PA5).", points: ["All GPIOs run strictly at 3.3V.", "ST-LINK/V2-1 handles flashing, debugging, and USB virtual COM port."], watchOut: ["Remember to enable GPIO port clocks before configuring pins in raw registers."], syntax: "HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\nHAL_Delay(500);", sources: STM_SRC },
+export const stm32ModuleNotes = withExamples("stm32", [
+  { summary: "Meet the Nucleo-F401RE (Cortex-M4 @ 84 MHz, onboard ST-LINK), set up STM32CubeMX/IDE, and blink LD2 (PA5).", points: ["Use 3.3 V logic in these labs. Check the pin and configured mode in the device datasheet before connecting external signals.", "ST-LINK/V2-1 handles flashing, debugging, and USB virtual COM port."], watchOut: ["Remember to enable GPIO port clocks before configuring pins in raw registers."], syntax: "HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\nHAL_Delay(500);", sources: STM_SRC },
   { summary: "Wire external LEDs (PA8/PA9) with resistors and debounce the active-LOW blue B1 button (PC13) plus PA10.", points: ["PC13 reads GPIO_PIN_RESET (LOW) when pressed.", "Use internal pull-ups for clean button edges."], watchOut: ["Always use 220–330 Ω resistors in series with external LEDs."], syntax: "if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET) {}", sources: STM_SRC },
   { summary: "Stream printf logs over USART2 (PA2 TX / PA3 RX) via ST-LINK VCP and handle serial LED commands.", points: ["USART2 routes straight over USB on Nucleo boards.", "Retarget __io_putchar to enable standard printf."], watchOut: ["Match terminal baud rate (115200 8N1) to CubeMX settings."], syntax: 'HAL_UART_Transmit(&huart2, (uint8_t*)"Hi\\r\\n", 4, 100);', sources: STM_SRC },
   {
@@ -2004,7 +2009,7 @@ export const stm32ModuleNotes = [
       question: "A fan switches on above 2000 ADC counts and off below 2000. Trace samples 1999, 2001, 1998, 2005. How would you stop the output chattering?",
       answer: "Use two thresholds and retain state between them. Start off, switch on above 2050 and off below 1950. All four samples leave the fan off. Append 2060, 2000, 1940 and check for on, on, off.",
     },
-    summary: "Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.", points: ["Convert volts via raw * 3.3f / 4095.0f.", "Use TS_CAL1/TS_CAL2 factory constants for die °C."], watchOut: ["Never apply more than 3.3V to PA0."], syntax: "uint32_t raw = HAL_ADC_GetValue(&hadc1);", sources: STM_SRC },
+    summary: "Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.", points: ["For a 3.3 V reference and a 12-bit sample, estimate volts with raw * 3.3f / 4095.0f.", "For the on-chip temperature sensor, use the calibration data and reference voltage specified for the exact MCU. Die temperature can differ from room temperature."], watchOut: ["Never apply more than 3.3V to PA0."], syntax: "uint32_t raw = HAL_ADC_GetValue(&hadc1);", sources: STM_SRC },
   { summary: "Configure hardware timer PSC, ARR, and CCR registers to fade LEDs and mix RGB colors on PB4, PC7, and PB0.", points: ["Duty cycle equals CCR / (ARR + 1).", "TIM3 can drive all three RGB channels simultaneously."], watchOut: ["Set timer clock frequency accurately in CubeMX Clock Configuration."], syntax: "__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, duty);", sources: STM_SRC },
   { summary: "Print live sensor text on I2C1 LCD1602 (PB8 SCL, PB9 SDA) and play PWM tones on PB10 buzzer.", points: ["Common PCF8574 backpack addresses are 0x27 and 0x3F.", "Change ARR/PSC at 50% duty to shift pitch."], watchOut: ["Shift I2C logic levels if using a 5V LCD1602 backpack."], syntax: "HAL_I2C_Master_Transmit(&hi2c1, 0x27<<1, buf, 1, 100);", sources: STM_SRC },
   { summary: "Interface DHT22 (PB5), HC-SR04 ultrasonic (Trig PC0, Echo PC1), and 50 Hz servo PWM (PB6).", points: ["Use a microsecond timer for DHT22 pulses and Echo duration.", "Standard servos expect 1–2 ms pulses inside a 20 ms frame."], watchOut: ["CRITICAL: Always use a voltage divider on 5V HC-SR04 Echo before PC1."], syntax: "float cm = pulse_us / 58.0f;", sources: STM_SRC },
@@ -2021,6 +2026,6 @@ export const stm32ModuleNotes = [
       question: "A timer interrupt feeds the watchdog every 100 ms even when sensor acquisition has stalled. Why does the monitor stay unresponsive?",
       answer: "The interrupt keeps reporting success. Feed only after all required tasks show progress during the monitoring interval. In a trace with samples at 0, 250 and 500 ms followed by silence, mark the first missed deadline and budget restart time. Real watchdog reset timing must be validated on hardware.",
     },
-    summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh IWDG regularly so hung firmware auto-recovers.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
-  { summary: "Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.", points: ["Separate NORMAL, WARNING, and ALARM states cleanly.", "Feed IWDG at the end of every non-blocking cycle."], watchOut: ["Verify every peripheral shares a common ground before powering up."], syntax: "HAL_IWDG_Refresh(&hiwdg); // bottom of main state loop", sources: STM_SRC },
-];
+    summary: "Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.", points: ["Refresh the watchdog only after the required tasks have reported progress within the allowed interval.", "Erase target Flash sector before programming bits back from 1 → 0."], watchOut: ["Never erase the Flash sector holding your active running program."], syntax: "HAL_IWDG_Refresh(&hiwdg);", sources: STM_SRC },
+  { summary: "Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.", points: ["Separate NORMAL, WARNING, and ALARM states cleanly.", "Check that sampling and control both made progress before refreshing the watchdog."], watchOut: ["Verify every peripheral shares a common ground before powering up."], syntax: "HAL_IWDG_Refresh(&hiwdg); // bottom of main state loop", sources: STM_SRC },
+]);

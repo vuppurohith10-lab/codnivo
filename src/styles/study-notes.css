@@ -1,0 +1,133 @@
+.studyNotes {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noteJump,
+.osStudyTabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.noteJump {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.noteJump select {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-overflow: ellipsis;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.studyNotes .noteWorked,
+.studyNotes .noteLessons {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.studyNotes .noteWorked p,
+.studyNotes .noteLessons p {
+  margin: 0 0 10px;
+  max-width: 78ch;
+  font-size: inherit;
+}
+.studyNotes .noteWorked strong,
+.studyNotes .noteLessons strong {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 650;
+  letter-spacing: normal;
+}
+.studyNotes details {
+  padding: 0;
+  color: var(--text);
+  font-size: inherit;
+}
+.studyNotes .notePrediction details {
+  border-top: none;
+}
+.notePrediction,
+.noteLessons details {
+  border-top: 1px solid var(--line);
+}
+.notePrediction {
+  padding-top: 14px;
+  margin-top: 16px;
+}
+.notePrediction h3 {
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0 0 5px;
+}
+.studyNotes :is(.noteWorked, .noteLessons) summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 10px 0;
+}
+.noteLessons small {
+  color: var(--muted);
+  margin-inline-start: 10px;
+  white-space: nowrap;
+}
+.noteLessons details[open] {
+  padding-bottom: 14px;
+}
+.studyNotes .noteLessons button,
+.osCourse .osStudyTabs button {
+  color: var(--ink);
+  background: var(--soft);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 14px;
+  min-height: 42px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.studyNotes .noteLessons button:hover,
+.osCourse .osStudyTabs button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--panel);
+}
+.osStudyTabs {
+  margin: 14px 0 18px;
+}
+.osCourse .studyNotes .notesHero :is(h1, p, .notesAskBtn) {
+  color: white;
+}
+.osCourse .studyNotes .notesAskBtn:hover {
+  background: #ffffff38;
+}
+.studyNotes .syntaxCard pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.studyNotes .syntaxCard pre code {
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+@media (max-width: 560px) {
+  .studyNotes .notesCard,
+  .workspace .studyNotes .notesHero {
+    padding: 16px;
+  }
+  .studyNotes .notesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .noteJump select {
+    flex-basis: 100%;
+  }
+}

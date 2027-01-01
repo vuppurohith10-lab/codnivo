@@ -1171,12 +1171,16 @@ function App() {
   }
   const [osProgress, setOsProgress] = state(() => readTrack("codnivo_os_progress", osLessons));
   const [osId, setOsId] = state(() => initialRoute.page === "OS" ? (initialRoute.lessonId ?? osProgress.current) : osProgress.current);
-  function openOS(n = osId) {
+  const [osTab, setOsTab] = state(() =>
+    initialRoute.page === "OS" && initialRoute.tab === "notes" ? "notes" : "lesson",
+  );
+  function openOS(n = osId, nextTab = "lesson") {
+    setOsTab(nextTab);
     setDemo(null);
     setActiveTrack("rpi");
     setOsId(n);
     V("OS");
-    syncUrl("OS", n, "lesson");
+    syncUrl("OS", n, nextTab);
     window.scrollTo(0, 0);
   }
   const [gitProgress, setGitProgress] = state(() => readTrack("codnivo_git_progress", gitLessons));
@@ -1312,7 +1316,7 @@ function App() {
   }
   function forward() {
     if (atEnd) go(id, "quiz");
-    else if (next !== undefined) go(next);
+    else if (next !== undefined) go(next, tab === "notes" ? "notes" : "lesson");
   }
 
   effect(() => {
@@ -1476,6 +1480,7 @@ function App() {
       }
       navigated.current = true;
       if (route.page === "OS") {
+        setOsTab(route.tab === "notes" ? "notes" : "lesson");
         setActiveTrack("rpi");
         setOsId(route.lessonId ?? readTrack("codnivo_os_progress", osLessons).current);
       } else if (route.page === "Git") {
@@ -2246,6 +2251,21 @@ function App() {
                     </div>
                     <ArrowRight className="hubQuickArrow" aria-hidden="true" />
                   </button>
+                  {[
+                    ["java", Coffee, "Java 21", "Classes, collections, exceptions and threads.", openJava, javaId],
+                    ["git", Terminal, "Git & GitHub", "Staging, branch history, conflicts and pull requests.", openGit, gitId],
+                    ["stm32", Cpu, "STM32 Nucleo", "GPIO, UART, ADC, timers, DMA and watchdogs.", openStm32, stm32Id],
+                    ["os", Layers, "Operating Systems", "Scheduling, memory, Linux, Bash and embedded systems.", openOS, osId],
+                  ].map(([track, Icon, title, description, open, current]) => (
+                    <button key={track} type="button" className={"hubQuickCard " + track} onClick={() => open(current, "notes")}>
+                      <span className="hubQuickIcon"><Icon aria-hidden="true" /></span>
+                      <div className="hubQuickBody">
+                        <h3>{title} Notes</h3>
+                        <p>{description}</p>
+                      </div>
+                      <ArrowRight className="hubQuickArrow" aria-hidden="true" />
+                    </button>
+                  ))}
                 </div>
               </section>
 
@@ -2376,7 +2396,7 @@ function App() {
         </main>
       ) : page==="OS" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Operating Systems…</main>}>
-          <OsCourse id={osId} onOpen={openOS} progress={osProgress} onProgress={setOsProgress} />
+          <OsCourse id={osId} tab={osTab} onOpen={openOS} progress={osProgress} onProgress={setOsProgress} />
         </Suspense>
       ) : page==="Git" ? (
         <Suspense fallback={<main className="standalone" role="status">Loading Git &amp; GitHub course…</main>}>
@@ -2395,10 +2415,11 @@ function App() {
           <RpiCourse
             initialLessonId={rpiId}
             initialTab={rpiTab}
-            onLessonChange={(nextId) => {
+            onLessonChange={(nextId, nextTab) => {
+              setRpiTab(nextTab);
               setRpiId(nextId);
               setActiveTrack("rpi");
-              syncUrl("RPi", nextId, rpiTab, true);
+              syncUrl("RPi", nextId, nextTab, true);
             }}
             onTabChange={(nextTab) => {
               setRpiTab(nextTab);
@@ -2415,10 +2436,11 @@ function App() {
           <PythonCourse
             initialLessonId={pyId}
             initialTab={pyTab}
-            onLessonChange={(nextId) => {
+            onLessonChange={(nextId, nextTab) => {
+              setPyTab(nextTab);
               setPyId(nextId);
               setActiveTrack("python");
-              syncUrl("Python", nextId, pyTab, true);
+              syncUrl("Python", nextId, nextTab, true);
             }}
             onTabChange={(nextTab) => {
               setPyTab(nextTab);
@@ -2448,10 +2470,11 @@ function App() {
             initialTab={espTab}
             userName={user?.name || ""}
             userKey={user?.email ? user.email.toLowerCase() : "guest"}
-            onLessonChange={(nextId) => {
+            onLessonChange={(nextId, nextTab) => {
+              setEspTab(nextTab);
               setEspLessonId(nextId);
               setActiveTrack("esp32");
-              syncUrl("ESP32", nextId, espTab, true);
+              syncUrl("ESP32", nextId, nextTab, true);
             }}
             onTabChange={(nextTab) => {
               setEspTab(nextTab);
@@ -2474,10 +2497,11 @@ function App() {
             initialTab={ardTab}
             userName={user?.name || ""}
             userKey={user?.email ? user.email.toLowerCase() : "guest"}
-            onLessonChange={(nextId) => {
+            onLessonChange={(nextId, nextTab) => {
+              setArdTab(nextTab);
               setArdLessonId(nextId);
               setActiveTrack("arduino");
-              syncUrl("Arduino", nextId, ardTab, true);
+              syncUrl("Arduino", nextId, nextTab, true);
             }}
             onTabChange={(nextTab) => {
               setArdTab(nextTab);
@@ -2624,7 +2648,7 @@ function App() {
                                     ? "step"
                                     : undefined
                                 }
-                                onClick={() => go(n)}
+                                onClick={() => go(n, tab === "notes" ? "notes" : "lesson")}
                               >
                                 {done.includes(n) ? (
                                   <Check />
@@ -2765,7 +2789,7 @@ function App() {
                     title="Previous lesson"
                     aria-label="Previous lesson"
                     disabled={previous === undefined}
-                    onClick={() => go(previous)}
+                    onClick={() => go(previous, tab === "notes" ? "notes" : "lesson")}
                   >
                     <ChevronLeft aria-hidden="true" />
                   </button>
@@ -2785,15 +2809,10 @@ function App() {
               <StudyNotes
                 track="c"
                 moduleIndex={m}
-                moduleName={module.name}
+                modules={modules}
+                lesson={l}
+                go={go}
                 note={cModuleNotes[m]}
-                onAskAi={(question) =>
-                  window.dispatchEvent(
-                    new CustomEvent("codnivo:ask-nivo", {
-                      detail: { question },
-                    }),
-                  )
-                }
               />
             ) : reviewing ? (
               <Review

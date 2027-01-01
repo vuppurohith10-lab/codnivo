@@ -1,4 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>STM32 Nucleo-F401RE Syllabus — Codnivo</title><meta name="description" content="20 labs across 10 modules and 6 stages — from blinking PA5 to Smart Monitor capstone." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/stm32" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -44,7 +48,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -83,26 +87,96 @@
     Codnivo
   </a>
   <a class="cta" href="/?page=stm32&amp;lab=0">Open STM32 Lab →</a>
-</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 9 · ARM Cortex-M4</span><h1>STM32 Nucleo-F401RE Syllabus</h1><p>20 labs across 10 modules and 6 stages — from blinking PA5 to Smart Monitor capstone.</p><section><h2>Stage 1: STM32 basics</h2><p>Meet the Nucleo-F401RE, ST-LINK programmer, CubeMX/CubeIDE flow, and blink PA5.</p><section class="mod"><h3>01 · Nucleo essentials</h3><p>Board layout, ST-LINK, CubeMX, flashing, and blinking LD2 (PA5).</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=0">Meet the Nucleo-F401RE</a></li>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 9 · ARM Cortex-M4</span><h1>STM32 Nucleo-F401RE Syllabus</h1><p>20 labs across 10 modules and 6 stages — from blinking PA5 to Smart Monitor capstone.</p><section><h2>Stage 1: STM32 basics</h2><p>Meet the Nucleo-F401RE, ST-LINK programmer, CubeMX/CubeIDE flow, and blink PA5.</p><section class="mod"><h3>01 · Nucleo essentials</h3><p>Board layout, ST-LINK, CubeMX, flashing, and blinking LD2 (PA5).</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Meet the Nucleo-F401RE (Cortex-M4 @ 84 MHz, onboard ST-LINK), set up STM32CubeMX/IDE, and blink LD2 (PA5).</p>
+    <p><strong>A Nucleo sketch toggles LD2 every 250 ms.</strong> Two toggles return the light to its starting state. The ideal period is 500 ms, giving two full blinks per second.</p>
+    <p>What delay produces one full blink per second?</p>
+    <details><summary>Reveal explanation</summary><p>Use about 500 ms between toggles, allowing for any other loop work.</p></details>
+    <a href="/?page=stm32&amp;lab=0&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=0">Meet the Nucleo-F401RE</a></li>
             <li><a href="/?page=stm32&amp;lab=1">Blink the onboard LED (PA5)</a></li></ul></section></section>
-<section><h2>Stage 2: GPIO and serial</h2><p>Wire external LEDs (PA8/PA9), buttons (PC13/PA10), and USART2 printf serial commands.</p><section class="mod"><h3>02 · LEDs and buttons</h3><p>External LEDs (PA8, PA9), user button (PC13), and debounced PA10 input.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=2">External LEDs (PA8, PA9)</a></li>
+<section><h2>Stage 2: GPIO and serial</h2><p>Wire external LEDs (PA8/PA9), buttons (PC13/PA10), and USART2 printf serial commands.</p><section class="mod"><h3>02 · LEDs and buttons</h3><p>External LEDs (PA8, PA9), user button (PC13), and debounced PA10 input.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Wire external LEDs (PA8/PA9) with resistors and debounce the active-LOW blue B1 button (PC13) plus PA10.</p>
+    <p><strong>The blue button is wired active-low in this lab.</strong> A stable HIGH to LOW transition starts a press. Holding LOW through ten more polls should still toggle the external LED only once.</p>
+    <p>Why track the previous debounced value?</p>
+    <details><summary>Reveal explanation</summary><p>It distinguishes a new press from an input that has remained low.</p></details>
+    <a href="/?page=stm32&amp;lab=2&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=2">External LEDs (PA8, PA9)</a></li>
             <li><a href="/?page=stm32&amp;lab=3">User button (PC13) and external button (PA10)</a></li></ul></section>
-<section class="mod"><h3>03 · UART serial</h3><p>Virtual COM port printf on USART2 (PA2/PA3) and serial command controller.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=4">Print to the PC (USART2, PA2/PA3)</a></li>
+<section class="mod"><h3>03 · UART serial</h3><p>Virtual COM port printf on USART2 (PA2/PA3) and serial command controller.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Stream printf logs over USART2 (PA2 TX / PA3 RX) via ST-LINK VCP and handle serial LED commands.</p>
+    <p><strong>A serial console receives the letters O and N followed by a newline.</strong> Store bytes until the terminator, then compare the full command and reply with the new LED state. Keep a spare byte for the string terminator.</p>
+    <p>What should the receiver do with an oversized line?</p>
+    <details><summary>Reveal explanation</summary><p>Reject it and discard through the delimiter so the next command starts cleanly.</p></details>
+    <a href="/?page=stm32&amp;lab=4&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=4">Print to the PC (USART2, PA2/PA3)</a></li>
             <li><a href="/?page=stm32&amp;lab=5">Serial command controller</a></li></ul></section></section>
-<section><h2>Stage 3: ADC and PWM</h2><p>Sample 12-bit analog values on PA0, internal die temp, timer PWM fading, and RGB mixing.</p><section class="mod"><h3>04 · 12-bit ADC</h3><p>Read potentiometer (PA0, 0–4095) and calibrate internal temperature sensor.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=6">Read a potentiometer (PA0)</a></li>
+<section><h2>Stage 3: ADC and PWM</h2><p>Sample 12-bit analog values on PA0, internal die temp, timer PWM fading, and RGB mixing.</p><section class="mod"><h3>04 · 12-bit ADC</h3><p>Read potentiometer (PA0, 0–4095) and calibrate internal temperature sensor.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Read 12-bit analog values (0–4095) from PA0 potentiometer and calibrate the internal die temperature sensor.</p>
+    <p><strong>A 12-bit ADC reads 3071 with a 3.3 V reference.</strong> The ratio 3071 divided by 4095 is about 0.75. Multiplying by the reference gives an estimated 2.47 V at the input.</p>
+    <p>How does a 3.0 V reference change the estimate for the same code?</p>
+    <details><summary>Reveal explanation</summary><p>The same fraction gives about 2.25 V. Use the actual reference when converting.</p></details>
+    <a href="/?page=stm32&amp;lab=6&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=6">Read a potentiometer (PA0)</a></li>
             <li><a href="/?page=stm32&amp;lab=7">Internal temperature sensor</a></li></ul></section>
-<section class="mod"><h3>05 · Timers and PWM</h3><p>Clock tree, prescaler, period, duty cycle LED fade, and RGB mixing (PB4, PC7, PB0).</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=8">Fade an LED (Timers &amp; PWM)</a></li>
+<section class="mod"><h3>05 · Timers and PWM</h3><p>Clock tree, prescaler, period, duty cycle LED fade, and RGB mixing (PB4, PC7, PB0).</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Configure hardware timer PSC, ARR, and CCR registers to fade LEDs and mix RGB colors on PB4, PC7, and PB0.</p>
+    <p><strong>An edge-aligned timer has a 1 MHz counter clock.</strong> With ARR set to 999 the timer counts 1000 ticks per period. A compare value of 250 gives 25% duty in active-high PWM mode 1.</p>
+    <p>What frequency does the output have?</p>
+    <details><summary>Reveal explanation</summary><p>One million ticks per second divided by 1000 ticks per period gives 1 kHz.</p></details>
+    <a href="/?page=stm32&amp;lab=8&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=8">Fade an LED (Timers &amp; PWM)</a></li>
             <li><a href="/?page=stm32&amp;lab=9">RGB colour mixing (PB4, PC7, PB0)</a></li></ul></section></section>
-<section><h2>Stage 4: Displays and sensors</h2><p>Drive I2C LCD1602 (PB8/PB9), buzzer tones, DHT22, HC-SR04 (with divider!), and servo.</p><section class="mod"><h3>06 · LCD and sound</h3><p>I2C LCD1602 (PB8 SCL, PB9 SDA) and variable-frequency PWM buzzer (PB10).</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=10">I2C LCD1602 (PB8 SCL, PB9 SDA)</a></li>
+<section><h2>Stage 4: Displays and sensors</h2><p>Drive I2C LCD1602 (PB8/PB9), buzzer tones, DHT22, HC-SR04 (with divider!), and servo.</p><section class="mod"><h3>06 · LCD and sound</h3><p>I2C LCD1602 (PB8 SCL, PB9 SDA) and variable-frequency PWM buzzer (PB10).</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Print live sensor text on I2C1 LCD1602 (PB8 SCL, PB9 SDA) and play PWM tones on PB10 buzzer.</p>
+    <p><strong>A display module acknowledges 7-bit address 0x27.</strong> For STM32 HAL calls that require a shifted device address, shift left once to get 0x4E. Check the driver before shifting because some wrappers do this internally.</p>
+    <p>What happens if the wrapper shifts 0x4E again?</p>
+    <details><summary>Reveal explanation</summary><p>The bus targets a different address and the intended display may not acknowledge.</p></details>
+    <a href="/?page=stm32&amp;lab=10&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=10">I2C LCD1602 (PB8 SCL, PB9 SDA)</a></li>
             <li><a href="/?page=stm32&amp;lab=11">Buzzer tones (PB10)</a></li></ul></section>
-<section class="mod"><h3>07 · Sensors and servo</h3><p>DHT22 timing (PB5), HC-SR04 pulse timing (PC0/PC1), and 50 Hz servo (PB6).</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=12">DHT22 (PB5)</a></li>
+<section class="mod"><h3>07 · Sensors and servo</h3><p>DHT22 timing (PB5), HC-SR04 pulse timing (PC0/PC1), and 50 Hz servo (PB6).</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Interface DHT22 (PB5), HC-SR04 ultrasonic (Trig PC0, Echo PC1), and 50 Hz servo PWM (PB6).</p>
+    <p><strong>A servo timer ticks once per microsecond.</strong> For a 20 ms frame, count 20,000 ticks. A 1500-tick high pulse lasts 1.5 ms. Test the allowed pulse range for the chosen model.</p>
+    <p>What is the frame rate?</p>
+    <details><summary>Reveal explanation</summary><p>One second divided by 0.020 seconds gives 50 frames per second.</p></details>
+    <a href="/?page=stm32&amp;lab=12&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=12">DHT22 (PB5)</a></li>
             <li><a href="/?page=stm32&amp;lab=13">HC-SR04 distance (Trig PC0, Echo PC1)</a></li>
             <li><a href="/?page=stm32&amp;lab=14">Servo motor (PB6)</a></li></ul></section></section>
-<section><h2>Stage 5: Interrupts and system features</h2><p>Handle EXTI/NVIC callbacks, DMA transfers, IWDG watchdog, sleep, and Flash storage.</p><section class="mod"><h3>08 · Interrupts and DMA</h3><p>Non-blocking EXTI/NVIC callbacks and zero-stall ADC/UART DMA transfers.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=15">Button and timer interrupts</a></li>
+<section><h2>Stage 5: Interrupts and system features</h2><p>Handle EXTI/NVIC callbacks, DMA transfers, IWDG watchdog, sleep, and Flash storage.</p><section class="mod"><h3>08 · Interrupts and DMA</h3><p>Non-blocking EXTI/NVIC callbacks and zero-stall ADC/UART DMA transfers.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Replace polling with EXTI/NVIC button callbacks and background ADC/UART DMA ring buffers.</p>
+    <p><strong>A circular DMA buffer has two halves.</strong> While the peripheral fills the second half, process the completed first half. At the full-transfer event reverse the roles. Record overruns if processing falls behind.</p>
+    <p>Why avoid formatting a whole report in the interrupt?</p>
+    <details><summary>Reveal explanation</summary><p>Long callbacks can delay the next handoff. Queue the completed half and format outside the handler.</p></details>
+    <a href="/?page=stm32&amp;lab=15&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=15">Button and timer interrupts</a></li>
             <li><a href="/?page=stm32&amp;lab=16">ADC and UART with DMA</a></li></ul></section>
-<section class="mod"><h3>09 · Reliability, storage and power</h3><p>IWDG watchdog recovery, sleep wake, and safe Flash sector boot counter.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=17">Watchdog and sleep mode</a></li>
+<section class="mod"><h3>09 · Reliability, storage and power</h3><p>IWDG watchdog recovery, sleep wake, and safe Flash sector boot counter.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Guard reliability with IWDG watchdog + WFI sleep mode, and store boot counters safely in Flash sectors.</p>
+    <p><strong>A logger wakes every second but sometimes receives no sample.</strong> Track progress of the sampling task separately from the wake timer. Refresh the watchdog only when required work has completed within its budget.</p>
+    <p>What would a watchdog refresh inside every timer interrupt hide?</p>
+    <details><summary>Reveal explanation</summary><p>It could conceal a blocked main loop even though the timer still runs.</p></details>
+    <a href="/?page=stm32&amp;lab=17&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=17">Watchdog and sleep mode</a></li>
             <li><a href="/?page=stm32&amp;lab=18">Save data in Flash</a></li></ul></section></section>
-<section><h2>Stage 6: Capstone</h2><p>Combine every sensor, actuator, LCD, and UART into a non-blocking STM32 Smart Monitor.</p><section class="mod"><h3>10 · Smart Monitor</h3><p>Combine DHT22, potentiometer, button, RGB, buzzer, LCD, and UART in a state machine.</p><ul class="grid"><li><a href="/?page=stm32&amp;lab=19">STM32 Smart Monitor</a></li></ul></section></section><aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
+<section><h2>Stage 6: Capstone</h2><p>Combine every sensor, actuator, LCD, and UART into a non-blocking STM32 Smart Monitor.</p><section class="mod"><h3>10 · Smart Monitor</h3><p>Combine DHT22, potentiometer, button, RGB, buzzer, LCD, and UART in a state machine.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Unite DHT22, potentiometer, PC13 button, RGB PWM, buzzer, I2C LCD, and USART2 in a clean capstone state machine.</p>
+    <p><strong>A monitor has normal, warning and sensor-fault states.</strong> At 32 degrees a valid sample triggers a warning. If the next sample fails, enter the fault state before testing temperature and mark the previous value as stale.</p>
+    <p>Should acknowledging the buzzer erase the fault?</p>
+    <details><summary>Reveal explanation</summary><p>No. Silence and sensor health are separate states. Clear the fault only after a valid recovery.</p></details>
+    <a href="/?page=stm32&amp;lab=19&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=stm32&amp;lab=19">STM32 Smart Monitor</a></li></ul></section></section><aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
   <div>
     <strong>Support Codnivo</strong>
     <span>Help keep all 10 courses and 3D embedded simulators free for learners.</span>

@@ -1,4 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Java 21 Syllabus — Codnivo</title><meta name="description" content="71 lessons across 11 modules and 6 stages with hands-on projects." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/java" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -44,7 +48,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -83,37 +87,86 @@
     Codnivo
   </a>
   <a class="cta" href="/?page=java&amp;lesson=0">Start Java Course →</a>
-</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 8 · OOP &amp; JVM</span><h1>Java 21 Syllabus</h1><p>71 lessons across 11 modules and 6 stages with hands-on projects.</p><section><h2>Stage 1: Foundations &amp; Input</h2><p>Run Java, store variables, accept Scanner input, format output, and build early mini-apps.</p><section class="mod"><h3>01 · Java basics &amp; variables</h3><p>Hello World, primitive/String variables, Scanner input, and Mad Libs.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=0">Introduction To Java</a></li>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 8 · OOP &amp; JVM</span><h1>Java 21 Syllabus</h1><p>71 lessons across 11 modules and 6 stages with hands-on projects.</p><section><h2>Stage 1: Foundations &amp; Input</h2><p>Run Java, store variables, accept Scanner input, format output, and build early mini-apps.</p><section class="mod"><h3>01 · Java basics &amp; variables</h3><p>Hello World, primitive/String variables, Scanner input, and Mad Libs.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Write Main.java, declare primitive/String variables, read Scanner input, perform arithmetic, and build Mad Libs &amp; Shopping Cart.</p>
+    <p><strong>A till reads a quantity of 3 and a unit price of 25.</strong> Read both as integers and multiply before building the receipt. The number is 75 and the label is added afterwards.</p>
+    <p>What does the expression &quot;Total &quot; + 3 + 25 produce?</p>
+    <details><summary>Reveal explanation</summary><p>It produces Total 325. Once the left side is text, the next plus concatenates too.</p></details>
+    <a href="/?page=java&amp;lesson=0&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=0">Introduction To Java</a></li>
             <li><a href="/?page=java&amp;lesson=1">Variables</a></li>
             <li><a href="/?page=java&amp;lesson=2">User Input</a></li>
             <li><a href="/?page=java&amp;lesson=3">⭐ Mad Libs Game</a></li>
             <li><a href="/?page=java&amp;lesson=4">Arithmetic</a></li>
             <li><a href="/?page=java&amp;lesson=5">⭐ Shopping Cart Program</a></li></ul></section>
-<section class="mod"><h3>02 · Decisions, Math &amp; printf</h3><p>if statements, random numbers, Math helpers, printf formatting, and compound interest.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=6">If Statements</a></li>
+<section class="mod"><h3>02 · Decisions, Math &amp; printf</h3><p>if statements, random numbers, Math helpers, printf formatting, and compound interest.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Branch logic with if/else, generate random values, call Math helpers, format with printf, and calculate compound interest.</p>
+    <p><strong>A savings account starts at 100 and earns 5% twice.</strong> Each period multiplies the current balance by 1.05. The balances are 105 and 110.25. Format the final display to two places.</p>
+    <p>Why is adding five twice different?</p>
+    <details><summary>Reveal explanation</summary><p>The second period also earns interest on the first period’s gain.</p></details>
+    <a href="/?page=java&amp;lesson=6&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=6">If Statements</a></li>
             <li><a href="/?page=java&amp;lesson=7">Random Numbers</a></li>
             <li><a href="/?page=java&amp;lesson=8">Math Class</a></li>
             <li><a href="/?page=java&amp;lesson=9">Printf</a></li>
             <li><a href="/?page=java&amp;lesson=10">⭐ Compound Interest Calculator</a></li></ul></section></section>
-<section><h2>Stage 2: Logic &amp; Strings</h2><p>Use if/else, string methods, ternary operators, enhanced switches, and logical checks.</p><section class="mod"><h3>03 · Nested logic &amp; Strings</h3><p>Nested ifs, string methods, substrings, and converter apps.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=11">Nested If Statements</a></li>
+<section><h2>Stage 2: Logic &amp; Strings</h2><p>Use if/else, string methods, ternary operators, enhanced switches, and logical checks.</p><section class="mod"><h3>03 · Nested logic &amp; Strings</h3><p>Nested ifs, string methods, substrings, and converter apps.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Refine branching with nested ifs, manipulate strings and substrings, and build weight/temperature converters.</p>
+    <p><strong>An ID has the form LAB-024.</strong> Check the prefix and length before calling substring(4). The result is the text 024, including its leading zero.</p>
+    <p>How should you compare that result with another string?</p>
+    <details><summary>Reveal explanation</summary><p>Use equals to compare contents. Two different objects can hold the same text.</p></details>
+    <a href="/?page=java&amp;lesson=11&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=11">Nested If Statements</a></li>
             <li><a href="/?page=java&amp;lesson=12">String Methods</a></li>
             <li><a href="/?page=java&amp;lesson=13">Substrings</a></li>
             <li><a href="/?page=java&amp;lesson=14">⭐ Weight Converter</a></li></ul></section>
-<section class="mod"><h3>04 · Switches &amp; logical operators</h3><p>Ternary expressions, enhanced switch, calculator, and &amp;&amp; / || / !.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=15">Ternary Operator</a></li>
+<section class="mod"><h3>04 · Switches &amp; logical operators</h3><p>Ternary expressions, enhanced switch, calculator, and &amp;&amp; / || / !.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Simplify choices with ternary ?: operators, enhanced switch arrows, calculators, and logical &amp;&amp; / || / !.</p>
+    <p><strong>A parking kiosk accepts a vehicle category and a permit.</strong> An arrow switch maps a car to its base charge. Apply the discount only when the permit is valid and the vehicle is eligible.</p>
+    <p>What should an unknown category do?</p>
+    <details><summary>Reveal explanation</summary><p>Use a default branch that rejects the input before calculating a bill.</p></details>
+    <a href="/?page=java&amp;lesson=15&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=15">Ternary Operator</a></li>
             <li><a href="/?page=java&amp;lesson=16">⭐ Temperature Converter</a></li>
             <li><a href="/?page=java&amp;lesson=17">Enhanced Switches</a></li>
             <li><a href="/?page=java&amp;lesson=18">⭐ Calculator Program</a></li>
             <li><a href="/?page=java&amp;lesson=19">Logical Operators</a></li></ul></section></section>
-<section><h2>Stage 3: Loops &amp; Methods</h2><p>Master while/for loops, break/continue, overloaded methods, scope, and games.</p><section class="mod"><h3>05 · Loops &amp; control flow</h3><p>while, number guessing, for loops, break/continue, and nested loops.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=20">While Loops</a></li>
+<section><h2>Stage 3: Loops &amp; Methods</h2><p>Master while/for loops, break/continue, overloaded methods, scope, and games.</p><section class="mod"><h3>05 · Loops &amp; control flow</h3><p>while, number guessing, for loops, break/continue, and nested loops.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Repeat work safely with while, guessing loops, counted for loops, break/continue, and nested grids.</p>
+    <p><strong>A keypad permits up to three attempts.</strong> A for loop can count attempts 1 through 3. Break on a correct entry so a success on attempt two skips the final prompt.</p>
+    <p>When should the failure message appear?</p>
+    <details><summary>Reveal explanation</summary><p>After the loop, only if no attempt succeeded. A correct third try still counts.</p></details>
+    <a href="/?page=java&amp;lesson=20&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=20">While Loops</a></li>
             <li><a href="/?page=java&amp;lesson=21">⭐ Number Guessing Game</a></li>
             <li><a href="/?page=java&amp;lesson=22">For Loops</a></li>
             <li><a href="/?page=java&amp;lesson=23">Break &amp; Continue</a></li>
             <li><a href="/?page=java&amp;lesson=24">Nested Loops</a></li></ul></section>
-<section class="mod"><h3>06 · Methods &amp; scope</h3><p>Reusable methods, overloading, variable scope, banking, and dice roller.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=25">Methods</a></li>
+<section class="mod"><h3>06 · Methods &amp; scope</h3><p>Reusable methods, overloading, variable scope, banking, and dice roller.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Extract reusable methods, overload parameter lists, manage local scope, and ship banking &amp; dice roller apps.</p>
+    <p><strong>A method calculates the area of a rectangle.</strong> Calling area(3, 4) selects a compatible two-argument method and returns 12. A separate one-argument method can square its input.</p>
+    <p>Can you overload these methods by changing only the return type?</p>
+    <details><summary>Reveal explanation</summary><p>No. Use distinct parameter lists so the compiler can select the call.</p></details>
+    <a href="/?page=java&amp;lesson=25&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=25">Methods</a></li>
             <li><a href="/?page=java&amp;lesson=26">Overloaded Methods</a></li>
             <li><a href="/?page=java&amp;lesson=27">Variable Scope</a></li>
             <li><a href="/?page=java&amp;lesson=28">⭐ Banking Program</a></li>
             <li><a href="/?page=java&amp;lesson=29">⭐ Dice Roller Program</a></li></ul></section></section>
-<section><h2>Stage 4: Arrays &amp; Collections</h2><p>Work with 1D/2D arrays, varargs, ArrayLists, HashMaps, generics, and enums.</p><section class="mod"><h3>07 · Arrays &amp; classic games</h3><p>1D/2D arrays, searching, varargs, quiz game, rock-paper-scissors, and slot machine.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=30">Arrays</a></li>
+<section><h2>Stage 4: Arrays &amp; Collections</h2><p>Work with 1D/2D arrays, varargs, ArrayLists, HashMaps, generics, and enums.</p><section class="mod"><h3>07 · Arrays &amp; classic games</h3><p>1D/2D arrays, searching, varargs, quiz game, rock-paper-scissors, and slot machine.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Store sequences in 1D/2D arrays, accept varargs, search elements, and build quiz, RPS, and slot machine games.</p>
+    <p><strong>A quiz stores four correct answers.</strong> The first answer is at index 0. Compare the player’s responses up to index 3 and increment the score for each match.</p>
+    <p>Why does i &lt;= answers.length fail?</p>
+    <details><summary>Reveal explanation</summary><p>It eventually attempts index 4, one past the last valid element.</p></details>
+    <a href="/?page=java&amp;lesson=30&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=30">Arrays</a></li>
             <li><a href="/?page=java&amp;lesson=31">Enter User Input Into An Array</a></li>
             <li><a href="/?page=java&amp;lesson=32">Search An Array</a></li>
             <li><a href="/?page=java&amp;lesson=33">Varargs</a></li>
@@ -121,7 +174,14 @@
             <li><a href="/?page=java&amp;lesson=35">⭐ Quiz Game</a></li>
             <li><a href="/?page=java&amp;lesson=36">⭐ Rock Paper Scissors</a></li>
             <li><a href="/?page=java&amp;lesson=37">⭐ Slot Machine</a></li></ul></section></section>
-<section><h2>Stage 5: Object-Oriented Java</h2><p>Design classes, constructors, inheritance, interfaces, polymorphism, and composition.</p><section class="mod"><h3>08 · Core OOP &amp; constructors</h3><p>Objects, constructors, overloading, object arrays, static, inheritance, super, override, toString.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=38">Object-Oriented Programming</a></li>
+<section><h2>Stage 5: Object-Oriented Java</h2><p>Design classes, constructors, inheritance, interfaces, polymorphism, and composition.</p><section class="mod"><h3>08 · Core OOP &amp; constructors</h3><p>Objects, constructors, overloading, object arrays, static, inheritance, super, override, toString.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Model real entities with classes, constructors, overloading, object arrays, static members, inheritance, super, and toString.</p>
+    <p><strong>A workshop registers two devices.</strong> Store each serial number in an instance field and increment a shared static count once per construction. Two objects have two IDs and a count of two.</p>
+    <p>Why avoid a static serial number?</p>
+    <details><summary>Reveal explanation</summary><p>Registering the second device would overwrite the ID seen by both objects.</p></details>
+    <a href="/?page=java&amp;lesson=38&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=38">Object-Oriented Programming</a></li>
             <li><a href="/?page=java&amp;lesson=39">Constructors</a></li>
             <li><a href="/?page=java&amp;lesson=40">Overloaded Constructors</a></li>
             <li><a href="/?page=java&amp;lesson=41">Array Of Objects</a></li>
@@ -130,21 +190,42 @@
             <li><a href="/?page=java&amp;lesson=44">Super</a></li>
             <li><a href="/?page=java&amp;lesson=45">Method Overriding</a></li>
             <li><a href="/?page=java&amp;lesson=46">Tostring Method</a></li></ul></section>
-<section class="mod"><h3>09 · Abstraction &amp; relationships</h3><p>Abstract classes, interfaces, polymorphism, getters/setters, aggregation, and composition.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=47">Abstraction</a></li>
+<section class="mod"><h3>09 · Abstraction &amp; relationships</h3><p>Abstract classes, interfaces, polymorphism, getters/setters, aggregation, and composition.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Write flexible architectures via abstraction, interfaces, polymorphism, encapsulation getters/setters, aggregation, and composition.</p>
+    <p><strong>An alert service can use a lamp or a screen.</strong> Both implement an Alert interface. The same call to show dispatches to the implementation supplied to the service.</p>
+    <p>How can you test the service without a display?</p>
+    <details><summary>Reveal explanation</summary><p>Pass a test implementation that records each message and compare the recorded values.</p></details>
+    <a href="/?page=java&amp;lesson=47&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=47">Abstraction</a></li>
             <li><a href="/?page=java&amp;lesson=48">Interfaces</a></li>
             <li><a href="/?page=java&amp;lesson=49">Polymorphism</a></li>
             <li><a href="/?page=java&amp;lesson=50">Runtime Polymorphism</a></li>
             <li><a href="/?page=java&amp;lesson=51">Getters And Setters</a></li>
             <li><a href="/?page=java&amp;lesson=52">Aggregation</a></li>
             <li><a href="/?page=java&amp;lesson=53">Composition</a></li></ul></section></section>
-<section><h2>Stage 6: Files, Time &amp; Concurrency</h2><p>Handle exceptions, file I/O, dates, timers, threading, and multithreaded capstones.</p><section class="mod"><h3>10 · Wrappers, ArrayLists &amp; Files</h3><p>Wrapper classes, ArrayList, exceptions, file read/write, music player, and Hangman.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=54">Wrapper Classes</a></li>
+<section><h2>Stage 6: Files, Time &amp; Concurrency</h2><p>Handle exceptions, file I/O, dates, timers, threading, and multithreaded capstones.</p><section class="mod"><h3>10 · Wrappers, ArrayLists &amp; Files</h3><p>Wrapper classes, ArrayList, exceptions, file read/write, music player, and Hangman.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Adopt wrapper classes, resizable ArrayLists, try/catch exception handling, file read/write, music player, and Hangman.</p>
+    <p><strong>A log importer reads 12, bad and 18.</strong> Parse one line at a time into an ArrayList of integers. Catch NumberFormatException for the bad row and keep two readings.</p>
+    <p>Why use a try-with-resources block around the reader?</p>
+    <details><summary>Reveal explanation</summary><p>It closes the reader on ordinary completion and when an exception interrupts the import.</p></details>
+    <a href="/?page=java&amp;lesson=54&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=54">Wrapper Classes</a></li>
             <li><a href="/?page=java&amp;lesson=55">Arraylists</a></li>
             <li><a href="/?page=java&amp;lesson=56">Exception Handling</a></li>
             <li><a href="/?page=java&amp;lesson=57">Write Files</a></li>
             <li><a href="/?page=java&amp;lesson=58">Read Files</a></li>
             <li><a href="/?page=java&amp;lesson=59">⭐ Music Player</a></li>
             <li><a href="/?page=java&amp;lesson=60">⭐ Hangman Game</a></li></ul></section>
-<section class="mod"><h3>11 · Time, Generics, Maps &amp; Threads</h3><p>Dates, anonymous classes, TimerTasks, generics, HashMaps, enums, and multithreading.</p><ul class="grid"><li><a href="/?page=java&amp;lesson=61">Dates &amp; Times</a></li>
+<section class="mod"><h3>11 · Time, Generics, Maps &amp; Threads</h3><p>Dates, anonymous classes, TimerTasks, generics, HashMaps, enums, and multithreading.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Ship modern Java apps using LocalDate/Time, anonymous classes, TimerTask, generics, HashMaps, enums, and multithreading.</p>
+    <p><strong>Two workers each count one completed job.</strong> If both read zero and both store one, a shared counter loses a job. Use an AtomicInteger increment or synchronize the update.</p>
+    <p>Why wait for both workers before printing?</p>
+    <details><summary>Reveal explanation</summary><p>A correct atomic increment can still occur after an early print. Joining both workers makes the final count observable.</p></details>
+    <a href="/?page=java&amp;lesson=61&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=java&amp;lesson=61">Dates &amp; Times</a></li>
             <li><a href="/?page=java&amp;lesson=62">Anonymous Classes</a></li>
             <li><a href="/?page=java&amp;lesson=63">Timertasks</a></li>
             <li><a href="/?page=java&amp;lesson=64">⭐ Countdown Timer</a></li>

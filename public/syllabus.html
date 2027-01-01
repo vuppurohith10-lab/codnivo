@@ -12,6 +12,10 @@
     <link rel="canonical" href="https://codnivo.in/syllabus" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -57,7 +61,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }

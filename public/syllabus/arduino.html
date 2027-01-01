@@ -12,6 +12,10 @@
     <link rel="canonical" href="https://codnivo.in/syllabus/arduino" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -57,7 +61,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -124,6 +128,14 @@
         <section class="mod">
           <h3>01 · Arduino basics</h3>
           <p>Meet the Uno R3 and blink your first onboard LED.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Arduino Uno R3 is a 5V board powered by the ATmega328P chip (16 MHz). Every sketch has setup() (runs once) and loop() (repeats forever).</p>
+    <p><strong>A board restarts while blinking.</strong> setup configures the LED once per reset. Each loop then spends 250 ms on and 750 ms off. One cycle takes a second.</p>
+    <p>How many complete cycles fit in five ideal seconds?</p>
+    <details><summary>Reveal explanation</summary><p>Five. The LED is lit for one quarter of each cycle.</p></details>
+    <a href="/?page=arduino&amp;lab=0&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=0">Meet the Arduino Uno R3</a> · <a href="/learn/arduino/meet-the-arduino-uno-r3" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=1">setup() and loop()</a> · <a href="/learn/arduino/setup-and-loop" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -134,6 +146,14 @@
         <section class="mod">
           <h3>02 · Digital I/O &amp; Serial</h3>
           <p>Wire external LEDs, buttons and talk over Serial.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Digital pins read or send simple ON/OFF (5V / 0V) signals, while Serial lets your Arduino print live messages to your computer over USB.</p>
+    <p><strong>A pressed button prints zero.</strong> With INPUT_PULLUP the open input reads HIGH. Closing the switch to ground makes it LOW. Compare the read value with LOW to detect a press.</p>
+    <p>What should the serial monitor show after release?</p>
+    <details><summary>Reveal explanation</summary><p>It returns to HIGH, normally printed as 1, once the contacts settle.</p></details>
+    <a href="/?page=arduino&amp;lab=3&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=3">External LED &amp; resistor</a> · <a href="/learn/arduino/external-led-resistor" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=4">Pushbutton &amp; INPUT_PULLUP</a> · <a href="/learn/arduino/pushbutton-input-pullup" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -149,6 +169,14 @@
         <section class="mod">
           <h3>03 · PWM &amp; analog signals</h3>
           <p>Smoothly fade LEDs and read voltages from A0-A5.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>analogRead() measures real voltages (0–1023) on A0–A5, and analogWrite() fakes smooth dimming/speed (0–255) using fast PWM pulses.</p>
+    <p><strong>A dial is halfway through the Uno range.</strong> An input near 512 is about half of 1023. Scaling that fraction to the 8-bit PWM range gives about 128. A meter averages the pulses.</p>
+    <p>What duty value represents the top of the range?</p>
+    <details><summary>Reveal explanation</summary><p>255. Map the input range to 0 through 255 before calling analogWrite.</p></details>
+    <a href="/?page=arduino&amp;lab=6&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=6">PWM LED fading</a> · <a href="/learn/arduino/pwm-led-fading" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=7">Read a potentiometer</a> · <a href="/learn/arduino/read-a-potentiometer" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -159,6 +187,14 @@
         <section class="mod">
           <h3>04 · Logic &amp; interactive input</h3>
           <p>Control traffic lights, toggle states and accept Serial commands.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Combine if/else, button edge detection (debouncing), and Serial.read() to turn raw inputs into reliable multi-step interactions.</p>
+    <p><strong>A held button should add one point.</strong> Remember the last stable state. Count only a transition from released to pressed after debouncing. Repeated LOW readings then represent one hold.</p>
+    <p>What allows a second point?</p>
+    <details><summary>Reveal explanation</summary><p>A stable release followed by a new press.</p></details>
+    <a href="/?page=arduino&amp;lab=9&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=9">Traffic light controller</a> · <a href="/learn/arduino/traffic-light-controller" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=10">Button toggle &amp; debouncing</a> · <a href="/learn/arduino/button-toggle-debouncing" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -174,6 +210,14 @@
         <section class="mod">
           <h3>05 · Sound &amp; RGB light</h3>
           <p>Generate tones and mix custom colors with PWM.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>tone() plays musical frequencies on a piezo buzzer, and an RGB LED mixes red, green, and blue PWM brightness to create any color.</p>
+    <p><strong>A status light changes from red to amber.</strong> On a common-cathode RGB LED, keep red high, raise green partway and leave blue off. A short buzzer pulse can signal the transition.</p>
+    <p>Why start the buzzer only on the change?</p>
+    <details><summary>Reveal explanation</summary><p>Starting it on every loop can repeatedly extend the tone instead of producing one alert.</p></details>
+    <a href="/?page=arduino&amp;lab=12&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=12">Piezo buzzer &amp; tone()</a> · <a href="/learn/arduino/piezo-buzzer-tone" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=13">RGB LED color mixing</a> · <a href="/learn/arduino/rgb-led-color-mixing" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -184,6 +228,14 @@
         <section class="mod">
           <h3>06 · Motion &amp; display</h3>
           <p>Position servo motors and print live values on LCD1602.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Servo motors rotate precisely between 0° and 180°, and a 16×2 I2C LCD prints text using only 2 data wires (A4 SDA &amp; A5 SCL).</p>
+    <p><strong>A pointer gauge covers a simulated 180-degree sweep.</strong> Map a dial reading from 0 through 1023 onto 0 through 180. At midscale the pointer and the LCD should both indicate about 90 degrees.</p>
+    <p>Why calculate the angle only once per update?</p>
+    <details><summary>Reveal explanation</summary><p>The display and pointer then use the same sample even while the dial moves.</p></details>
+    <a href="/?page=arduino&amp;lab=15&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=15">Servo motor sweep</a> · <a href="/learn/arduino/servo-motor-sweep" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=16">Potentiometer-controlled servo</a> · <a href="/learn/arduino/potentiometer-controlled-servo" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -199,6 +251,14 @@
         <section class="mod">
           <h3>07 · Real-world sensors</h3>
           <p>Measure distance with HC-SR04 and climate with DHT22.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Ultrasonic (HC-SR04) measures distance using sound echo time; DHT22 reads room temperature and humidity digitally.</p>
+    <p><strong>An echo pulse lasts 2 milliseconds.</strong> At about 343 metres per second the sound travels roughly 68.6 cm during the pulse. The object is about 34.3 cm away because the trip includes the return.</p>
+    <p>How should a missing echo appear?</p>
+    <details><summary>Reveal explanation</summary><p>Report a timeout or unknown distance. A missing return does not establish that the object is touching the sensor.</p></details>
+    <a href="/?page=arduino&amp;lab=18&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=18">HC-SR04 ultrasonic sensor</a> · <a href="/learn/arduino/hc-sr04-ultrasonic-sensor" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=19">DHT22 temperature &amp; humidity</a> · <a href="/learn/arduino/dht22-temperature-humidity" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -209,6 +269,14 @@
         <section class="mod">
           <h3>08 · Functions &amp; arrays</h3>
           <p>Animate LED arrays and write non-blocking millis() code.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Store pin numbers in arrays to animate LEDs cleanly with loops, and replace blocking delay() with millis() so tasks stay responsive.</p>
+    <p><strong>Three LEDs form a chase pattern.</strong> Store pins 3, 5 and 6 in an array. The index sequence 0, 1, 2, 0 repeats when the next index is taken modulo three.</p>
+    <p>What must change when a fourth pin is appended?</p>
+    <details><summary>Reveal explanation</summary><p>Derive the wrap count from the array length so the fourth entry participates too.</p></details>
+    <a href="/?page=arduino&amp;lab=21&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=21">LED chaser with arrays</a> · <a href="/learn/arduino/led-chaser-with-arrays" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=22">Non-blocking millis()</a> · <a href="/learn/arduino/non-blocking-millis" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -223,6 +291,14 @@
         <section class="mod">
           <h3>09 · Timing &amp; interrupts</h3>
           <p>Schedule tasks, build state machines and react with attachInterrupt.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>State machines organize complex behavior into clear modes, and hardware interrupts react instantly to pin changes on D2 and D3.</p>
+    <p><strong>A button must work during a one-second blink.</strong> Record the last transition using millis(). Check elapsed time each pass, then read the switch even when the interval has not elapsed.</p>
+    <p>Why compare unsigned elapsed time with &gt;= instead of ==?</p>
+    <details><summary>Reveal explanation</summary><p>A busy pass can skip the exact millisecond. An elapsed-time comparison still catches the deadline.</p></details>
+    <a href="/?page=arduino&amp;lab=23&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=23">Multi-LED scheduler</a> · <a href="/learn/arduino/multi-led-scheduler" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=24">Finite state machine (FSM)</a> · <a href="/learn/arduino/finite-state-machine-fsm" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -233,6 +309,14 @@
         <section class="mod">
           <h3>10 · Memory &amp; low-level bits</h3>
           <p>Save data in EEPROM and inspect bits &amp; port registers.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>EEPROM keeps small settings alive even when power is unplugged, and bit operators let you pack flags or read hardware registers cleanly.</p>
+    <p><strong>A device saves a brightness setting of 80.</strong> Keep the current setting in RAM while the user turns the dial. Commit the final value with EEPROM.update when the edit ends.</p>
+    <p>What happens when the saved byte already equals 80?</p>
+    <details><summary>Reveal explanation</summary><p>The update avoids another write to that cell.</p></details>
+    <a href="/?page=arduino&amp;lab=26&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=26">Persistent EEPROM storage</a> · <a href="/learn/arduino/persistent-eeprom-storage" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=27">Bitwise flags &amp; AVR ports</a> · <a href="/learn/arduino/bitwise-flags-avr-ports" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -247,6 +331,14 @@
         <section class="mod">
           <h3>11 · Smart station projects</h3>
           <p>Build a parking assistant and climate monitor.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Multi-part stations link sensors (input) → threshold logic (brain) → buzzer, LED, and LCD outputs (feedback) on one clean timing loop.</p>
+    <p><strong>A sensor station loses a temperature sample.</strong> Keep the most recent valid value with its timestamp. The screen can show 24 degrees measured 10 seconds ago while the alarm checks freshness separately.</p>
+    <p>Why avoid replacing the failed sample with zero?</p>
+    <details><summary>Reveal explanation</summary><p>It would look like a genuine cold reading and could trigger the wrong action.</p></details>
+    <a href="/?page=arduino&amp;lab=28&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=28">Smart parking sensor</a> · <a href="/learn/arduino/smart-parking-sensor" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=30">Smart climate monitor station</a> · <a href="/learn/arduino/smart-climate-monitor-station" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -256,6 +348,14 @@
         <section class="mod">
           <h3>12 · Capstone dashboard</h3>
           <p>Combine button, pot, servo, RGB LED, LCD and Serial into one Uno project.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>The capstone dashboard unites button, potentiometer, servo, RGB LED, LCD, and Serial commands using non-blocking scheduling and clean state.</p>
+    <p><strong>A dashboard reads a button faster than its LCD refreshes.</strong> Poll input every 10 ms and redraw every 200 ms. Up to 20 polls fit between screen updates. Save a detected press until the next redraw.</p>
+    <p>Why can a short press vanish without that saved event?</p>
+    <details><summary>Reveal explanation</summary><p>By the time the display updates the input may have returned to its released level.</p></details>
+    <a href="/?page=arduino&amp;lab=29&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=29">Capstone · Uno Desk Dashboard</a> · <a href="/learn/arduino/capstone-uno-desk-dashboard" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
@@ -264,6 +364,14 @@
         <section class="mod">
           <h3>13 · I²C OLED, BME280 &amp; automation</h3>
           <p>Draw crisp graphics on SSD1306 OLED, read BME280 pressure, and wire LDR/PIR relays.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Share one two-wire I²C bus (A4 SDA, A5 SCL) between SSD1306 OLED (0x3C) and BME280 (0x76), and automate loads with LDR light sensing, PIR motion, and relays.</p>
+    <p><strong>A bus scan finds 0x3C and 0x76.</strong> Match each address to the actual OLED and BME280 configuration. Initialize both, read the sensor, then send the formatted value to the display.</p>
+    <p>What does seeing only 0x3C prove?</p>
+    <details><summary>Reveal explanation</summary><p>One address acknowledged. Check the sensor address and connections before treating any displayed value as fresh.</p></details>
+    <a href="/?page=arduino&amp;lab=31&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=31">SSD1306 I²C OLED Display</a> · <a href="/learn/arduino/ssd1306-i-c-oled-display" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=32">BME280 Weather Sensor (I²C)</a> · <a href="/learn/arduino/bme280-weather-sensor-i-c" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -274,6 +382,14 @@
         <section class="mod">
           <h3>14 · SPI TFT LCD, NeoPixels &amp; MAX7219</h3>
           <p>Drive high-speed SPI displays, addressable WS2812B strips, and 8×8 LED matrices.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Drive high-speed color ILI9341 TFT LCDs and MAX7219 8×8 LED matrices over hardware SPI (D10–D13), plus addressable WS2812B NeoPixel strips on one signal pin.</p>
+    <p><strong>A screen and LED matrix share an SPI clock.</strong> Give each peripheral its own select line. Select the screen for its transfer, release it, then select the matrix. Keep the other device inactive throughout.</p>
+    <p>Why can both displays react to one transaction?</p>
+    <details><summary>Reveal explanation</summary><p>If both selects are active, both devices can interpret the same clock and data transitions.</p></details>
+    <a href="/?page=arduino&amp;lab=34&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=arduino&amp;lab=34">ILI9341 SPI TFT LCD</a> · <a href="/learn/arduino/ili9341-spi-tft-lcd" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=arduino&amp;lab=35">WS2812B NeoPixel Strip</a> · <a href="/learn/arduino/ws2812b-neopixel-strip" style="font-size:12.5px;opacity:.8">Notes</a></li>

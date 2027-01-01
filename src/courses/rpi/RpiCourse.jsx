@@ -347,8 +347,7 @@ export default function RpiCourse({
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
     setTab(nextTab);
-    onTabChange?.(nextTab);
-    onLessonChange?.(id);
+    onLessonChange?.(id, nextTab);
     setDrawer(false);
     requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
     window.scrollTo(0, 0);
@@ -484,7 +483,7 @@ export default function RpiCourse({
                       type="button"
                       className={item.id === l.id ? "selected" : ""}
                       aria-current={item.id === l.id ? "step" : undefined}
-                      onClick={() => go(item.id)}
+                      onClick={() => go(item.id, tab === "notes" ? "notes" : "lesson")}
                     >
                       {prog.done.includes(item.id) ? (
                         <Check aria-hidden="true" />
@@ -597,7 +596,7 @@ export default function RpiCourse({
             title="Previous lab"
             aria-label="Previous lab"
             disabled={l.id === 0}
-            onClick={() => go(l.id - 1)}
+            onClick={() => go(l.id - 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -605,7 +604,7 @@ export default function RpiCourse({
             title="Next lab"
             aria-label="Next lab"
             disabled={l.id >= rpiLessons.length - 1}
-            onClick={() => go(l.id + 1)}
+            onClick={() => go(l.id + 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronRight aria-hidden="true" />
           </button>
@@ -615,9 +614,10 @@ export default function RpiCourse({
           <StudyNotes
             track="rpi"
             moduleIndex={mod.index}
-            moduleName={mod.name}
+            modules={rpiModules}
+            lesson={l}
+            go={go}
             note={rpiModuleNotes[mod.index]}
-            onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
           <RpiQuiz

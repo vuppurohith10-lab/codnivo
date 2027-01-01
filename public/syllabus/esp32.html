@@ -12,6 +12,10 @@
     <link rel="canonical" href="https://codnivo.in/syllabus/esp32" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -57,7 +61,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -124,6 +128,14 @@
         <section class="mod">
           <h3>01 · ESP32 essentials</h3>
           <p>Understand the ESP32-WROOM-32 chip, 3.3V logic and onboard LED.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>ESP32 DevKit V1 is a 3.3V dual-core microcontroller (240 MHz) with built-in Wi-Fi, Bluetooth LE, 520 KB SRAM, and 4 MB Flash.</p>
+    <p><strong>A board prints its startup message three times.</strong> setup runs after each reset. Put a boot message there and a separate counter in loop. Repeated boots with a counter returning to zero suggest restarts.</p>
+    <p>How can you distinguish a restart from repeated logging?</p>
+    <details><summary>Reveal explanation</summary><p>Check whether the loop counter resets and inspect the reset reason alongside the startup message.</p></details>
+    <a href="/?page=esp32&amp;lab=0&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=0">Meet the ESP32 DevKit V1</a> · <a href="/learn/esp32/meet-the-esp32-devkit-v1" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=1">Blink the onboard LED (GPIO 2)</a> · <a href="/learn/esp32/blink-the-onboard-led-gpio-2" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -138,6 +150,14 @@
         <section class="mod">
           <h3>02 · GPIO &amp; safe pins</h3>
           <p>Control external LEDs and read buttons on ESP32 safe GPIOs.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>ESP32 exposes many GPIO pins, but some are input-only or used for boot strapping — choose safe general-purpose pins for LEDs and buttons.</p>
+    <p><strong>A button works on GPIO34 but an LED stays dark there.</strong> Classic ESP32 GPIO34 is input-only and lacks internal pull resistors. Use a defined external input level and choose an output-capable pin for the LED.</p>
+    <p>Why might an unpressed switch produce changing values?</p>
+    <details><summary>Reveal explanation</summary><p>When the switch opens, the input can float without a suitable external pull resistor.</p></details>
+    <a href="/?page=esp32&amp;lab=2&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=2">External LED on safe GPIOs</a> · <a href="/learn/esp32/external-led-on-safe-gpios" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=3">Pushbutton with INPUT_PULLUP</a> · <a href="/learn/esp32/pushbutton-with-input-pullup" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -152,6 +172,14 @@
         <section class="mod">
           <h3>03 · 12-bit ADC &amp; LEDC PWM</h3>
           <p>Read 0–4095 voltages and dim LEDs smoothly with LEDC.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>ESP32 reads analog voltages at 12-bit precision (0–4095 across 0–3.3V) and generates smooth hardware PWM using the LEDC peripheral.</p>
+    <p><strong>A 12-bit dial controls an 8-bit brightness setting.</strong> A reading of 2048 is near half of 4095. Multiplying by 255 and dividing by 4095 gives about 128. Set the PWM resolution to match.</p>
+    <p>Which three inputs are useful for a first test?</p>
+    <details><summary>Reveal explanation</summary><p>Try 0, 2048 and 4095. Expect off, near half duty and full duty respectively.</p></details>
+    <a href="/?page=esp32&amp;lab=4&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=4">12-bit ADC analog reading</a> · <a href="/learn/esp32/12-bit-adc-analog-reading" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=5">Smooth dimming with LEDC PWM</a> · <a href="/learn/esp32/smooth-dimming-with-ledc-pwm" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -161,6 +189,14 @@
         <section class="mod">
           <h3>04 · Touch sensor &amp; RGB</h3>
           <p>Use built-in capacitive touch pins and mix RGB PWM colors.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Classic ESP32 includes 10 built-in capacitive touch pins (T0–T9), and three LEDC PWM pins easily mix any RGB color.</p>
+    <p><strong>A touch pad reads 72 at rest and 34 under a finger.</strong> On this classic ESP32 example, mark a touch below 45 and release above 60. Values in between retain the previous state to avoid flicker.</p>
+    <p>After a touch, should a reading of 51 clear it?</p>
+    <details><summary>Reveal explanation</summary><p>No. Wait for a value above 60. Recalibrate for a different pad or board.</p></details>
+    <a href="/?page=esp32&amp;lab=6&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=6">Built-in capacitive touch pin</a> · <a href="/learn/esp32/built-in-capacitive-touch-pin" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=7">RGB color mixing with LEDC</a> · <a href="/learn/esp32/rgb-color-mixing-with-ledc" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -175,6 +211,14 @@
         <section class="mod">
           <h3>05 · I2C LCD &amp; sound</h3>
           <p>Print telemetry on LCD1602 (GPIO 21/22) and beep with a buzzer.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>ESP32's default I2C pins are GPIO 21 (SDA) and GPIO 22 (SCL) — different from Uno's A4/A5 — making LCD1602 displays quick to wire.</p>
+    <p><strong>A 16-column display changes from 100 to 99.</strong> Writing just two digits leaves the old third digit on the screen. Format a fixed-width field or pad with a space. Trigger the buzzer only when the warning state changes.</p>
+    <p>What should a three-character field for 9 contain?</p>
+    <details><summary>Reveal explanation</summary><p>Two spaces followed by 9, or 9 followed by two spaces if left aligned.</p></details>
+    <a href="/?page=esp32&amp;lab=8&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=8">I2C LCD1602 display</a> · <a href="/learn/esp32/i2c-lcd1602-display" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=9">Piezo buzzer tones</a> · <a href="/learn/esp32/piezo-buzzer-tones" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -184,6 +228,14 @@
         <section class="mod">
           <h3>06 · Sensors &amp; servo</h3>
           <p>Read DHT22, measure HC-SR04 distance and move a servo.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Pair DHT22 climate sensors, HC-SR04 ultrasonic ranging, and servo motors with JSON formatting to prepare real IoT telemetry.</p>
+    <p><strong>A gate needs two consecutive near readings to open.</strong> With a 20 cm threshold, readings 25, 18 and 17 lead to counts 0, 1 and 2. Command the simulated servo only at the last step.</p>
+    <p>What should a timeout between 18 and 17 do?</p>
+    <details><summary>Reveal explanation</summary><p>Clear the consecutive count. The two valid near readings are no longer consecutive.</p></details>
+    <a href="/?page=esp32&amp;lab=10&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=10">DHT22 climate telemetry</a> · <a href="/learn/esp32/dht22-climate-telemetry" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=11">HC-SR04 ultrasonic distance</a> · <a href="/learn/esp32/hc-sr04-ultrasonic-distance" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -199,6 +251,14 @@
         <section class="mod">
           <h3>07 · Timing &amp; interrupts</h3>
           <p>Write non-blocking millis() loops and handle GPIO interrupts.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Non-blocking millis() keeps Wi-Fi and buttons snappy, and ESP32 supports hardware interrupts on nearly every input GPIO.</p>
+    <p><strong>A pulse sensor fires while the program redraws the screen.</strong> An interrupt records the event quickly. The loop takes a protected snapshot of the count and formats it for display outside the interrupt.</p>
+    <p>Can a single true or false flag count ten pulses?</p>
+    <details><summary>Reveal explanation</summary><p>No. A flag only records that at least one event happened. Count events when their number matters.</p></details>
+    <a href="/?page=esp32&amp;lab=13&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=13">Non-blocking millis() scheduler</a> · <a href="/learn/esp32/non-blocking-millis-scheduler" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=14">GPIO hardware interrupts</a> · <a href="/learn/esp32/gpio-hardware-interrupts" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -208,6 +268,14 @@
         <section class="mod">
           <h3>08 · Flash &amp; deep sleep</h3>
           <p>Persist data in Flash/EEPROM and wake ESP32 on a timer.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Persist configuration in Flash-backed EEPROM with EEPROM.commit(), and stretch battery life dramatically using deep sleep.</p>
+    <p><strong>A sleeping logger remembers a five-minute interval.</strong> Save the interval when it changes. On waking from deep sleep, reload the setting and initialize the peripherals before sampling.</p>
+    <p>Why does a normal global counter start over?</p>
+    <details><summary>Reveal explanation</summary><p>Deep-sleep wake starts the application again. Use the appropriate retained storage for data that must survive.</p></details>
+    <a href="/?page=esp32&amp;lab=15&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=15">Persistent Flash / EEPROM storage</a> · <a href="/learn/esp32/persistent-flash-eeprom-storage" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=16">Deep sleep &amp; timer wake-up</a> · <a href="/learn/esp32/deep-sleep-timer-wake-up" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -222,6 +290,14 @@
         <section class="mod">
           <h3>09 · Wi-Fi &amp; networking</h3>
           <p>Connect in Station mode and broadcast a SoftAP hotspot.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>ESP32 connects to existing routers in Station (STA) mode or creates its own local configuration hotspot in SoftAP mode.</p>
+    <p><strong>A router disappears while a sensor keeps sampling.</strong> Keep measurements running locally. Retry the connection after 1, 2 and 4 seconds and cap the delay. Show how old the last successful upload is.</p>
+    <p>Why reset the delay after a successful reconnect?</p>
+    <details><summary>Reveal explanation</summary><p>A later short outage can then recover promptly instead of starting at the maximum delay.</p></details>
+    <a href="/?page=esp32&amp;lab=17&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=17">Connect to Wi-Fi (STA mode)</a> · <a href="/learn/esp32/connect-to-wi-fi-sta-mode" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=18">Create a Wi-Fi hotspot (SoftAP)</a> · <a href="/learn/esp32/create-a-wi-fi-hotspot-softap" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -231,6 +307,14 @@
         <section class="mod">
           <h3>10 · Capstone IoT dashboard</h3>
           <p>Combine DHT22, button, dial, RGB LED, LCD and Wi-Fi telemetry.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>The Smart IoT Hub combines sensing (DHT22), user input (GPIO 15 button &amp; GPIO 34 dial), local display (LCD + RGB), and Wi-Fi JSON telemetry.</p>
+    <p><strong>A display shows 28 degrees but the cloud still shows 25.</strong> Give each sample a sequence number. Compare the last sample displayed with the last one acknowledged by the network to locate the lag.</p>
+    <p>Should a successful local redraw mark the reading as uploaded?</p>
+    <details><summary>Reveal explanation</summary><p>No. Track the display and the network acknowledgement separately.</p></details>
+    <a href="/?page=esp32&amp;lab=19&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=19">Capstone · ESP32 Smart IoT Hub</a> · <a href="/learn/esp32/capstone-esp32-smart-iot-hub" style="font-size:12.5px;opacity:.8">Notes</a></li>
           </ul>
@@ -239,6 +323,14 @@
         <section class="mod">
           <h3>11 · OLED, TFT LCD &amp; NeoPixels</h3>
           <p>Wire SSD1306 OLED, BME280, ILI9341 SPI TFT, NeoPixels and PIR relay on 3.3V GPIOs.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Use ESP32's native 3.3V I²C (GPIO 21/22) and VSPI (GPIO 23/18/5) buses to drive SSD1306 OLED, BME280, ILI9341 color TFT, WS2812B NeoPixels, and PIR relays.</p>
+    <p><strong>A 160 by 128 colour panel redraws one five-character label.</strong> At two bytes per pixel, a full frame uses 40,960 bytes. Updating a 40 by 16 rectangle requires only 1,280 pixel bytes before protocol overhead.</p>
+    <p>How many such rectangles equal one full frame?</p>
+    <details><summary>Reveal explanation</summary><p>32. Sending just the changed area can leave time for other work.</p></details>
+    <a href="/?page=esp32&amp;lab=20&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=20">SSD1306 OLED &amp; BME280 (I²C)</a> · <a href="/learn/esp32/ssd1306-oled-bme280-i-c" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=21">ILI9341 SPI TFT LCD</a> · <a href="/learn/esp32/ili9341-spi-tft-lcd" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -249,6 +341,14 @@
         <section class="mod">
           <h3>12 · BLE, MQTT &amp; FreeRTOS tasks</h3>
           <p>Format BLE advertising packets, MQTT/HTTP JSON telemetry, and dual-core FreeRTOS tasks.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Publish compact BLE GATT environmental telemetry (0x181A), structured MQTT/HTTP JSON frames over Wi-Fi, and split workloads across Core 0 and Core 1 with FreeRTOS.</p>
+    <p><strong>A sampler produces ten readings while a publishing task sends six.</strong> Four readings remain in a queue that started empty. If that gap repeats, the queue eventually fills. Choose whether the client needs every sample or only the latest one.</p>
+    <p>What should a live dashboard do with stale queued readings?</p>
+    <details><summary>Reveal explanation</summary><p>For a latest-value dashboard, replace them with the newest sample and report any skipped data separately.</p></details>
+    <a href="/?page=esp32&amp;lab=23&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=esp32&amp;lab=23">BLE Advertising &amp; Telemetry</a> · <a href="/learn/esp32/ble-advertising-telemetry" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=esp32&amp;lab=24">HTTP / MQTT JSON Telemetry</a> · <a href="/learn/esp32/http-mqtt-json-telemetry" style="font-size:12.5px;opacity:.8">Notes</a></li>

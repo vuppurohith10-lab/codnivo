@@ -1,4 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Operating Systems Syllabus — Codnivo</title><meta name="description" content="Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/os" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -44,7 +48,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -83,11 +87,25 @@
     Codnivo
   </a>
   <a class="cta" href="/?page=os">Open Operating Systems →</a>
-</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 10 · Linux</span><h1>Operating Systems Syllabus</h1><p>Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash.</p><section><h2>Stage 1: Operating systems</h2><p>Follow the seven chapters in video order. Each lesson includes a worked example, a knowledge check and an optional Bash exercise.</p><section class="mod"><h3>01 · Introduction and background</h3><p>Follow one request across the kernel boundary.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=0">Course introduction · from power to a shell</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=0s" target="_blank" rel="noreferrer">Video · 00:00:00</a></li>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 10 · Linux</span><h1>Operating Systems Syllabus</h1><p>Learn operating systems through visual models and an in-browser Alpine Linux machine with Bash.</p><section><h2>Stage 1: Operating systems</h2><p>Follow the seven chapters in video order. Each lesson includes a worked example, a knowledge check and an optional Bash exercise.</p><section class="mod"><h3>01 · Introduction and background</h3><p>Follow one request across the kernel boundary.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>An operating system shares hardware between programs. The kernel is the part that runs with permission to control that hardware.</p>
+    <p><strong>A text editor opens a saved file.</strong> The editor asks the kernel to open the file. The kernel checks access and returns a descriptor on success. The editor uses that descriptor to request bytes.</p>
+    <p>Does entering kernel mode automatically switch to a different process?</p>
+    <details><summary>Reveal explanation</summary><p>No. The kernel can handle a system call for the same running process and return to it.</p></details>
+    <a href="/?page=os&amp;lesson=0&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=0">Course introduction · from power to a shell</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=0s" target="_blank" rel="noreferrer">Video · 00:00:00</a></li>
             <li><a href="/?page=os&amp;lesson=15">What does an operating system do?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=220s" target="_blank" rel="noreferrer">Video · 00:03:40</a></li>
             <li><a href="/?page=os&amp;lesson=16">OS types and multiprogramming</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=1297s" target="_blank" rel="noreferrer">Video · 00:21:37</a></li>
             <li><a href="/?page=os&amp;lesson=1">User mode, kernel mode and system calls</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=3651s" target="_blank" rel="noreferrer">Video · 01:00:51</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a> · <a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a></section>
-<section class="mod"><h3>02 · Processes and CPU scheduling</h3><p>Compare two jobs on one processor.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=17">A program and its processes</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=5331s" target="_blank" rel="noreferrer">Video · 01:28:51</a></li>
+<section class="mod"><h3>02 · Processes and CPU scheduling</h3><p>Compare two jobs on one processor.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A program is a set of instructions. A process is one running instance. The scheduler chooses which ready task runs next.</p>
+    <p><strong>Two jobs arrive at time zero and need 6 ms and 2 ms.</strong> Running the long job first gives waits of 0 and 6 ms. Running the short one first gives waits of 0 and 2 ms. The average falls from 3 ms to 1 ms.</p>
+    <p>Does the total CPU work change?</p>
+    <details><summary>Reveal explanation</summary><p>No. Both schedules require 8 ms of CPU time when switching costs are ignored.</p></details>
+    <a href="/?page=os&amp;lesson=17&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=17">A program and its processes</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=5331s" target="_blank" rel="noreferrer">Video · 01:28:51</a></li>
             <li><a href="/?page=os&amp;lesson=18">Process states and transitions</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=6785s" target="_blank" rel="noreferrer">Video · 01:53:05</a></li>
             <li><a href="/?page=os&amp;lesson=19">Scheduling queues</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=9023s" target="_blank" rel="noreferrer">Video · 02:30:23</a></li>
             <li><a href="/?page=os&amp;lesson=20">Arrival, burst, waiting and turnaround</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=10101s" target="_blank" rel="noreferrer">Video · 02:48:21</a></li>
@@ -99,7 +117,14 @@
             <li><a href="/?page=os&amp;lesson=26">Priority scheduling and starvation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=18782s" target="_blank" rel="noreferrer">Video · 05:13:02</a></li>
             <li><a href="/?page=os&amp;lesson=2">Round robin scheduling (RR)</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=19702s" target="_blank" rel="noreferrer">Video · 05:28:22</a></li>
             <li><a href="/?page=os&amp;lesson=27">Multilevel queue scheduling</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=21841s" target="_blank" rel="noreferrer">Video · 06:04:01</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a> · <a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a></section>
-<section class="mod"><h3>03 · Process synchronization</h3><p>Protect a one-slot sensor buffer.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=28">Synchronization and coordination</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=22342s" target="_blank" rel="noreferrer">Video · 06:12:22</a></li>
+<section class="mod"><h3>03 · Process synchronization</h3><p>Protect a one-slot sensor buffer.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A race happens when the result depends on how operations overlap. Protect the smallest sequence that must behave as one action.</p>
+    <p><strong>Two threads each add one to a shared count of 4.</strong> Both may read 4 before either writes. Both then write 5. A lock around the complete read, increment and write produces 6.</p>
+    <p>Is locking just the final write enough?</p>
+    <details><summary>Reveal explanation</summary><p>No. The second thread might still compute its result from an outdated read.</p></details>
+    <a href="/?page=os&amp;lesson=28&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=28">Synchronization and coordination</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=22342s" target="_blank" rel="noreferrer">Video · 06:12:22</a></li>
             <li><a href="/?page=os&amp;lesson=4">Race conditions and locks</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=23297s" target="_blank" rel="noreferrer">Video · 06:28:17</a></li>
             <li><a href="/?page=os&amp;lesson=29">When do tasks need synchronization?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=24607s" target="_blank" rel="noreferrer">Video · 06:50:07</a></li>
             <li><a href="/?page=os&amp;lesson=30">The critical section problem</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=25152s" target="_blank" rel="noreferrer">Video · 06:59:12</a></li>
@@ -114,12 +139,26 @@
             <li><a href="/?page=os&amp;lesson=39">Producer and consumer</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=38596s" target="_blank" rel="noreferrer">Video · 10:43:16</a></li>
             <li><a href="/?page=os&amp;lesson=40">Readers and writers</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=39675s" target="_blank" rel="noreferrer">Video · 11:01:15</a></li>
             <li><a href="/?page=os&amp;lesson=41">Dining philosophers</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=40618s" target="_blank" rel="noreferrer">Video · 11:16:58</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a></section>
-<section class="mod"><h3>04 · Deadlock</h3><p>Distinguish a race from a deadlock.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=42">What is deadlock?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=45128s" target="_blank" rel="noreferrer">Video · 12:32:08</a></li>
+<section class="mod"><h3>04 · Deadlock</h3><p>Distinguish a race from a deadlock.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A deadlock is a set of tasks that cannot progress because each is waiting for a resource held by another task in the set.</p>
+    <p><strong>Two jobs need a camera and a display.</strong> One owns the camera and waits for the display. The other owns the display and waits for the camera. Neither can finish while retaining its first resource.</p>
+    <p>How can a common acquisition order help?</p>
+    <details><summary>Reveal explanation</summary><p>If both request the camera before the display, a job waiting for the camera cannot already hold the display.</p></details>
+    <a href="/?page=os&amp;lesson=42&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=42">What is deadlock?</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=45128s" target="_blank" rel="noreferrer">Video · 12:32:08</a></li>
             <li><a href="/?page=os&amp;lesson=43">Resource allocation graphs</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=45907s" target="_blank" rel="noreferrer">Video · 12:45:07</a></li>
             <li><a href="/?page=os&amp;lesson=44">Preventing and handling deadlock</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=46420s" target="_blank" rel="noreferrer">Video · 12:53:40</a></li>
             <li><a href="/?page=os&amp;lesson=45">Banker’s algorithm</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=48030s" target="_blank" rel="noreferrer">Video · 13:20:30</a></li>
             <li><a href="/?page=os&amp;lesson=46">Detection and recovery</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=49945s" target="_blank" rel="noreferrer">Video · 13:52:25</a></li></ul><a href="https://www.cs.williams.edu/~tom/courses/432/outlines/lect16_2.html">Williams College · Banker’s algorithm</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a></section>
-<section class="mod"><h3>05 · Memory management</h3><p>Translate a byte address using a page table.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=47">Memory management</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=51623s" target="_blank" rel="noreferrer">Video · 14:20:23</a></li>
+<section class="mod"><h3>05 · Memory management</h3><p>Translate a byte address using a page table.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A process uses virtual addresses. The memory management unit translates them into physical locations using page tables.</p>
+    <p><strong>A virtual address is 2500 bytes and pages hold 1024 bytes.</strong> Dividing gives page 2 with an offset of 452. If page 2 maps to frame 7, the physical address is 7 × 1024 + 452 = 7620.</p>
+    <p>What changes if the page moves to frame 8?</p>
+    <details><summary>Reveal explanation</summary><p>The offset stays 452. The new physical address is 8644.</p></details>
+    <a href="/?page=os&amp;lesson=47&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=47">Memory management</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=51623s" target="_blank" rel="noreferrer">Video · 14:20:23</a></li>
             <li><a href="/?page=os&amp;lesson=48">Loading and linking</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=52940s" target="_blank" rel="noreferrer">Video · 14:42:20</a></li>
             <li><a href="/?page=os&amp;lesson=49">Memory allocation techniques</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=54744s" target="_blank" rel="noreferrer">Video · 15:12:24</a></li>
             <li><a href="/?page=os&amp;lesson=50">Fixed partitioning</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=55399s" target="_blank" rel="noreferrer">Video · 15:23:19</a></li>
@@ -135,36 +174,99 @@
             <li><a href="/?page=os&amp;lesson=3">Page replacement · FIFO, LRU and OPT</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=71594s" target="_blank" rel="noreferrer">Video · 19:53:14</a></li>
             <li><a href="/?page=os&amp;lesson=60">Thrashing</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=74893s" target="_blank" rel="noreferrer">Video · 20:48:13</a></li>
             <li><a href="/?page=os&amp;lesson=61">The working set and locality</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76096s" target="_blank" rel="noreferrer">Video · 21:08:16</a></li></ul><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a> · <a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/">University of Illinois Chicago · Operating Systems</a></section>
-<section class="mod"><h3>06 · File systems and disk scheduling</h3><p>Choose a turnaround point for a disk head.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=62">How a file system works</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76827s" target="_blank" rel="noreferrer">Video · 21:20:27</a></li>
+<section class="mod"><h3>06 · File systems and disk scheduling</h3><p>Choose a turnaround point for a disk head.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A file system maps names to stored data and records which blocks are available. Disk scheduling decides the order of pending storage requests.</p>
+    <p><strong>A disk head starts at track 50 with requests for 10, 55 and 70.</strong> Arrival order visits 10, 55, 70 for 40 + 45 + 15 = 100 tracks. Nearest first visits 55, 70, 10 for 5 + 15 + 60 = 80 tracks.</p>
+    <p>Does this distance model describe an SSD?</p>
+    <details><summary>Reveal explanation</summary><p>No. An SSD has no moving head. Its performance depends on different costs.</p></details>
+    <a href="/?page=os&amp;lesson=62&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=62">How a file system works</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76827s" target="_blank" rel="noreferrer">Video · 21:20:27</a></li>
             <li><a href="/?page=os&amp;lesson=63">Disk tracks, sectors and heads</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=76900s" target="_blank" rel="noreferrer">Video · 21:21:40</a></li>
             <li><a href="/?page=os&amp;lesson=64">Partitions, formatting and booting</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=78827s" target="_blank" rel="noreferrer">Video · 21:53:47</a></li>
             <li><a href="/?page=os&amp;lesson=5">Files, directories and hard links</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=79470s" target="_blank" rel="noreferrer">Video · 22:04:30</a></li>
             <li><a href="/?page=os&amp;lesson=65">Contiguous, linked and indexed allocation</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=80358s" target="_blank" rel="noreferrer">Video · 22:19:18</a></li>
             <li><a href="/?page=os&amp;lesson=66">Free space management</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=82147s" target="_blank" rel="noreferrer">Video · 22:49:07</a></li>
             <li><a href="/?page=os&amp;lesson=67">Disk scheduling · FCFS, SSTF, SCAN and LOOK</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=83445s" target="_blank" rel="noreferrer">Video · 23:10:45</a></li></ul><a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/10_MassStorage.html">UIC · Mass storage</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
-<section class="mod"><h3>07 · Threads, fork and inverted tables</h3><p>Count processes after two successful forks.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=68">Connecting processes, threads and memory</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=85369s" target="_blank" rel="noreferrer">Video · 23:42:49</a></li>
+<section class="mod"><h3>07 · Threads, fork and inverted tables</h3><p>Count processes after two successful forks.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Threads share a process’s address space. A successful fork creates a child process with its own view of memory.</p>
+    <p><strong>A process with one thread calls fork once.</strong> A successful fork leaves a parent and a child. The child sees zero as the return value. The parent receives the child’s PID. Each can then change its own ordinary variables.</p>
+    <p>Would two threads of the original process share a global variable?</p>
+    <details><summary>Reveal explanation</summary><p>Yes. Threads in one process share its address space, so shared writes need coordination.</p></details>
+    <a href="/?page=os&amp;lesson=68&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=68">Connecting processes, threads and memory</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=85369s" target="_blank" rel="noreferrer">Video · 23:42:49</a></li>
             <li><a href="/?page=os&amp;lesson=69">Threads and multithreading</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=85403s" target="_blank" rel="noreferrer">Video · 23:43:23</a></li>
             <li><a href="/?page=os&amp;lesson=70">System calls and fork</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=87093s" target="_blank" rel="noreferrer">Video · 24:11:33</a></li>
             <li><a href="/?page=os&amp;lesson=71">Inverted page tables</a> <a href="https://www.youtube.com/watch?v=yK1uBHPdp30&amp;t=88803s" target="_blank" rel="noreferrer">Video · 24:40:03</a></li></ul><a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a> · <a href="https://pdos.csail.mit.edu/6.1810/2025/schedule.html">MIT 6.1810 · Operating System Engineering</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section></section>
-<section><h2>Stage 2: Linux practice</h2><p>Work inside an isolated x86 guest with a real Bash shell.</p><section class="mod"><h3>08 · Linux and Bash</h3><p>Compare command success with visible output.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=6">Navigate the Linux filesystem</a></li>
+<section><h2>Stage 2: Linux practice</h2><p>Work inside an isolated x86 guest with a real Bash shell.</p><section class="mod"><h3>08 · Linux and Bash</h3><p>Compare command success with visible output.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Bash reads commands and connects programs. Start by finding your working directory, listing its contents and testing one command at a time.</p>
+    <p><strong>A script tests whether a file exists.</strong> The shell runs test -f report.txt and records the exit status. With a regular file present the status is zero even when the command prints nothing.</p>
+    <p>Why save the status immediately?</p>
+    <details><summary>Reveal explanation</summary><p>Running another command replaces the value of $? with its own exit status.</p></details>
+    <a href="/?page=os&amp;lesson=6&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=6">Navigate the Linux filesystem</a></li>
             <li><a href="/?page=os&amp;lesson=7">Bash arguments and exit codes</a></li>
             <li><a href="/?page=os&amp;lesson=8">Pipes, filters and redirection</a></li></ul><a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a> · <a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a></section>
-<section class="mod"><h3>09 · Processes and I/O</h3><p>Explain the lifetime of a child process.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=9">Process IDs and /proc</a></li>
+<section class="mod"><h3>09 · Processes and I/O</h3><p>Explain the lifetime of a child process.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A process ID identifies a live process. File descriptors are small numbers that identify open I/O resources inside a process.</p>
+    <p><strong>A shell starts a background job and continues.</strong> Capture its PID from $!, perform other work and use wait with that PID to collect its completion status. The shell can now report success or failure accurately.</p>
+    <p>Why is seeing the PID insufficient proof of success?</p>
+    <details><summary>Reveal explanation</summary><p>It identifies the launched job. Only completion tells you whether the job finished successfully.</p></details>
+    <a href="/?page=os&amp;lesson=9&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=9">Process IDs and /proc</a></li>
             <li><a href="/?page=os&amp;lesson=10">Background jobs and signals</a></li>
             <li><a href="/?page=os&amp;lesson=11">Permissions and file descriptors</a></li></ul><a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux manual · Process status</a> · <a href="https://man7.org/linux/man-pages/man2/intro.2.html">Linux manual · System calls</a> · <a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a></section></section>
-<section><h2>Stage 3: Applied OS concepts</h2><p>Explore interrupts, process communication, timing budgets and service recovery with real-world examples.</p><section class="mod"><h3>10 · Devices and interrupts</h3><p>Catch a short button pulse without wasting CPU time.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=72">Polling and interrupts</a></li>
+<section><h2>Stage 3: Applied OS concepts</h2><p>Explore interrupts, process communication, timing budgets and service recovery with real-world examples.</p><section class="mod"><h3>10 · Devices and interrupts</h3><p>Catch a short button pulse without wasting CPU time.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A device can be polled for changes or signal an event with an interrupt. Choose a method based on event duration, rate and response time.</p>
+    <p><strong>A button pulse lasts 2 ms and polling happens every 10 ms.</strong> A pulse that starts at 3 ms and ends at 5 ms falls between the polls at 0 and 10 ms. An edge interrupt can record the event for later processing.</p>
+    <p>Why keep the interrupt handler short?</p>
+    <details><summary>Reveal explanation</summary><p>Long handlers delay other events. Save the minimum state and let normal code process it.</p></details>
+    <a href="/?page=os&amp;lesson=72&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=72">Polling and interrupts</a></li>
             <li><a href="/?page=os&amp;lesson=73">Interrupt handlers and deferred work</a></li>
             <li><a href="/?page=os&amp;lesson=74">DMA and double buffering</a></li></ul><a href="https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/13_IOSystems.html">UIC · Device I/O</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
-<section class="mod"><h3>11 · Communication between processes</h3><p>Choose how two processes should exchange samples.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=75">Named pipes and end of stream</a></li>
+<section class="mod"><h3>11 · Communication between processes</h3><p>Choose how two processes should exchange samples.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Processes normally have separate memory. A pipe, queue or shared memory region gives them a defined way to exchange data.</p>
+    <p><strong>A reader waits for the end of a pipe.</strong> The producer finishes, but another process still holds a copy of the write end. Once buffered bytes are consumed the reader blocks because a writer is still possible.</p>
+    <p>When can a blocking read return zero for end of file?</p>
+    <details><summary>Reveal explanation</summary><p>After every write end is closed and all buffered bytes have been read.</p></details>
+    <a href="/?page=os&amp;lesson=75&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=75">Named pipes and end of stream</a></li>
             <li><a href="/?page=os&amp;lesson=76">Message queues and backpressure</a></li>
             <li><a href="/?page=os&amp;lesson=77">Shared memory and consistent snapshots</a></li></ul><a href="https://man7.org/linux/man-pages/man7/pipe.7.html">Linux · Pipes and FIFOs</a> · <a href="https://man7.org/linux/man-pages/man7/mq_overview.7.html">Linux · Message queues</a> · <a href="https://man7.org/linux/man-pages/man7/shm_overview.7.html">Linux · Shared memory</a></section>
-<section class="mod"><h3>12 · Real-time scheduling</h3><p>Budget time for the entire input-to-output path.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=78">Deadlines, periods and slack</a></li>
+<section class="mod"><h3>12 · Real-time scheduling</h3><p>Budget time for the entire input-to-output path.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Real-time systems have a latest acceptable completion time. A fast average can still hide an occasional missed deadline.</p>
+    <p><strong>A sensor must deliver each result within 20 ms.</strong> It spends 4 ms waiting, 7 ms computing and 3 ms sending. The total is 14 ms, leaving 6 ms of slack for that job.</p>
+    <p>What if a shared lock adds 8 ms?</p>
+    <details><summary>Reveal explanation</summary><p>The total reaches 22 ms. This job misses its deadline by 2 ms.</p></details>
+    <a href="/?page=os&amp;lesson=78&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=78">Deadlines, periods and slack</a></li>
             <li><a href="/?page=os&amp;lesson=79">Latency, jitter and drift</a></li>
             <li><a href="/?page=os&amp;lesson=80">Priority inversion and inheritance</a></li></ul><a href="https://docs.kernel.org/scheduler/sched-deadline.html">Linux · Deadline scheduling</a> · <a href="https://docs.kernel.org/locking/rt-mutex.html">Linux · Priority inheritance</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section>
-<section class="mod"><h3>13 · Failure and recovery</h3><p>Separate a live process from a healthy service.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=81">Watchdogs and heartbeats</a></li>
+<section class="mod"><h3>13 · Failure and recovery</h3><p>Separate a live process from a healthy service.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A reliable service detects lost progress, limits retries and preserves the last complete result during recovery.</p>
+    <p><strong>A service writes new settings while readers are active.</strong> Write a temporary file in the destination directory, check it, then replace the old name using rename. Readers opening the path see either the old version or the new one.</p>
+    <p>Does the rename alone guarantee survival after a power cut?</p>
+    <details><summary>Reveal explanation</summary><p>No. Durability also requires suitable file and directory synchronization and storage support.</p></details>
+    <a href="/?page=os&amp;lesson=81&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=81">Watchdogs and heartbeats</a></li>
             <li><a href="/?page=os&amp;lesson=82">Supervising and restarting workers</a></li>
             <li><a href="/?page=os&amp;lesson=83">Atomic file replacement</a></li></ul><a href="https://docs.kernel.org/watchdog/watchdog-api.html">Linux · Watchdog timers</a> · <a href="https://man7.org/linux/man-pages/man2/rename.2.html">Linux · File replacement</a> · <a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash reference</a></section></section>
-<section><h2>Stage 4: Embedded Linux</h2><p>Compare hardware targets, stage a tool and build a sensor logger.</p><section class="mod"><h3>14 · Embedded Linux</h3><p>Plan a move from simulation to hardware.</p><ul class="grid"><li><a href="/?page=os&amp;lesson=12">Raspberry Pi and the Linux guest</a></li>
+<section><h2>Stage 4: Embedded Linux</h2><p>Compare hardware targets, stage a tool and build a sensor logger.</p><section class="mod"><h3>14 · Embedded Linux</h3><p>Plan a move from simulation to hardware.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>An embedded Linux image combines a boot path, a kernel and a root filesystem. An application depends on the services and drivers in that image.</p>
+    <p><strong>A Linux program logs a simulated temperature every second.</strong> In the guest, test argument handling, timestamps and log rotation with sample values. On a Pi, replace the data source and validate the driver, permissions and timing again.</p>
+    <p>Where does a Yocto recipe fit in this workflow?</p>
+    <details><summary>Reveal explanation</summary><p>It describes how to obtain, build and install the logger so a selected image can include the package.</p></details>
+    <a href="/?page=os&amp;lesson=12&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=os&amp;lesson=12">Raspberry Pi and the Linux guest</a></li>
             <li><a href="/?page=os&amp;lesson=13">Yocto layers and recipes</a></li>
             <li><a href="/?page=os&amp;lesson=14">Capstone · sensor event logger</a></li></ul><a href="https://www.raspberrypi.com/documentation/computers/os.html">Raspberry Pi OS documentation</a> · <a href="https://docs.yoctoproject.org/5.0/dev-manual/new-recipe.html">Yocto Project · Writing a recipe</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></section></section><aside class="supportCard" aria-label="Support Codnivo"><div data-nosnippet style="display:contents">
   <div>

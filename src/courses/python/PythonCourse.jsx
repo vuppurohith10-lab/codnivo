@@ -212,8 +212,7 @@ export default function PythonCourse({
     const targetMod = pythonModules.findIndex((m) => m.ids.includes(nextId));
     if (targetMod >= 0) setOpenMod(targetMod);
     setTab(nextTab);
-    onTabChange?.(nextTab);
-    onLessonChange?.(nextId);
+    onLessonChange?.(nextId, nextTab);
     setDrawer(false);
     requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
     window.scrollTo(0, 0);
@@ -348,7 +347,7 @@ export default function PythonCourse({
                           type="button"
                           className={active ? "active" : ""}
                           aria-current={active ? "true" : undefined}
-                          onClick={() => go(item.id, "lesson")}
+                          onClick={() => go(item.id, tab === "notes" ? "notes" : "lesson")}
                         >
                           {isDone ? (
                             <Check className="done" aria-hidden="true" />
@@ -453,7 +452,7 @@ export default function PythonCourse({
             title="Previous lesson"
             aria-label="Previous lesson"
             disabled={l.id === 0}
-            onClick={() => go(l.id - 1)}
+            onClick={() => go(l.id - 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -463,7 +462,7 @@ export default function PythonCourse({
             onClick={() =>
               l.id === pythonLessons.length - 1
                 ? onExploreCourses?.()
-                : go(l.id + 1)
+                : go(l.id + 1, tab === "notes" ? "notes" : "lesson")
             }
           >
             <ChevronRight aria-hidden="true" />
@@ -474,9 +473,10 @@ export default function PythonCourse({
           <StudyNotes
             track="python"
             moduleIndex={mIdx}
-            moduleName={mod.name}
+            modules={pythonModules}
+            lesson={l}
+            go={go}
             note={note}
-            onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
           <PythonQuiz

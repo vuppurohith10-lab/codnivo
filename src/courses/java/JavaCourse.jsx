@@ -109,9 +109,9 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
                     {mod.items.map((item) => (
                       <a
                         key={item.id}
-                        href={`?page=java&lesson=${item.id}`}
+                        href={`?page=java&lesson=${item.id}${tab === "notes" ? "&tab=notes" : ""}`}
                         className={item.id === id ? "active" : ""}
-                        onClick={(e) => { e.preventDefault(); openLesson(item.id, "lesson"); }}
+                        onClick={(e) => { e.preventDefault(); openLesson(item.id, tab === "notes" ? "notes" : "lesson"); }}
                       >
                         {prog.done.includes(item.id) ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
                         <span>{item.title}</span>
@@ -147,8 +147,8 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
             }>
               <Bookmark fill={prog.saved.includes(id) ? "currentColor" : "none"} />
             </button>
-            <button type="button" className="iconBtn" disabled={id <= 0} aria-label="Previous lesson" onClick={() => openLesson(id - 1)}><ChevronLeft /></button>
-            <button type="button" className="iconBtn" disabled={id >= javaLessons.length - 1} aria-label="Next lesson" onClick={() => openLesson(id + 1)}><ChevronRight /></button>
+            <button type="button" className="iconBtn" disabled={id <= 0} aria-label="Previous lesson" onClick={() => openLesson(id - 1, tab === "notes" ? "notes" : "lesson")}><ChevronLeft /></button>
+            <button type="button" className="iconBtn" disabled={id >= javaLessons.length - 1} aria-label="Next lesson" onClick={() => openLesson(id + 1, tab === "notes" ? "notes" : "lesson")}><ChevronRight /></button>
           </div>
         </div>
 
@@ -167,7 +167,9 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
           <StudyNotes
             track="java"
             moduleIndex={Math.max(0, modIndex)}
-            moduleName={javaModules[Math.max(0, modIndex)]?.name || "Java"}
+            modules={javaModules}
+            lesson={lesson}
+            go={openLesson}
             note={javaModuleNotes[Math.max(0, modIndex)]}
           />
         ) : tab === "quiz" ? (

@@ -1,3 +1,5 @@
+import { tracks } from "../src/data/learning-catalog.js";
+import * as technicalNotes from "../src/data/technical-notes.js";
 import { osModules, osLessons, sources, videoUrl, timecode } from "../src/courses/os/os-course.js";
 import { picoLessons, picoModules, picoStages } from "../src/courses/pico/pico-course.js";
 import {
@@ -121,6 +123,10 @@ const rpiPages = rpiLessons.map((item) => {
 for (const entry of rpiPages) entry.urlPath = `/learn/rpi/${entry.slug}`;
 
 const pageStyle = `
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -166,7 +172,7 @@ const pageStyle = `
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -310,6 +316,7 @@ function renderLessonPage({
       <article class="card">
         <p>${esc(summary)}</p>
         <p><a class="cta" href="${esc(runUrl)}">${esc(runLabel)} →</a></p>
+        <a href="${esc(runUrl)}&amp;tab=notes">Read module notes and check your understanding</a>
       </article>
       ${kwHtml}
       ${code ? `<article class="card"><h2>Example code</h2><pre><code>${esc(code)}</code></pre></article>` : ""}
@@ -451,14 +458,55 @@ rpiPages.forEach((entry, i) => {
   writeFileSync(path.join(learnRpiDir, `${entry.slug}.html`), html);
 });
 
+// The public syllabus and the app read the same notes. The public copy works
+// before the learner opens the interactive course or signs in.
+function lessonUrl(track, id) {
+  if (track === "c") return "/?lesson=" + id;
+  const field = ["arduino", "esp32", "pico", "stm32"].includes(track) ? "lab" : "lesson";
+  return "/?page=" + track + "&" + field + "=" + id;
+}
+
+function notesPreview(track, group, index = group.index) {
+  const { summary, example } = technicalNotes[track + "ModuleNotes"][index];
+  if (example.module !== group.name) throw Error("Mismatched notes for " + group.name);
+  const url = lessonUrl(track, group.items[0].id) + "&tab=notes";
+  return `<details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>${esc(summary)}</p>
+    <p><strong>${esc(example.scenario)}</strong> ${esc(example.reasoning)}</p>
+    <p>${esc(example.question)}</p>
+    <details><summary>Reveal explanation</summary><p>${esc(example.answer)}</p></details>
+    <a href="${esc(url)}">Open full module notes →</a>
+  </details>`;
+}
+
+const lessonLists = { c: cPages, arduino: aPages, esp32: ePages, pico: picoPages, python: pyPages, rpi: rpiPages };
+const courseIndex = tracks.map(([track, name, lessons, groups]) => {
+  const pages = new Map(lessonLists[track]?.map(p => [p.item.id, p.urlPath]));
+  const links = lessons.map(item => {
+    const url = lessonUrl(track, item.id);
+    const reading = pages.get(item.id);
+    const label = esc(item.title);
+    return reading
+      ? `<li><a href="${esc(reading)}">${label}</a> · <a href="${esc(url)}">Open</a></li>`
+      : `<li><a href="${esc(url)}">${label}</a></li>`;
+  }).join("\n");
+  return `<section class="mod" id="${track}">
+    <h2>${esc(name)}</h2>
+    <p><a href="/syllabus/${track}">Syllabus</a> · <a href="${esc(lessonUrl(track, lessons[0].id))}&amp;tab=notes">Study notes for ${groups.length} modules</a></p>
+    <ul class="grid">${links}</ul>
+  </section>`;
+}).join("\n");
+
+
 // Generate /learn/ index page
 const learnIndex = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>All Embedded Systems Lessons — Codnivo</title>
-    <meta name="description" content="Browse ${cPages.length} C lessons and ${aPages.length+ePages.length+picoPages.length} Arduino Uno, ESP32 and Raspberry Pi Pico labs with interactive 3D simulations." />
+    <title>All courses and study notes | Codnivo</title>
+    <meta name="description" content="Find Codnivo lessons and module notes for programming, Git, electronics, Raspberry Pi and operating systems. Review worked examples and try a self-check." />
     <link rel="canonical" href="${site}/learn/" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>${pageStyle}</style>
@@ -467,39 +515,9 @@ const learnIndex = `<!doctype html>
   <body class="reference">
     <main>
       ${headerHtml("/?lesson=0", "Try a lesson")}
-      <span class="badge">Embedded Systems from Scratch</span>
-      <h1>All Codnivo Lessons</h1>
-      <p>Choose a separate syllabus track: <a href="/syllabus/c">C Programming</a>, <a href="/syllabus/python">Python 3</a>, <a href="/syllabus/arduino">Arduino Uno R3</a>, <a href="/syllabus/esp32">ESP32 DevKit V1</a>, or <a href="/syllabus/pico">Raspberry Pi Pico</a>.</p>
-      <section class="mod">
-        <h2>Python 3: Beginner to Advanced (${pyPages.length} lessons)</h2>
-        <ul class="grid">
-          ${pyPages.map((e) => `<li><a href="${e.urlPath}">${e.item.project ? "⭐ " : ""}${esc(e.item.title)}</a> (<a href="/?page=python&amp;lesson=${e.item.id}">Run #${e.item.id + 1}</a>)</li>`).join("\n          ")}
-        </ul>
-      </section>
-      <section class="mod">
-        <h2>C17 &amp; Beyond C (${cPages.length} lessons)</h2>
-        <ul class="grid">
-          ${cPages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a></li>`).join("\n          ")}
-        </ul>
-      </section>
-      <section class="mod">
-        <h2>Arduino Uno R3 Labs (${aPages.length} labs)</h2>
-        <ul class="grid">
-          ${aPages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=arduino&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
-        </ul>
-      </section>
-      <section class="mod">
-        <h2>ESP32 DevKit V1 Labs (${ePages.length} labs)</h2>
-        <ul class="grid">
-          ${ePages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=esp32&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
-        </ul>
-      </section>
-      <section class="mod">
-        <h2>Raspberry Pi Pico Labs (${picoPages.length} labs)</h2>
-        <ul class="grid">
-          ${picoPages.map((e) => `<li><a href="${e.urlPath}">${esc(e.item.title)}</a> (<a href="/?page=pico&amp;lab=${e.item.id}">Lab #${e.item.id + 1}</a>)</li>`).join("\n          ")}
-        </ul>
-      </section>
+      <h1>All Codnivo lessons and study notes</h1>
+      <nav aria-label="Jump to course">${tracks.map(([track, name]) => `<a href="#${track}">${esc(name)}</a>`).join(" · ")}</nav>
+      ${courseIndex}
       ${footerHtml}
     </main>
   </body>
@@ -531,6 +549,7 @@ const stageSections = stages
         <section class="mod">
           <h3>${String(i + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("c", m, i)}
           <ul class="grid">
             ${items}
           </ul>
@@ -561,6 +580,7 @@ const arduinoSections = arduinoStages
         <section class="mod">
           <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("arduino", m)}
           <ul class="grid">
             ${items}
           </ul>
@@ -592,6 +612,7 @@ const esp32Sections = esp32Stages
         <section class="mod">
           <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("esp32", m)}
           <ul class="grid">
             ${items}
           </ul>
@@ -622,6 +643,7 @@ const picoSections = picoStages
         <section class="mod">
           <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("pico", m)}
           <ul class="grid">
             ${items}
           </ul>
@@ -948,6 +970,7 @@ const pythonSections = pythonStages
         <section class="mod">
           <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("python", m)}
           <ul class="grid">
             ${items}
           </ul>
@@ -1017,6 +1040,7 @@ const rpiSections = rpiStages
         <section class="mod">
           <h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3>
           <p>${esc(m.goal)}</p>
+          ${notesPreview("rpi", m)}
           <ul class="grid">
             ${items}
           </ul>
@@ -1072,7 +1096,7 @@ function buildExtraSyllabus(slug, title, badge, intro, stageList, modList, launc
   const sections = stageList.map(([stageName, summary], sIdx) => {
     const mods = modList.filter((m) => m.stage === sIdx).map((m) => {
       const items = m.items.map((item) => `<li><a href="/?page=${slug}&amp;${slug === "stm32" ? "lab" : "lesson"}=${item.id}">${esc(item.title)}</a>${slug === "os" && item.seconds !== undefined ? ` <a href="${esc(videoUrl(item.seconds))}" target="_blank" rel="noreferrer">Video · ${timecode(item.seconds)}</a>` : ""}</li>`).join("\n            ");
-      return `<section class="mod"><h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3><p>${esc(m.goal)}</p><ul class="grid">${items}</ul>${slug === "os" ? m.refs.map(k => `<a href="${esc(sources[k][1])}">${esc(sources[k][0])}</a>`).join(" · ") : ""}</section>`;
+      return `<section class="mod"><h3>${String(m.index + 1).padStart(2, "0")} · ${esc(m.name)}</h3><p>${esc(m.goal)}</p>${notesPreview(slug, m)}<ul class="grid">${items}</ul>${slug === "os" ? m.refs.map(k => `<a href="${esc(sources[k][1])}">${esc(sources[k][0])}</a>`).join(" · ") : ""}</section>`;
     }).join("\n");
     return `<section><h2>Stage ${sIdx + 1}: ${esc(stageName)}</h2><p>${esc(summary)}</p>${mods}</section>`;
   }).join("\n");

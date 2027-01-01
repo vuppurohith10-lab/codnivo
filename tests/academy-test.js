@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createCompiler } from "@live-codes/clang-wasm";
 import { tracks } from "../src/data/learning-catalog.js";
 import * as notes from "../src/data/technical-notes.js";
+import { studyNotes, prepareTutor } from "../src/ai/tutor.js";
 import { investigations } from "../src/data/module-checks.js";
 import { lessons } from "../src/courses/c/catalog.js";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../src/ai/project-builder.js";
 import { createArduinoRuntime } from "../src/simulators/hardware/arduino-sim.js";
 import { runPython } from "../src/courses/python/python-sim.js";
+const scenarios = new Set();
 let modules = 0,
   total = 0;
 for (const [track, , items, groups] of tracks) {
@@ -24,7 +26,21 @@ for (const [track, , items, groups] of tracks) {
       track + " " + i,
     );
     const note = notes[track + "ModuleNotes"][i];
-    assert.ok(note.summary);
+    const label = track + " " + m.name;
+    assert.ok(note.summary && note.points.length && note.watchOut.length && note.syntax, label);
+    assert.ok(note.sources.length && note.sources.every(([name, url]) =>
+      name && new URL(url).protocol === "https:"), label);
+    assert.equal(note.example.module, m.name, label);
+    for (const key of ["scenario", "reasoning", "question", "answer"]) {
+      assert.ok(note.example[key].trim().length >= 15, label + " missing " + key);
+    }
+    assert.ok(!scenarios.has(note.example.scenario), "Duplicate example " + label);
+    scenarios.add(note.example.scenario);
+    const question = "Summarize these notes";
+    const payload = { lesson: m.items[0].id, track, question, tab: "notes" };
+    const prompt = prepareTutor(payload).messages[0].content;
+    assert.ok(prompt.includes(note.example.reasoning), label);
+    assert.ok(!prepareTutor({ ...payload, tab: "quiz" }).messages[0].content.includes(note.example.reasoning), label);
     if (note.practice) {
       for (const field of ["title", "question", "answer"]) {
         assert.ok(note.practice[field]?.trim(), track + " " + i + " missing " + field);
@@ -32,6 +48,8 @@ for (const [track, , items, groups] of tracks) {
     }
     for (const l of m.items) {
       assert.ok(l.code && l.exercise && l.plain, track + " " + l.id);
+      const summary = studyNotes(l, question, track, "notes").text;
+      assert.ok(summary.includes(note.example.scenario), label + " lesson " + l.id);
       assert.ok(!seen.has(l.id), track + " " + l.id);
       seen.add(l.id);
     }

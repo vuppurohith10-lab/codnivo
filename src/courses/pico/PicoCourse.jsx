@@ -508,7 +508,7 @@ export default function PicoCourse({
                       key={item.id}
                       className={item.id === l.id ? "selected" : ""}
                       aria-current={item.id === l.id ? "step" : undefined}
-                      onClick={() => go(item.id)}
+                      onClick={() => go(item.id, tab === "notes" ? "notes" : "lesson")}
                     >
                       {prog.done.includes(item.id) ? (
                         <Check aria-hidden="true" />
@@ -623,7 +623,7 @@ export default function PicoCourse({
             title="Previous lab"
             aria-label="Previous lab"
             disabled={l.id === 0}
-            onClick={() => go(l.id - 1)}
+            onClick={() => go(l.id - 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -633,7 +633,7 @@ export default function PicoCourse({
             onClick={() =>
               l.id === picoLessons.length - 1
                 ? onExploreCourses()
-                : go(l.id + 1)
+                : go(l.id + 1, tab === "notes" ? "notes" : "lesson")
             }
           >
             <ChevronRight aria-hidden="true" />
@@ -644,9 +644,10 @@ export default function PicoCourse({
           <StudyNotes
             track="pico"
             moduleIndex={mod.index}
-            moduleName={mod.name}
+            modules={picoModules}
+            lesson={l}
+            go={go}
             note={picoModuleNotes[mod.index]}
-            onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
           quiz

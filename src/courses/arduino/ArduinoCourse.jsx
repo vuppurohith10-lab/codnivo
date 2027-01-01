@@ -208,7 +208,7 @@ export default function ArduinoCourse({
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
     setTab(nextTab);
-    onLessonChange?.(id);
+    onLessonChange?.(id, nextTab);
     setDrawer(false);
     window.scrollTo(0, 0);
   }
@@ -317,7 +317,7 @@ export default function ArduinoCourse({
                       key={item.id}
                       className={item.id === l.id ? "selected" : ""}
                       aria-current={item.id === l.id ? "step" : undefined}
-                      onClick={() => go(item.id)}
+                      onClick={() => go(item.id, tab === "notes" ? "notes" : "lesson")}
                     >
                       {prog.done.includes(item.id) ? (
                         <Check aria-hidden="true" />
@@ -428,7 +428,7 @@ export default function ArduinoCourse({
             title="Previous lesson"
             aria-label="Previous lesson"
             disabled={l.id === 0}
-            onClick={() => go(l.id - 1)}
+            onClick={() => go(l.id - 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -436,7 +436,7 @@ export default function ArduinoCourse({
             title="Next lesson"
             aria-label="Next lesson"
             disabled={l.id >= arduinoLessons.length - 1}
-            onClick={() => go(l.id + 1)}
+            onClick={() => go(l.id + 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronRight aria-hidden="true" />
           </button>
@@ -446,9 +446,10 @@ export default function ArduinoCourse({
           <StudyNotes
             track="arduino"
             moduleIndex={mod.index}
-            moduleName={mod.name}
+            modules={arduinoModules}
+            lesson={l}
+            go={go}
             note={arduinoModuleNotes[mod.index]}
-            onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
           <ArduinoQuiz key={l.id} lesson={l} userKey={userKey} />

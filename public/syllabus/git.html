@@ -1,4 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Git &amp; GitHub Syllabus — Codnivo</title><meta name="description" content="34 timestamped lessons across 9 modules and 6 stages." /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://codnivo.in/syllabus/git" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -44,7 +48,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -83,36 +87,99 @@
     Codnivo
   </a>
   <a class="cta" href="/?page=git&amp;lesson=0">Start Git Course →</a>
-</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 7 · Version Control</span><h1>Git &amp; GitHub Syllabus</h1><p>34 timestamped lessons across 9 modules and 6 stages.</p><section><h2>Stage 1: Foundations &amp; Setup</h2><p>Understand version control, Git vs GitHub, local vs remote, and install Git.</p><section class="mod"><h3>01 · Version control foundations</h3><p>Learn what Git and GitHub do and how local/remote architecture works.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=0">Introduction to the Course</a></li>
+</div></header><nav class="tabs" aria-label="Syllabi"><a href="/syllabus">All Syllabi</a><a href="/syllabus/c">C</a><a href="/syllabus/python">Python</a><a href="/syllabus/java">Java</a><a href="/syllabus/git">Git</a><a href="/syllabus/arduino">Arduino</a><a href="/syllabus/esp32">ESP32</a><a href="/syllabus/pico">Pico</a><a href="/syllabus/stm32">STM32</a><a href="/syllabus/rpi">Pi 4</a><a href="/syllabus/os">OS</a></nav><span class="badge">Track 7 · Version Control</span><h1>Git &amp; GitHub Syllabus</h1><p>34 timestamped lessons across 9 modules and 6 stages.</p><section><h2>Stage 1: Foundations &amp; Setup</h2><p>Understand version control, Git vs GitHub, local vs remote, and install Git.</p><section class="mod"><h3>01 · Version control foundations</h3><p>Learn what Git and GitHub do and how local/remote architecture works.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Version control tracks file history safely; Git runs locally while GitHub hosts shared cloud repos.</p>
+    <p><strong>A teammate edits a file while offline.</strong> Git can record a local commit without a network connection. The remote branch stays at the old commit until an authorized push updates it.</p>
+    <p>Can a teammate fetch that offline commit yet?</p>
+    <details><summary>Reveal explanation</summary><p>No. The commit must first reach a repository they can access.</p></details>
+    <a href="/?page=git&amp;lesson=0&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=0">Introduction to the Course</a></li>
             <li><a href="/?page=git&amp;lesson=1">What is Git &amp; Version Control?</a></li>
             <li><a href="/?page=git&amp;lesson=2">Git vs. GitHub Explained</a></li>
             <li><a href="/?page=git&amp;lesson=3">Git Architecture: Local vs. Remote</a></li></ul></section>
-<section class="mod"><h3>02 · Install &amp; start a project</h3><p>Install Git, verify the terminal, create files, and initialize a repo.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=4">Installing Git (Windows, Mac, Linux)</a></li>
+<section class="mod"><h3>02 · Install &amp; start a project</h3><p>Install Git, verify the terminal, create files, and initialize a repo.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Install Git on Windows, macOS, or Linux, verify CLI commands, create starter files, and run git init.</p>
+    <p><strong>A new folder already contains README.md.</strong> After git init, git status lists the file as untracked. Stage the file and inspect the index to see the first proposed snapshot.</p>
+    <p>Why does git log show no commits yet?</p>
+    <details><summary>Reveal explanation</summary><p>Initialization creates the repository. A first commit creates its initial history.</p></details>
+    <a href="/?page=git&amp;lesson=4&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=4">Installing Git (Windows, Mac, Linux)</a></li>
             <li><a href="/?page=git&amp;lesson=5">Terminal Setup &amp; Verifying Installation</a></li>
             <li><a href="/?page=git&amp;lesson=6">Creating a Local Project &amp; Files</a></li>
             <li><a href="/?page=git&amp;lesson=7">git init: Initializing a Repository</a></li></ul></section></section>
-<section><h2>Stage 2: Core Local Workflow</h2><p>Initialize repos, clone, check status, stage changes, unstage, and commit.</p><section class="mod"><h3>03 · GitHub remotes &amp; cloning</h3><p>Create a remote repository and clone it locally.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=8">Creating a Remote Repository on GitHub</a></li>
+<section><h2>Stage 2: Core Local Workflow</h2><p>Initialize repos, clone, check status, stage changes, unstage, and commit.</p><section class="mod"><h3>03 · GitHub remotes &amp; cloning</h3><p>Create a remote repository and clone it locally.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Link existing repos to GitHub with remote add origin, or copy remote projects with git clone.</p>
+    <p><strong>A fork has two servers to remember.</strong> After cloning your fork, origin usually names the fork. A second remote called upstream can point at the original project. Check both with git remote -v.</p>
+    <p>Does adding upstream automatically download its branches?</p>
+    <details><summary>Reveal explanation</summary><p>No. Fetch that remote to update your local view of its branches.</p></details>
+    <a href="/?page=git&amp;lesson=8&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=8">Creating a Remote Repository on GitHub</a></li>
             <li><a href="/?page=git&amp;lesson=9">git clone: Cloning a Repository</a></li></ul></section>
-<section class="mod"><h3>04 · Staging &amp; tracking files</h3><p>Track edits with status, add variations, and unstage with reset.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=10">git status: Tracking Changes</a></li>
+<section class="mod"><h3>04 · Staging &amp; tracking files</h3><p>Track edits with status, add variations, and unstage with reset.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Check edits with git status, choose files with add / add . / add -A, and unstage mistakes with git reset.</p>
+    <p><strong>A settings file goes from value 10 to 12 and then 15.</strong> Stage it at 12 and edit it again to 15. The index holds 12 while the working copy shows 15. A plain commit records 12.</p>
+    <p>How can you include 15 without staging unrelated files?</p>
+    <details><summary>Reveal explanation</summary><p>Stage the same file again by path, then inspect git diff --cached.</p></details>
+    <a href="/?page=git&amp;lesson=10&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=10">git status: Tracking Changes</a></li>
             <li><a href="/?page=git&amp;lesson=11">git add: Staging Changes</a></li>
             <li><a href="/?page=git&amp;lesson=12">git add Variations (., -A, specific files)</a></li>
             <li><a href="/?page=git&amp;lesson=13">git reset: Unstaging Files</a></li></ul></section></section>
-<section><h2>Stage 3: Managing History &amp; Files</h2><p>Configure identity, undo commits, remove files safely, and inspect git log.</p><section class="mod"><h3>05 · Commits, identity &amp; cleanup</h3><p>Commit permanently, set user identity, undo commits, remove files, and read logs.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=14">git commit: Saving Changes Permanently</a></li>
+<section><h2>Stage 3: Managing History &amp; Files</h2><p>Configure identity, undo commits, remove files safely, and inspect git log.</p><section class="mod"><h3>05 · Commits, identity &amp; cleanup</h3><p>Commit permanently, set user identity, undo commits, remove files, and read logs.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>A commit records a snapshot with an author and a message. Use the history to find when a file changed and decide how to undo the change.</p>
+    <p><strong>An author uses a work address in one project.</strong> A repository-local email overrides the global value for new commits there. Inspect the effective setting with git config --get user.email.</p>
+    <p>Will changing that setting update old commits?</p>
+    <details><summary>Reveal explanation</summary><p>Existing commit objects keep their original author information.</p></details>
+    <a href="/?page=git&amp;lesson=14&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=14">git commit: Saving Changes Permanently</a></li>
             <li><a href="/?page=git&amp;lesson=15">Configuring Git User Name &amp; Email</a></li>
             <li><a href="/?page=git&amp;lesson=16">git reset HEAD~1: Undoing the last local commit</a></li>
             <li><a href="/?page=git&amp;lesson=17">git rm: Deleting Files</a></li>
             <li><a href="/?page=git&amp;lesson=18">git rm --cached: Stop Tracking Files</a></li>
             <li><a href="/?page=git&amp;lesson=19">git log: Viewing Commit History</a></li></ul></section></section>
-<section><h2>Stage 4: Branching &amp; Merging</h2><p>Create branches, switch, merge changes, and resolve real merge conflicts.</p><section class="mod"><h3>06 · Branches &amp; merge conflicts</h3><p>Work on isolated branches, switch, merge, and solve conflicts.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=20">Git Branching Explained</a></li>
+<section><h2>Stage 4: Branching &amp; Merging</h2><p>Create branches, switch, merge changes, and resolve real merge conflicts.</p><section class="mod"><h3>06 · Branches &amp; merge conflicts</h3><p>Work on isolated branches, switch, merge, and solve conflicts.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Develop safely on lightweight branches, switch with checkout/switch, merge back into main, and resolve conflicts calmly.</p>
+    <p><strong>A feature and main both change the same line.</strong> Merge the feature into main in a practice repository. If Git reports a conflict, review both versions, write the intended line, test and stage it.</p>
+    <p>Why inspect git status after resolving the file?</p>
+    <details><summary>Reveal explanation</summary><p>It lists unresolved paths and tells you whether a merge is still in progress.</p></details>
+    <a href="/?page=git&amp;lesson=20&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=20">Git Branching Explained</a></li>
             <li><a href="/?page=git&amp;lesson=21">git checkout: Switching Branches</a></li>
             <li><a href="/?page=git&amp;lesson=22">git merge: Combining Branches</a></li>
             <li><a href="/?page=git&amp;lesson=23">Resolving Merge Conflicts</a></li></ul></section></section>
-<section><h2>Stage 5: Remote Sync &amp; Diffs</h2><p>Time-travel commits, read diffs, push, fetch, and pull cleanly.</p><section class="mod"><h3>07 · Time travel &amp; diffs</h3><p>Inspect older commits and compare line-by-line differences.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=24">Checking Out Previous Commits (Time Travel)</a></li>
+<section><h2>Stage 5: Remote Sync &amp; Diffs</h2><p>Time-travel commits, read diffs, push, fetch, and pull cleanly.</p><section class="mod"><h3>07 · Time travel &amp; diffs</h3><p>Inspect older commits and compare line-by-line differences.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Inspect historical snapshots via detached HEAD and audit line-by-line changes with git diff.</p>
+    <p><strong>The last commit changed a timeout from 5 to 8.</strong> Compare HEAD~1 with HEAD. The removed line contains 5 and the added line contains 8. This comparison ignores later unstaged edits.</p>
+    <p>How can you inspect those unstaged edits?</p>
+    <details><summary>Reveal explanation</summary><p>Run git diff for the file to compare the working tree with the index.</p></details>
+    <a href="/?page=git&amp;lesson=24&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=24">Checking Out Previous Commits (Time Travel)</a></li>
             <li><a href="/?page=git&amp;lesson=25">git diff: Comparing Commits</a></li></ul></section>
-<section class="mod"><h3>08 · Push, fetch &amp; pull</h3><p>Sync local commits with GitHub remotes reliably.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=26">Understanding Push, Fetch, and Pull</a></li>
+<section class="mod"><h3>08 · Push, fetch &amp; pull</h3><p>Sync local commits with GitHub remotes reliably.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Fetch updates your view of remote history. Pull fetches and integrates changes according to your options or configuration, such as fast-forward only, merge or rebase.</p>
+    <p><strong>The shared branch advances while you are editing.</strong> Fetch origin to refresh origin/main. Inspect the commits in HEAD..origin/main before deciding whether to integrate them.</p>
+    <p>When will a fast-forward-only pull refuse the update?</p>
+    <details><summary>Reveal explanation</summary><p>When local and remote histories have diverged and moving the branch pointer alone cannot combine them.</p></details>
+    <a href="/?page=git&amp;lesson=26&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=26">Understanding Push, Fetch, and Pull</a></li>
             <li><a href="/?page=git&amp;lesson=27">git push: Uploading to GitHub</a></li>
             <li><a href="/?page=git&amp;lesson=28">git fetch vs. git pull</a></li></ul></section></section>
-<section><h2>Stage 6: Safe Undo &amp; Collaboration</h2><p>Restore, stash, revert, rebase, and open Pull Requests like a team.</p><section class="mod"><h3>09 · Undo, rebase &amp; Pull Requests</h3><p>Restore, stash, revert, rebase, and collaborate via Pull Requests.</p><ul class="grid"><li><a href="/?page=git&amp;lesson=29">git restore: Discarding Local Changes</a></li>
+<section><h2>Stage 6: Safe Undo &amp; Collaboration</h2><p>Restore, stash, revert, rebase, and open Pull Requests like a team.</p><section class="mod"><h3>09 · Undo, rebase &amp; Pull Requests</h3><p>Restore, stash, revert, rebase, and collaborate via Pull Requests.</p><details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Recover cleanly with restore, stash, non-destructive revert, linear rebase, and team Pull Requests.</p>
+    <p><strong>A merged change breaks a shared build.</strong> For an ordinary faulty commit, create a revert on a repair branch. Review the inverse change and run the build before opening a pull request.</p>
+    <p>Why will the faulty commit still appear in history?</p>
+    <details><summary>Reveal explanation</summary><p>A revert adds a new commit that compensates for the old change. It preserves the shared history.</p></details>
+    <a href="/?page=git&amp;lesson=29&amp;tab=notes">Open full module notes →</a>
+  </details><ul class="grid"><li><a href="/?page=git&amp;lesson=29">git restore: Discarding Local Changes</a></li>
             <li><a href="/?page=git&amp;lesson=30">git stash: Saving Unfinished Work</a></li>
             <li><a href="/?page=git&amp;lesson=31">git revert: Undoing Commits Safely</a></li>
             <li><a href="/?page=git&amp;lesson=32">git rebase: Cleaning Up History</a></li>

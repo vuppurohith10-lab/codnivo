@@ -19,6 +19,8 @@ import {
   Layers,
   FileText,
 } from "lucide-react";
+import StudyNotes from "../../components/StudyNotes.jsx";
+import { osModuleNotes } from "../../data/technical-notes.js";
 import Tutor from "../../ai/Tutor.jsx";
 import IndustryTrack from "../../components/IndustryTrack.jsx";
 import ModuleCheck from "../../components/ModuleCheck.jsx";
@@ -274,7 +276,7 @@ function Machine({ lesson }) {
   );
 }
 
-export default function OsCourse({ id, onOpen, progress, onProgress }) {
+export default function OsCourse({ id, tab = "lesson", onOpen, progress, onProgress }) {
   const rail = useRef(null);
   useEffect(() => {
     const list = rail.current;
@@ -339,7 +341,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
         <select
           aria-label="Choose OS lesson"
           value={id}
-          onChange={(e) => onOpen(Number(e.target.value))}
+          onChange={(e) => onOpen(Number(e.target.value), tab)}
         >
           {osModules.map((m) => (
             <optgroup key={m.name} label={m.name}>
@@ -364,7 +366,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
               {m.items.map((l) => (
                 <button
                   key={l.id}
-                  onClick={() => onOpen(l.id)}
+                  onClick={() => onOpen(l.id, tab)}
                   aria-current={l.id === id ? "step" : undefined}
                 >
                   <span>
@@ -401,7 +403,27 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
             </a>
           )}
         </div>
-        <Tutor key={lesson.id} track="os" lesson={lesson} tab="lesson" />
+        <div className="osStudyTabs" role="group" aria-label="Module sections">
+          <button type="button" aria-pressed={tab === "lesson"} onClick={() => onOpen(id, "lesson")}>
+            <Layers aria-hidden="true" /> Lesson
+          </button>
+          <button type="button" aria-pressed={tab === "notes"} onClick={() => onOpen(id, "notes")}>
+            <FileText aria-hidden="true" /> Notes
+          </button>
+        </div>
+        <Tutor key={lesson.id} track="os" lesson={lesson} tab={tab} />
+        {tab === "notes" && (
+          <StudyNotes
+            track="os"
+            moduleIndex={index}
+            modules={osModules}
+            lesson={lesson}
+            go={onOpen}
+            note={osModuleNotes[index]}
+          />
+        )}
+        {/* Keep a running Linux guest mounted while consulting the notes. */}
+        <div hidden={tab === "notes"}>
         <h1>{lesson.title}</h1>
         <p>{lesson.plain}</p>
         <div className="osWorked">
@@ -505,6 +527,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
               My learning <ArrowRight />
             </a>
           )}
+        </div>
         </div>
       </div>
     </main>

@@ -12,6 +12,10 @@
     <link rel="canonical" href="https://codnivo.in/syllabus/python" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <style>
+  .moduleNotes { margin: 12px 0 18px; padding: 12px 0; border-block: 1px solid #8896b34d; }
+  .moduleNotes summary { cursor: pointer; font-weight: 650; }
+  .moduleNotes details { margin: 8px 0 12px; }
+  .mod { overflow-wrap: anywhere; }
   :root { color-scheme: light dark; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: #f6f7fa; color: #181a29; }
   main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -57,7 +61,7 @@
   dl div { background: #f3f4f8; padding: 10px 12px; border-radius: 10px; }
   dt { font-weight: 700; font-family: ui-monospace, monospace; font-size: 13.5px; }
   dd { margin: 2px 0 0; color: #454657; font-size: 14px; }
-  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+  ul.grid { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px 18px; }
   .supportCard { margin-top: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border: 1px solid #f4dc6a; border-radius: 16px; background: #fffbeb; }
   .supportCard > div { flex: 1 1 260px; min-width: 0; }
   .supportCard strong { display: block; font-size: 16px; color: #181a29; }
@@ -124,6 +128,14 @@
         <section class="mod">
           <h3>01 · Getting started &amp; variables</h3>
           <p>Run print(), declare variables, cast types, read input &amp; do math.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Run your first script, store data in variables, cast types safely, read user input, and do math with Python.</p>
+    <p><strong>A café prints two prices entered as 4 and 5.</strong> input() supplies strings. Joining them gives 45. Converting both to integers before addition gives 9.</p>
+    <p>What should happen for a blank price?</p>
+    <details><summary>Reveal explanation</summary><p>Check for missing text before conversion or catch ValueError and ask again.</p></details>
+    <a href="/?page=python&amp;lesson=0&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=0">Python tutorial for beginners</a> · <a href="/learn/python/python-tutorial-for-beginners" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=1">Variables</a> · <a href="/learn/python/variables" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -142,6 +154,14 @@
         <section class="mod">
           <h3>02 · Conditionals &amp; calculators</h3>
           <p>Use if/elif/else, logical operators, and build 3 converter apps.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Branch program logic with if/elif/else, combine tests with and/or/not, and write compact one-line ternaries.</p>
+    <p><strong>An order of 50 qualifies for free shipping.</strong> Test subtotal &gt;= 50 first. An order of 49 takes the paid branch, while 50 and 51 both take the free branch.</p>
+    <p>Why avoid separate overlapping if blocks?</p>
+    <details><summary>Reveal explanation</summary><p>Two matching rules can both run. An if and elif chain selects just one.</p></details>
+    <a href="/?page=python&amp;lesson=6&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=6">If statements</a> · <a href="/learn/python/if-statements" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=7">⭐ Calculator program</a> · <a href="/learn/python/calculator-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -155,6 +175,14 @@
         <section class="mod">
           <h3>03 · Strings &amp; formatting</h3>
           <p>Clean text, slice sequences, and polish numbers with f-strings.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Inspect, slice, clean, and align strings using built-in methods and f-string format specifiers.</p>
+    <p><strong>An imported tag contains two spaces followed by Pi-07 and a space.</strong> strip() removes the outer spaces. lower() yields pi-07. Slicing the last two characters preserves 07.</p>
+    <p>What happens to the original variable if you discard the cleaned string?</p>
+    <details><summary>Reveal explanation</summary><p>It still includes the spaces because strings are immutable.</p></details>
+    <a href="/?page=python&amp;lesson=12&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=12">String methods</a> · <a href="/learn/python/string-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=13">String indexing</a> · <a href="/learn/python/string-indexing" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -165,6 +193,14 @@
         <section class="mod">
           <h3>04 · Loops &amp; timers</h3>
           <p>Master while, for, nested loops, compound interest &amp; countdowns.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Automate repetition with while, for, range(), nested loops, and clean countdown formatting.</p>
+    <p><strong>A countdown starts at three.</strong> range(3, 0, -1) produces 3, 2 and 1. Print the launch message once after the loop.</p>
+    <p>Which stop value also includes zero?</p>
+    <details><summary>Reveal explanation</summary><p>Use -1 because range excludes its stop.</p></details>
+    <a href="/?page=python&amp;lesson=15&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=15">While loops</a> · <a href="/learn/python/while-loops" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=16">⭐ Compound interest calculator</a> · <a href="/learn/python/compound-interest-calculator" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -182,6 +218,14 @@
         <section class="mod">
           <h3>05 · Lists, sets, tuples &amp; dicts</h3>
           <p>Pick the right collection for carts, grids, quizzes &amp; menus.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Choose among lists, sets, tuples, 2D collections, and dictionaries to model structured data.</p>
+    <p><strong>Three readings arrive from sensors A, B and A.</strong> A list retains all three arrivals. A set contains two distinct IDs. A dictionary can map each ID to its latest reading.</p>
+    <p>Which collection preserves both A samples in order?</p>
+    <details><summary>Reveal explanation</summary><p>Append both to a list, optionally grouped under key A in a dictionary.</p></details>
+    <a href="/?page=python&amp;lesson=20&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=20">Lists, sets, and tuples</a> · <a href="/learn/python/lists-sets-and-tuples" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=21">⭐ Shopping cart program</a> · <a href="/learn/python/shopping-cart-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -195,6 +239,14 @@
         <section class="mod">
           <h3>06 · Random numbers &amp; games</h3>
           <p>Build guessing, rock-paper-scissors, and ASCII dice games.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Generate pseudo-random numbers, shuffle decks, pick random moves, and build interactive terminal games.</p>
+    <p><strong>Draw two winners from four different tickets.</strong> Sampling two positions without replacement makes the winners distinct. Two independent calls to choice can return the same ticket.</p>
+    <p>Why use a fixed seed during debugging?</p>
+    <details><summary>Reveal explanation</summary><p>It helps reproduce a sequence in the same environment while you trace a failing test.</p></details>
+    <a href="/?page=python&amp;lesson=26&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=26">Random numbers</a> · <a href="/learn/python/random-numbers" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=27">⭐ Number guessing game</a> · <a href="/learn/python/number-guessing-game" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -211,6 +263,14 @@
         <section class="mod">
           <h3>07 · Functions &amp; arguments</h3>
           <p>Write reusable functions with defaults, keywords, *args &amp; **kwargs.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Package reusable steps into functions with defaults, keyword arguments, *args, and **kwargs.</p>
+    <p><strong>A delivery fee function takes weight and an optional rate.</strong> With weight 3 and default rate 2 the fee is 6. Passing rate=4 changes just that call to 12.</p>
+    <p>What should the next call with only weight 3 return?</p>
+    <details><summary>Reveal explanation</summary><p>It returns 6 because the integer default remains 2.</p></details>
+    <a href="/?page=python&amp;lesson=30&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=30">Functions</a> · <a href="/learn/python/functions" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=31">Default arguments</a> · <a href="/learn/python/default-arguments" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -222,6 +282,14 @@
         <section class="mod">
           <h3>08 · Pythonic tools &amp; modules</h3>
           <p>Use iterables, membership, comprehensions, match-case &amp; scopes.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Write idiomatic Python with iterables, membership tests, comprehensions, match-case, modules, and LEGB scope.</p>
+    <p><strong>Pair three sensor names with two measurements.</strong> Ordinary zip yields two pairs and drops the unmatched name. On Python 3.10 or newer, strict=True raises ValueError when iteration reaches the mismatch.</p>
+    <p>Why might constructing the zip object show no error?</p>
+    <details><summary>Reveal explanation</summary><p>It is lazy. Consume the iterator to perform the length check.</p></details>
+    <a href="/?page=python&amp;lesson=34&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=34">Iterables</a> · <a href="/learn/python/iterables" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=35">Membership operators</a> · <a href="/learn/python/membership-operators" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -236,6 +304,14 @@
         <section class="mod">
           <h3>09 · Console capstone apps</h3>
           <p>Build banking, slot machine, cipher, and hangman programs.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Combine functions, loops, dicts, sets, and random choices into full console mini-applications.</p>
+    <p><strong>A cash machine starts with 100 credits.</strong> Parse the request first. A valid withdrawal of 40 changes the balance to 60. A later request for 70 must leave it at 60.</p>
+    <p>What if the user enters -5?</p>
+    <details><summary>Reveal explanation</summary><p>Reject nonpositive withdrawals before subtraction to prevent increasing the balance.</p></details>
+    <a href="/?page=python&amp;lesson=41&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=41">⭐ Banking program</a> · <a href="/learn/python/banking-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=42">⭐ Slot machine</a> · <a href="/learn/python/slot-machine" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -252,6 +328,14 @@
         <section class="mod">
           <h3>10 · Classes &amp; inheritance</h3>
           <p>Model real objects with OOP, inheritance, super() &amp; polymorphism.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Design reusable blueprints with classes, class variables, single/multiple inheritance, super(), and polymorphism.</p>
+    <p><strong>Two thermometers share a class.</strong> Each constructor stores its own reading on self. Updating the kitchen sensor leaves the outdoor reading unchanged.</p>
+    <p>What goes wrong with a shared class-level history list?</p>
+    <details><summary>Reveal explanation</summary><p>Appending through either object adds to the same list. Create a fresh list in each constructor.</p></details>
+    <a href="/?page=python&amp;lesson=45&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=45">Python object oriented programming</a> · <a href="/learn/python/python-object-oriented-programming" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=46">Class variables</a> · <a href="/learn/python/class-variables" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -266,6 +350,14 @@
         <section class="mod">
           <h3>11 · Methods, properties &amp; decorators</h3>
           <p>Add @staticmethod, @classmethod, magic methods, @property &amp; wrappers.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Polish classes with @staticmethod, @classmethod, dunder magic methods, @property, and custom decorators.</p>
+    <p><strong>A speed property accepts 0 through 100.</strong> A setter validates the candidate before replacing the saved speed. Setting 60 succeeds and setting 120 raises ValueError.</p>
+    <p>What should the property return after you catch that error?</p>
+    <details><summary>Reveal explanation</summary><p>It should still return 60 because validation ran before assignment.</p></details>
+    <a href="/?page=python&amp;lesson=52&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=52">Static methods</a> · <a href="/learn/python/static-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=53">Class methods</a> · <a href="/learn/python/class-methods" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -283,6 +375,14 @@
         <section class="mod">
           <h3>12 · Exceptions &amp; file I/O</h3>
           <p>Catch errors cleanly and read/write files with context managers.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Handle unexpected errors safely with try/except/finally and read/write files via context managers.</p>
+    <p><strong>A log file contains 18, a blank line and 21 on separate lines.</strong> Open it in a with block and convert each nonempty line separately. Two valid values give a mean of 19.5.</p>
+    <p>Why handle FileNotFoundError separately from ValueError?</p>
+    <details><summary>Reveal explanation</summary><p>One means the file is unavailable. The other points to malformed data inside a readable file.</p></details>
+    <a href="/?page=python&amp;lesson=57&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=57">Exception handling</a> · <a href="/learn/python/exception-handling" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=58">File detection</a> · <a href="/learn/python/file-detection" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -294,6 +394,14 @@
         <section class="mod">
           <h3>13 · Dates, concurrency &amp; APIs</h3>
           <p>Schedule alarms, run threads, and fetch JSON API data.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Format dates with datetime, schedule checks cleanly, overlap I/O with threads, and parse JSON API responses.</p>
+    <p><strong>Two requests start together and the second returns first.</strong> Attach a request ID and timestamp to each result. Update the screen only if the response still matches the active request.</p>
+    <p>Why set a timeout even in a background task?</p>
+    <details><summary>Reveal explanation</summary><p>A stalled request otherwise occupies the worker and can delay later work.</p></details>
+    <a href="/?page=python&amp;lesson=61&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=61">Dates &amp; times</a> · <a href="/learn/python/dates-times" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=62">⭐ Alarm clock</a> · <a href="/learn/python/alarm-clock" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -310,6 +418,14 @@
         <section class="mod">
           <h3>14 · PyQt5 GUI widgets &amp; styling</h3>
           <p>Build windows, labels, images, layouts, buttons, inputs &amp; QSS.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Build native desktop interfaces in PyQt5 with widgets, layout managers, signals/slots, and Qt Style Sheets.</p>
+    <p><strong>A button should clear a text field.</strong> Connect the clicked signal to the clear method. Passing the method lets the event loop call it on each click.</p>
+    <p>What happens if you pass field.clear() instead?</p>
+    <details><summary>Reveal explanation</summary><p>It clears during setup and passes its return value where a callable is expected.</p></details>
+    <a href="/?page=python&amp;lesson=65&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=65">PyQt5 GUI intro</a> · <a href="/learn/python/pyqt5-gui-intro" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=66">PyQt5 labels</a> · <a href="/learn/python/pyqt5-labels" style="font-size:12.5px;opacity:.8">Notes</a></li>
@@ -326,6 +442,14 @@
         <section class="mod">
           <h3>15 · PyQt5 capstone apps</h3>
           <p>Ship a live Digital Clock, Stopwatch, and Weather API App.</p>
+          <details class="moduleNotes">
+    <summary>Study notes and worked example</summary>
+    <p>Ship complete desktop capstone apps combining QTimer, live state updates, error handling, and JSON APIs.</p>
+    <p><strong>A weather window shows yesterday’s reading during refresh.</strong> Show a loading state, perform the slow request in a worker and deliver the result to the UI thread. Label a retained reading with its age.</p>
+    <p>How should an offline refresh end?</p>
+    <details><summary>Reveal explanation</summary><p>Re-enable the button and show a retry option while keeping the last valid reading clearly marked.</p></details>
+    <a href="/?page=python&amp;lesson=74&amp;tab=notes">Open full module notes →</a>
+  </details>
           <ul class="grid">
             <li><a href="/?page=python&amp;lesson=74">⭐ Digital clock program</a> · <a href="/learn/python/digital-clock-program" style="font-size:12.5px;opacity:.8">Notes</a></li>
             <li><a href="/?page=python&amp;lesson=75">⭐ Stopwatch program</a> · <a href="/learn/python/stopwatch-program" style="font-size:12.5px;opacity:.8">Notes</a></li>

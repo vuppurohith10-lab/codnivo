@@ -218,7 +218,7 @@ export default function Esp32Course({
     if (targetMod) setOpenMod(targetMod.index);
     setProg((prev) => ({ ...prev, current: id }));
     setTab(nextTab);
-    onLessonChange?.(id);
+    onLessonChange?.(id, nextTab);
     setDrawer(false);
     window.scrollTo(0, 0);
   }
@@ -327,7 +327,7 @@ export default function Esp32Course({
                       key={item.id}
                       className={item.id === l.id ? "selected" : ""}
                       aria-current={item.id === l.id ? "step" : undefined}
-                      onClick={() => go(item.id)}
+                      onClick={() => go(item.id, tab === "notes" ? "notes" : "lesson")}
                     >
                       {prog.done.includes(item.id) ? (
                         <Check aria-hidden="true" />
@@ -438,7 +438,7 @@ export default function Esp32Course({
             title="Previous lab"
             aria-label="Previous lab"
             disabled={l.id === 0}
-            onClick={() => go(l.id - 1)}
+            onClick={() => go(l.id - 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -446,7 +446,7 @@ export default function Esp32Course({
             title="Next lab"
             aria-label="Next lab"
             disabled={l.id >= esp32Lessons.length - 1}
-            onClick={() => go(l.id + 1)}
+            onClick={() => go(l.id + 1, tab === "notes" ? "notes" : "lesson")}
           >
             <ChevronRight aria-hidden="true" />
           </button>
@@ -456,9 +456,10 @@ export default function Esp32Course({
           <StudyNotes
             track="esp32"
             moduleIndex={mod.index}
-            moduleName={mod.name}
+            modules={esp32Modules}
+            lesson={l}
+            go={go}
             note={esp32ModuleNotes[mod.index]}
-            onAskAi={askNivo}
           />
         ) : tab === "quiz" ? (
           <Esp32Quiz key={l.id} lesson={l} userKey={userKey} />

@@ -116,9 +116,9 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
                     {mod.items.map((item) => (
                       <a
                         key={item.id}
-                        href={`?page=git&lesson=${item.id}`}
+                        href={`?page=git&lesson=${item.id}${tab === "notes" ? "&tab=notes" : ""}`}
                         className={item.id === id ? "active" : ""}
-                        onClick={(e) => { e.preventDefault(); openLesson(item.id, "lesson"); }}
+                        onClick={(e) => { e.preventDefault(); openLesson(item.id, tab === "notes" ? "notes" : "lesson"); }}
                       >
                         {prog.done.includes(item.id) ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
                         <span>{item.title}</span>
@@ -152,8 +152,8 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
             <button type="button" className="iconBtn" aria-label={prog.saved.includes(id) ? "Remove bookmark" : "Bookmark lesson"} onClick={toggleSave}>
               <Bookmark fill={prog.saved.includes(id) ? "currentColor" : "none"} />
             </button>
-            <button type="button" className="iconBtn" disabled={id <= 0} aria-label="Previous lesson" onClick={() => openLesson(id - 1)}><ChevronLeft /></button>
-            <button type="button" className="iconBtn" disabled={id >= gitLessons.length - 1} aria-label="Next lesson" onClick={() => openLesson(id + 1)}><ChevronRight /></button>
+            <button type="button" className="iconBtn" disabled={id <= 0} aria-label="Previous lesson" onClick={() => openLesson(id - 1, tab === "notes" ? "notes" : "lesson")}><ChevronLeft /></button>
+            <button type="button" className="iconBtn" disabled={id >= gitLessons.length - 1} aria-label="Next lesson" onClick={() => openLesson(id + 1, tab === "notes" ? "notes" : "lesson")}><ChevronRight /></button>
           </div>
         </div>
 
@@ -172,7 +172,9 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
           <StudyNotes
             track="git"
             moduleIndex={Math.max(0, modIndex)}
-            moduleName={gitModules[Math.max(0, modIndex)]?.name || "Git & GitHub"}
+            modules={gitModules}
+            lesson={lesson}
+            go={openLesson}
             note={gitModuleNotes[Math.max(0, modIndex)]}
           />
         ) : tab === "quiz" ? (
