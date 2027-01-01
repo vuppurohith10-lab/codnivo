@@ -1,4 +1,5 @@
 import {
+  allowedPlan,
   plannerInput,
   proposalFor,
   wantsPlan,
@@ -60,7 +61,8 @@ export async function onRequest({ request, env }) {
       const { track, question } = input.body;
       if (!wantsPlan(question)) return json({}, 400);
       const result = await env.AI.run(model, plannerInput(track, question));
-      const proposal = proposalFor(result?.response ?? result, track);
+      const candidate = proposalFor(result?.response ?? result, track);
+      const proposal = allowedPlan(candidate, track, question) ? candidate : null;
       return json({
         proposal,
         text: proposal

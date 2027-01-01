@@ -338,3 +338,48 @@ const retry = buildSandboxProject(
 assert.equal(retry.stdin.trim(), "36\n/\n2");
 assert.equal(localRecipe("Build and test a dial display", "stm32").run, true);
 assert.equal(localRecipe("Build and test a dial display", "rpi"), null);
+
+import { allowedPlan, plannerInput } from "../src/ai/project-proposals.js";
+for (const [track, q, id] of [
+  ["arduino", "Plan a humidity station", "arduino/climateDisplay"],
+  ["esp32", "Plan an alarm when someone walks past", "esp32/motionAlarm"],
+  ["pico", "Plan a project to turn a motor arm", "pico/servoDial"],
+  ["stm32", "Plan a weather monitor", "stm32/climateDisplay"],
+  ["rpi", "Plan a gauge showing a rotary dial", "rpi/dialDisplay"],
+  ["arduino", "Plan a climate station on ESP32", "esp32/climateDisplay"],
+]) {
+  const schema = plannerInput(track, q).response_format.json_schema;
+  assert.deepEqual(schema.properties.choice.enum, [id, "none"]);
+  assert.equal(
+    allowedPlan(proposalFor({ choice: id, edits: [] }), track, q),
+    true,
+  );
+  assert.equal(
+    allowedPlan({ track: "git", recipe: "branches" }, track, q),
+    false,
+  );
+  assert.equal(
+    allowedPlan({ track, recipe: "current", edits: ["add/led"] }, track, q),
+    false,
+  );
+}
+for (const track of [
+  "arduino",
+  "esp32",
+  "pico",
+  "stm32",
+  "rpi",
+  "python",
+  "java",
+  "c",
+  "git",
+]) {
+  const q = "Plan a small first project";
+  const options = plannerInput(track, q).response_format.json_schema.properties
+    .choice.enum;
+  assert.ok(options.includes("none"));
+  assert.ok(options.every((id) => id === "none" || id.startsWith(track + "/")));
+}
+console.log(
+  "Cloud planner respects board scope, requested changes and explicit board selection",
+);

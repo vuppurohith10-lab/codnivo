@@ -127,9 +127,11 @@ try {
   assert.equal((await propose({tab:"quiz"})).status,400);
   assert.equal((await propose({attachment:"some editor contents"})).status,400);
   assert.equal(calls,0);
-  assert.deepEqual((await (await propose({})).json()).proposal,{recipe:"climateDisplay",track:"esp32"});
+  assert.deepEqual((await (await propose({question:"Plan an ESP32 weather station"})).json()).proposal,{recipe:"climateDisplay",track:"esp32"});
   assert.equal((await (await propose({})).json()).proposal,null);
   assert.equal(calls,2);
+  env.AI.run = async () => ({response:{choice:"git/branches",edits:[]}});
+  assert.equal((await (await propose({track:"pico",question:"Plan a project with a motor arm"})).json()).proposal,null);
   env.AI.run = async (_, input) => {
     const schema = input.response_format.json_schema;
     assert.ok(schema.properties.choice.enum.includes("arduino/current"));

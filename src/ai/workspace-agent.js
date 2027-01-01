@@ -1,19 +1,12 @@
 // Only a direct sandbox command can request execution. Never parse model replies,
 // forwarded tutor events, stored drafts, URL parameters or attachments as actions.
-import { recipes, supported } from "./project-proposals.js";
+import { boardPatterns as boards, recipes, supported } from "./project-proposals.js";
 import {
   detectProjectRequest,
   buildWizardSpec,
   buildSandboxProject,
 } from "./project-builder.js";
 
-const boards = [
-  ["pico", /\b(?:(?:raspberry\s+)?pi\s+)?pico(?:\s+rp2040)?\b/i],
-  ["esp32", /\besp[ -]?32\b/i],
-  ["stm32", /\b(?:stm32|nucleo)(?:[- ]f401re)?\b/i],
-  ["arduino", /\b(?:arduino(?:\s+uno)?|uno)(?: r3)?\b/i],
-  ["rpi", /\b(?:raspberry\s*pi|rpi|pi\s*4)(?:\s*4)?\b/i],
-];
 const colors = /\b(red|blue|yellow|green)\b/i;
 const timing = /(-?\d+(?:\.\d+)?)\s*(milliseconds?|ms|seconds?|sec|s|hz)\b/i;
 const direct =

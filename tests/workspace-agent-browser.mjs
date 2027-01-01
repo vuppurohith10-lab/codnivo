@@ -136,7 +136,7 @@ try {
     },
     { times: 1 },
   );
-  await ask("Plan a greenhouse monitoring station");
+  await ask("Plan a greenhouse monitoring station on ESP32");
   await page.getByText(/AI suggestion/).waitFor();
   assert.equal(
     await page.locator(".nivoWizard").getByLabel("Simulator").inputValue(),

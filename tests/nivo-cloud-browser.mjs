@@ -42,6 +42,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
   const wizard = page.getByRole("region", { name: "Configure AI project" });
+  // Select a subset when rechecking a board to conserve the daily quota.
+  const requested = new Set(
+    process.argv.slice(2).filter((arg) => arg !== "--live"),
+  );
+  let checked = 0;
   for (const [track, goal, expected] of [
     [
       "arduino",
@@ -65,6 +70,8 @@ try {
       "dialDisplay",
     ],
   ]) {
+    if (requested.size && !requested.has(track)) continue;
+    checked++;
     await page.goto(
       "http://127.0.0.1:" + port + "/?page=compiler&track=" + track,
     );
@@ -79,10 +86,13 @@ try {
     assert.equal(request.propose, true);
     assert.deepEqual(request.history, []);
     assert.equal(request.attachment, undefined);
-    const { proposal, offline } = await response.json();
+    const { proposal, offline, text } = await response.json();
     assert.ok(
       !offline && validProposal(proposal),
-      track + " received no valid proposal",
+      track +
+        (offline
+          ? " unable to reach endpoint"
+          : " received no valid proposal. " + String(text).slice(0, 180)),
     );
     console.log(track, proposal);
     assert.equal(proposal.track, track);
@@ -101,8 +111,10 @@ try {
     assert.equal(await shelf.inputValue(), "");
   }
   assert.deepEqual(errors, []);
+  assert.equal(checked, requested.size || 5, "Unknown board selection");
   console.log(
-    "Five real project plans, browser review, simulator launch and undo passed.",
+    checked,
+    "real project plans, browser review, simulator launch and undo passed.",
   );
 } finally {
   await browser?.close();

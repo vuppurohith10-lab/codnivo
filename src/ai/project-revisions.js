@@ -6,7 +6,12 @@ import {
   PART_NAMES,
   fieldError,
 } from "./project-builder.js";
-import { recipes, supported, validProposal } from "./project-proposals.js";
+import {
+  boardPatterns,
+  recipes,
+  supported,
+  validProposal,
+} from "./project-proposals.js";
 
 const examples = {
   branch: "branches",
@@ -20,13 +25,6 @@ const examples = {
   logger: "logger",
   gui: "controls",
 };
-const boardPatterns = [
-  ["pico", /\b(pico|rp2040)\b/i],
-  ["esp32", /\besp[ -]?32\b/i],
-  ["stm32", /\b(stm32|nucleo)\b/i],
-  ["arduino", /\b(arduino|uno)\b/i],
-  ["rpi", /\b(raspberry pi|rpi|pi 4)\b/i],
-];
 const field = (spec, key) => spec.fields.find((f) => f.key === key);
 const shortName = (id) => PART_NAMES[id].split(" (")[0];
 const titleFor = (parts) => parts.map(shortName).join(" + ").slice(0, 60);
@@ -59,7 +57,12 @@ export function restoreSpec(track, project) {
     if (spec?.kind !== bp.kind) return null;
   }
   for (const f of spec.fields) {
-    const raw = f.key === "stdin" ? (typeof project.stdin === "string" ? project.stdin.trimEnd() : null) : bp.values[f.key];
+    const raw =
+      f.key === "stdin"
+        ? typeof project.stdin === "string"
+          ? project.stdin.trimEnd()
+          : null
+        : bp.values[f.key];
     if (!["string", "number"].includes(typeof raw) || fieldError(f, raw))
       return null;
     f.value = f.type === "number" ? Number(raw) : raw;

@@ -23,7 +23,7 @@ import { containsCredential } from "./tutor-policy.js";
 import { streamAnswer } from "./nivo-client.js";
 import { useSandbox } from "./SandboxProjects.jsx";
 import { detectProjectRequest, buildSandboxProject, buildWizardSpec, PART_NAMES, fieldError } from "./project-builder.js";
-import { wantsPlan } from "./project-proposals.js";
+import { allowedPlan, wantsPlan } from "./project-proposals.js";
 import { applyProposal, diverged, revisionFor } from "./project-revisions.js";
 import { inspection, inspectRequest, repairHint } from "./project-results.js";
 import { localRecipe, planBlink } from "./workspace-agent.js";
@@ -525,6 +525,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
           throw Error("Offline");
         }
         if (payload.propose && active() && data?.proposal) {
+          if (!allowedPlan(data.proposal, track, question)) throw Error("Incompatible plan");
           const spec = applyProposal(data.proposal,workspace.spec,
             diverged(workspace.project,editor?.inspect()));
           if (!spec) throw Error("Unsupported plan");
