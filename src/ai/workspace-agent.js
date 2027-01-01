@@ -1,6 +1,11 @@
 // Only a direct sandbox command can request execution. Never parse model replies,
 // forwarded tutor events, stored drafts, URL parameters or attachments as actions.
-import { boardPatterns as boards, recipes, supported } from "./project-proposals.js";
+import { readTiming } from "./project-timing.js";
+import {
+  boardPatterns as boards,
+  recipes,
+  supported,
+} from "./project-proposals.js";
 import {
   detectProjectRequest,
   buildWizardSpec,
@@ -8,7 +13,7 @@ import {
 } from "./project-builder.js";
 
 const colors = /\b(red|blue|yellow|green)\b/i;
-const timing = /(-?\d+(?:\.\d+)?)\s*(milliseconds?|ms|seconds?|sec|s|hz)\b/i;
+
 const direct =
   /^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:make|build|create|write|generate|run|start|blink|flash|simulate|change|set|switch)\b/i;
 export function planBlink(text, track, previous) {
@@ -27,15 +32,18 @@ export function planBlink(text, track, previous) {
     { c: "arduino", python: "rpi", java: "arduino", git: "arduino" }[track] ||
     track;
   if (!boards.some(([key]) => key === target)) return null;
-  const time = q.match(timing);
+  const time = readTiming(q, true);
+  if (time?.ms === "")
+    throw Error(
+      "Give one blink interval, such as 500 ms or 1 Hz. Your workspace is unchanged.",
+    );
   const color = q.match(colors)?.[1];
   const speed = q.match(/\b(faster|slower)\b/)?.[1];
   if (speed && (!follow || time)) return null;
   if (follow && !time && !color && !speed && !board && !/\bblink/.test(q))
     return null;
   // Extra components, constraints or negations must never silently disappear.
-  const rest = q
-    .replace(timing, " ")
+  const rest = (time ? q.replace(time.raw, " ") : q)
     .replace(colors, " ")
     .replace(
       /\b(please|can|could|would|you|me|make|build|create|write|generate|run|start|simulate|blink(?:ing)?|flash(?:ing)?|change|set|switch|it|to|my|an?|the|of|led|project|program|code|sketch|circuit|on|for|using|with|in|every|at|interval|delay|and|faster|slower)\b/g,
@@ -43,12 +51,7 @@ export function planBlink(text, track, previous) {
     );
   if (rest.replace(/[\s,.!?]/g, "")) return null;
   let interval = follow ? previous.interval : 500;
-  if (time) {
-    const n = Number(time[1]);
-    interval = Math.round(
-      time[2] === "hz" ? 500 / n : time[2].startsWith("s") ? 1000 * n : n,
-    );
-  }
+  if (time) interval = time.ms;
   if (speed) interval = Math.round(interval * (speed === "faster" ? 0.5 : 2));
   if (!Number.isInteger(interval) || interval < 100 || interval > 5000)
     throw Error(
@@ -91,14 +94,52 @@ export function localRecipe(text, track) {
       /^(?:please )?(?:make|create|build|design|plan|generate)( and (?:run|test))? (?:an? )?(.+?)[.!]?$/,
     );
   if (!match) return null;
-  const recipe = examples.find(([, pattern]) => pattern.test(match[2]))?.[0];
+  let name = match[2];
+  // Named projects with custom timing always go to review, even with "run".
+  const timing = readTiming(name);
+  if (timing) {
+    const index = name.indexOf(timing.raw);
+    const before = name.slice(0, index);
+    const after = name.slice(index + timing.raw.length);
+    if (after && !/^\s+(?:refresh )?(?:interval|delay)$/.test(after))
+      return null;
+    name = before.replace(
+      /\s+(?:every|at|with(?: an?)?(?: refresh)?(?: interval| delay)?(?: of)?)\s*$/,
+      "",
+    );
+    if (before === name) return null;
+  }
+  // Only strip a complete trailing board name. Never discard extra edits.
+  const destination = name.match(/\s+(?:on|for)\s+(?:an? |the )?(.+)$/);
+  if (destination) {
+    const selected = boards.find(
+      ([, re]) => destination[1].match(re)?.[0] === destination[1],
+    );
+    if (!selected) return null;
+    track = selected[0];
+    name = name.slice(0, destination.index);
+  }
+  const recipe = examples.find(([, pattern]) => pattern.test(name))?.[0];
   if (!recipe || !supported(recipe, track)) return null;
   if (
     match[1] === " and test" &&
     (track === "rpi" ||
-      !["buttonLight", "servoDial", "dialDisplay"].includes(recipe))
+      ![
+        "buttonLight",
+        "servoDial",
+        "dialDisplay",
+        "nightLight",
+        "motionAlarm",
+        "parkingAlarm",
+        "climateDisplay",
+      ].includes(recipe))
   )
     return null;
   const spec = detectProjectRequest("Build " + recipes[recipe], track);
-  return spec && { spec, run: Boolean(match[1]) };
+  if (timing) {
+    const interval = spec?.fields.find((f) => f.key === "interval");
+    if (!interval) return null;
+    interval.value = timing.ms;
+  }
+  return spec && { spec, run: !timing && Boolean(match[1]) };
 }

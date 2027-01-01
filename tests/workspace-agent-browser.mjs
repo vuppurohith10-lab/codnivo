@@ -52,7 +52,7 @@ try {
     if (track === "esp32")
       await page.setViewportSize({ width: 1350, height: 930 });
     await go("page=compiler&track=" + track);
-    await ask("make a blinking of led program");
+    await ask("Make a blinking LED every .5 s");
     await btn("Undo switch").waitFor();
     if (track === "rpi") {
       const frame = page.frameLocator('iframe[title*="Pi"]');
@@ -63,7 +63,7 @@ try {
         .getByText(/Verified HIGH and LOW.*GPIO17/)
         .waitFor({ timeout: 30000 });
     } else {
-      await page.getByText(/Verified HIGH and LOW/).waitFor();
+      await page.getByText(/Verified HIGH and LOW.*500 ms/).waitFor();
       if (track === "c") {
         await ask("Make it faster");
         await page.getByText(/Verified HIGH and LOW.*250 ms/).waitFor();
@@ -207,7 +207,10 @@ try {
   await page.setViewportSize({ width: 1350, height: 930 });
   const sketch = page.locator("#arduino-sketch-code");
   await sketch.fill("// custom draft");
-  await ask("Add a buzzer");
+  await ask("Test my circuit");
+  await page.getByText(/This draft has manual edits/).waitFor();
+  assert.equal(await sketch.inputValue(), "// custom draft");
+  await follow("Add a buzzer");
   await wizard.getByText(/manual changes/).waitFor();
   await btn("Create & Load Project").click();
   await btn("Undo switch").click();
@@ -252,6 +255,48 @@ try {
   console.log(
     "Local inspection privacy, compound changes, isolated checks, mobile review, undo and AI edits passed",
   );
+  const report = page.getByRole("region", { name: "Circuit test results" });
+  const initialChats = chats;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go("page=compiler&track=arduino");
+  await ask("Build and test a parking alarm on ESP32");
+  await status.filter({ hasText: /Verified distance → buzzer.*3\/3/ }).waitFor();
+  await btn("Build with Nivo").click();
+  await report.waitFor();
+  assert.deepEqual(await report.locator("td").allTextContents(), ["880 Hz", "Silent", "880 Hz"]);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/nivo-mobile-results.png" });
+  const alarmId = await shelf.inputValue();
+  await page.reload();
+  await shelf.waitFor();
+  await ask("Test my circuit");
+  await report.getByText(/Verified distance → buzzer/).waitFor();
+  assert.equal(await shelf.inputValue(), alarmId);
+  assert.equal(await page.locator(".benchStatus.on").count(), 0);
+  await btn("Close tutor").click();
+  await ask("Build a TFT and potentiometer at 40% with a refresh interval of -500 ms");
+  await wizard.getByText(/Enter a whole number/).waitFor();
+  await btn("Create & run").click();
+  assert.equal(await shelf.inputValue(), alarmId);
+  await follow("Set the refresh interval to 1 second");
+  assert.equal(await wizard.locator('[name="interval"]').inputValue(), "1000");
+  assert.equal(await wizard.locator('[name="potValue"]').inputValue(), "1638");
+  await follow("Set the threshold to 60% and change the refresh interval to .25 seconds");
+  assert.equal(await wizard.locator('[name="interval"]').inputValue(), "250");
+  await wizard.getByLabel("Simulator").selectOption("arduino");
+  assert.equal(await wizard.locator('[name="interval"]').inputValue(), "250");
+  assert.equal(await wizard.locator('[name="potThreshold"]').inputValue(), "614");
+  await btn("Create & run").click();
+  await status.filter({ hasText: /Verified dial → TFT.*3\/3/ }).waitFor();
+  assert.equal(chats, initialChats);
+  console.log("Cross-board build, local test results, idle retest and timing correction passed");
+  await page.setViewportSize({ width: 1350, height: 930 });
+  await ask("Build and test a motion alarm");
+  await status.filter({ hasText: /Verified motion → buzzer/ }).waitFor();
+  await btn("Trigger Motion").click();
+  await btn("Motion HIGH").click();
+  await btn("Trigger Motion").waitFor();
   await go("page=os&lesson=0");
   await page.locator(".askNivo").click();
   await btn("Give me an industry challenge for this module").click();

@@ -1,3 +1,4 @@
+import { readTiming } from "./project-timing.js";
 import { readInt, readNumber } from "../courses/c/input.js";
 // Nivo AI Interactive Sandbox Project Builder
 // Parses natural-language project prompts strictly inside Sandbox mode across the course tracks
@@ -264,15 +265,16 @@ export function buildWizardSpec(track, title, parts, prompt = "") {
   fields.push({ key: "interval", label: "Refresh interval (ms)", type: "number", min: 100, max: 5000, value: 350 });
   const initial = prompt.match(/\b(?:pot(?:entiometer)?|knob|dial)\s*(?:start(?:s|ing)?(?: value)?|value|set)?\s*(?:of|at|to|is|=|:)?\s*(-?\d+)(?:\s*(%)|(?!\w|\s*(?:ms|kΩ|ohms?)))/i);
   const limit = prompt.match(/\b(?:alert(?: threshold)?|threshold)\s*(?:of|at|above|to|is|=|:)?\s*(-?\d+)\s*(%?)(?!\w)/i);
-  const delay = prompt.match(/(\d+)\s*ms\b/i);
+  const delay = readTiming(prompt.replace(/["'][^"']*["']/g, " "));
   const header = prompt.match(/(?:header|tft title|display text)\s*(?:is|=|:)?\s*["']([^"']+)["']/i);
   const theme = prompt.match(/\b(amber|emerald|green|rose|red|blue)\b/i)?.[1].toLowerCase();
   const reading = match => match?.[2] ? Math.round(maxAdc * Number(match[1]) / 100) : Number(match[1]);
   for (const field of fields) {
     if (field.key === "potValue" && initial) field.value = reading(initial);
     if (field.key === "potThreshold" && limit) field.value = reading(limit);
-    if (field.key === "interval" && delay) field.value = Number(delay[1]);
-    if (field.key === "tftTitle" && header) field.value = header[1];
+    if (field.key === "interval" && delay) field.value = delay.ms;
+    if (header && field.key === (parts.includes("tft") ? "tftTitle" : parts.includes("oled") ? "oledTitle" : "lcdTitle"))
+      field.value = header[1];
     if (field.key === "tftTheme" && theme) field.value = ({ red: "rose", green: "emerald" })[theme] || theme;
     if (field.key === "ledColor" && theme) field.value = ({ rose: "red", amber: "yellow", emerald: "green" })[theme] || theme;
     if (field.key === "tftTitle") field.maxLength = 18;

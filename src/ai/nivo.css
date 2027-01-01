@@ -616,3 +616,41 @@ body .tutor {
   .tutor .chat .nivoWizardActions { gap: 5px; justify-content: space-between; }
   .tutor .chat .nivoWizardActions button { padding-inline: 7px !important; font-size: 12px; }
 }
+
+.tutor .nivoChecks {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--nivo-wash);
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tutor .nivoChecks table {
+  width: 100%;
+  margin-block: 8px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.tutor .nivoChecks :is(td, th) {
+  text-align: left;
+  padding: 7px 4px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.tutor .nivoChecks th:first-child { width: 40%; }
+.tutor .nivoChecks th[scope="row"] { font-weight: 500; }
+.tutor .nivoChecks small { display: block; font-size: 12px; }
+.tutor .nivoChecks svg {
+  height: 15px;
+  width: 15px;
+  margin-right: 4px;
+  vertical-align: middle;
+  stroke-width: 2.5;
+}
+.tutor .nivoChecks svg[aria-label="Passed"] { color: #08734b; }
+.tutor .nivoChecks svg[aria-label="Failed"] { color: #aa311b; }
+[data-theme="dark"] .tutor .nivoChecks svg[aria-label="Passed"] { color: #64eac0; }
+[data-theme="dark"] .tutor .nivoChecks svg[aria-label="Failed"] { color: #ffad9e; }

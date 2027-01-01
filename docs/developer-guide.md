@@ -22,6 +22,10 @@ Practice prioritizes missed questions, then due reviews and studied topics. Corr
 
 Select **Build with Nivo** in a sandbox and try “Make a project with a TFT LCD and potentiometer at 40% threshold 75%”. Review the target board, display, ADC input and timing before choosing **Create & Load Project**. From Python or C, hardware prompts open the selected board. On Pi 4 the ADC channel represents the potentiometer. Use **Start** or **Run** to execute. Switch projects or return to **Default workspace** using the project menu. Each project and its edits stay in this browser profile.
 
+Try “Build and test a motion alarm on Pico”. Open Nivo to compare the simulated inputs and outputs. “Test my circuit” reruns the checks on a matching starter even when the visible simulator is idle. Each check runs a muted copy, finishes setup, applies three inputs between loop iterations and reads the outputs before the next delay. Changing code, wiring or projects cancels the check. This exercises simulated behaviour only. Raspberry Pi uses its separate Python runtime and supports live LED state verification.
+
+For a custom refresh rate, try “Make a TFT and potentiometer project with a refresh interval of .5 seconds”. Nivo uses 500 ms and preserves other settings when you correct a value. For a single blinking LED, 1 Hz means 500 ms on and 500 ms off. Custom wizard settings and cloud suggestions require review.
+
 Project setup uses local templates for recognized components and programs, including calculators, temperature converters and grade trackers. Other questions use the tutor. Lessons and assessments have no project creation controls.
 
 The Python sandbox loads CPython via WebAssembly from the bundled Pi Lab assets on demand. Each run starts a fresh worker with temporary files and a 12-second execution limit. Enter input lines before running. Python lessons and PyQt5 previews use the course interpreter. Run `npm run test:sandbox-browser` after building with Playwright Chromium installed to check all six sandboxes.

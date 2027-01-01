@@ -85,7 +85,15 @@ function ProjectShelf({ track, onTrack, children, job, setJob }) {
   const launcher = useRef(null);
   const [index, setIndex] = useState(() => readIndex(track));
   const [project, setProject] = useState(() => readProject(index));
-  const [result, report] = useState("");
+  const [result, setResult] = useState("");
+  const [checks, setChecks] = useState(null);
+  // A direct test request can arrive while the lazy board editor is loading.
+  // Only the mounted project can claim it, once. Never persist test requests.
+  const [checkRequest, setCheckRequest] = useState(null);
+  const report = React.useCallback((message, samples = null) => {
+    setResult(message);
+    setChecks(samples);
+  }, []);
   const spec = React.useMemo(
     () => restoreSpec(track, project),
     [track, project],
@@ -169,6 +177,12 @@ function ProjectShelf({ track, onTrack, children, job, setJob }) {
         claimRun,
         report,
         result,
+        checks,
+        checkRequest: project && checkRequest?.project === project ? checkRequest : null,
+        testCircuit() {
+          report("Waiting for the circuit…");
+          setCheckRequest({ project, pending: true });
+        },
         spec,
         blink: action?.blink || settings,
       }}

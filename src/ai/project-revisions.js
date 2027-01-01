@@ -1,3 +1,4 @@
+import { readTiming } from "./project-timing.js";
 import {
   buildSandboxProject,
   buildWizardSpec,
@@ -225,14 +226,8 @@ export function revisionFor(question, base, changed = false, result = "") {
     spec = reconfigure(base, target, parts);
     const color = q.match(/\b(red|blue|yellow|green)\b/i)?.[1].toLowerCase();
     if (color && field(spec, "ledColor")) put("ledColor", color);
-    const interval = q.match(
-      /(-?\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|seconds?)\b/i,
-    );
-    if (interval)
-      put(
-        "interval",
-        Number(interval[1]) * (/^s/i.test(interval[2]) ? 1000 : 1),
-      );
+    const interval = readTiming(q, !!blinkSettings(spec));
+    if (interval) put("interval", interval.ms);
     else if (/\b(faster|slower)\b/i.test(q))
       put(
         "interval",

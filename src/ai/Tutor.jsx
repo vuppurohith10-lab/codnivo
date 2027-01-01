@@ -26,6 +26,7 @@ import { detectProjectRequest, buildSandboxProject, buildWizardSpec, PART_NAMES,
 import { allowedPlan, wantsPlan } from "./project-proposals.js";
 import { applyProposal, diverged, revisionFor } from "./project-revisions.js";
 import { inspection, inspectRequest, repairHint } from "./project-results.js";
+import { readTiming } from "./project-timing.js";
 import { localRecipe, planBlink } from "./workspace-agent.js";
 import "./nivo.css";
 const isMac =
@@ -121,18 +122,47 @@ function Resource({ item }) {
     </a>
   );
 }
+function CircuitResults({ checks, result }) {
+  return (
+    <section className="nivoChecks" aria-label="Circuit test results">
+      <strong role="status">{result}</strong>
+      {checks.length > 0 && (
+        <table>
+          <thead>
+            <tr><th scope="col">Test input</th><th scope="col">Observed</th></tr>
+          </thead>
+          <tbody>
+            {checks.map(({ input, expected, observed, passed }, index) => (
+              <tr key={index}>
+                <th scope="row">{input}</th>
+                <td>
+                  {passed ? <Check aria-label="Passed" /> : <X aria-label="Failed" />}
+                  {observed}
+                  {!passed && <small>Expected {expected}</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <small>Simulated in a separate copy. Your circuit controls stay unchanged.</small>
+    </section>
+  );
+}
+
 function ProjectWizard({ spec: initial, onCancel, pendingForm }) {
   const { create } = useSandbox();
   const [spec, setSpec] = useState(initial);
   const defaults = (next) => Object.fromEntries(next.fields.map(f => [f.key, f.value]));
   const [values, setValues] = useState(() => defaults(initial));
-  const [touched, setTouched] = useState({});
+  const [touched, setTouched] = useState({ interval: true });
   const [err, setErr] = useState("");
   const root = useRef(null);
   const hardware = spec.kind === "hardware";
   const invalid = spec.fields.find(f => fieldError(f, values[f.key]));
-  React.useImperativeHandle(pendingForm, () => () => {
-    if (invalid) throw Error("Check " + invalid.label + " before changing this plan.");
+  React.useImperativeHandle(pendingForm, () => (question) => {
+    if (invalid && !(invalid.key === "interval" && readTiming(question)))
+      throw Error("Check " + invalid.label + " before changing this plan.");
     return {
       ...spec, title: values.title,
       fields: spec.fields.map(f=>({...f,value:f.type === "number" ? Number(values[f.key]) : values[f.key]})),
@@ -146,7 +176,7 @@ function ProjectWizard({ spec: initial, onCancel, pendingForm }) {
     const next = buildWizardSpec(track, spec.title, spec.parts, spec.prompt);
     const updated = defaults(next);
     for (const f of spec.fields) {
-      if (f.key === "potPin" || !(f.key in updated) || values[f.key] === f.value) continue;
+      if (f.key === "potPin" || !(f.key in updated)) continue;
       const other = next.fields.find(x => x.key === f.key);
       updated[f.key] = f.max !== other.max && f.min === 0 && !fieldError(f, values[f.key])
         ? Math.round(values[f.key] * other.max / f.max) : values[f.key];
@@ -154,7 +184,7 @@ function ProjectWizard({ spec: initial, onCancel, pendingForm }) {
     setSpec(next);
     setValues(updated);
     setErr("");
-    setTouched({});
+    setTouched({ interval: true });
   }
   function submit(run = false) {
     if (invalid) {
@@ -386,7 +416,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
   useEffect(() => {
     if (!opened || !pinned.current) return;
     chat.current.scrollTop = chat.current.scrollHeight;
-  }, [history, waiting, partial, opened]);
+  }, [history, waiting, partial, opened, workspace.checks]);
   function showPlan(question, spec) {
     type("");
     notify("");
@@ -409,6 +439,25 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     if (sandbox && attachment === null) {
       if (direct) {
         try {
+          if (/^(?:please )?(?:test|retest|verify) (?:my |this |the )?(?:project|circuit|wiring|it)[.!]?$/i.test(question)) {
+            const snapshot = editor?.inspect();
+            if (pendingForm.current) {
+              notify("Create the project first, or cancel the plan to test the open circuit.");
+              return;
+            }
+            if (workspace.spec?.kind === "hardware" && track !== "rpi" && !workspace.blink) {
+              if (diverged(workspace.project, snapshot)) {
+                notify("This draft has manual edits. Use “Inspect my project” to review it, or “Restore starter” to test a separate copy.");
+                return;
+              }
+              type("");
+              notify("");
+              pinned.current = true;
+              save(prev => [...prev.slice(-37), {from:"student", text:question, local:true, test:true}]);
+              workspace.testCircuit();
+              return;
+            }
+          }
           if (inspectRequest(question)) {
             const text = inspection(workspace.project,editor?.inspect(),workspace.result);
             pinned.current = true;
@@ -422,7 +471,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
           // A follow-up may arrive while the learner is still editing the form.
           // Keep their values and any cloud review requirement in the new plan.
           if (pendingForm.current && /^(?:please )?(?:add|remove|replace|set|change|switch|move|make it|try|use|run with|test with)\b/i.test(question)) {
-            const current = pendingForm.current();
+            const current = pendingForm.current(question);
             const next = revisionFor(question,current,current.changed);
             if (next) return showPlan(question,{
               ...next, suggested:current.suggested, revision:current.revision,
@@ -450,7 +499,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
       const local = localRecipe(question,track);
       if (direct && local?.run) {
         try {
-          workspace.create(track,buildSandboxProject(local.spec),true);
+          workspace.create(local.spec.track,buildSandboxProject(local.spec),true);
         } catch (error) {
           notify(error.message);
         }
@@ -546,6 +595,9 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
           const spec = applyProposal(data.proposal,workspace.spec,
             diverged(workspace.project,editor?.inspect()));
           if (!spec) throw Error("Unsupported plan");
+          const timing = readTiming(question);
+          const interval = spec.fields.find(f => f.key === "interval");
+          if (timing && interval) interval.value = timing.ms;
           pinned.current = false;
           save([...next.filter(m=>m.from !== "wizard"),{from:"wizard",spec}]);
           return;
@@ -609,6 +661,8 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
   const quick = promptsFor(track, tab);
   const variation = repairHint(workspace.result) ? "Fix it" : workspace.blink ? "Add a button and make it green"
     : workspace.spec?.kind === "calculator" ? "Try 36 / 4"
+    : workspace.spec?.parts.includes("ultrasonic") ? "Set the threshold to 40 cm"
+    : workspace.spec?.parts.includes("pir") && workspace.spec?.parts.includes("buzzer") && track !== "rpi" ? "Set the buzzer to 1200 Hz"
     : workspace.spec?.parts.includes("button") ? "Replace the button with a potentiometer"
     : workspace.spec?.parts.includes("pot") ? "Set the threshold to 70%"
     : workspace.spec?.kind === "hardware" && !workspace.spec.parts.includes("led") ? "Add a red LED"
@@ -701,11 +755,15 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                       : "Ask me to inspect this workspace or build and run a project. Each build opens a separate copy."
                     : "Start with the basics, trace this example or ask for a real-world test."}
               </p>
-              {opened && sandbox && workspace.result && <div className="nivoRunSummary" role="status">
+              {opened && sandbox && workspace.result && !workspace.checks && <div className="nivoRunSummary" role="status">
                 {workspace.result}
                 {repairHint(workspace.result) && <div>{repairHint(workspace.result)}</div>}
               </div>}
               {sandbox && <button onClick={() => send("Inspect my project",true)}><ScanSearch />Inspect my project<ArrowUpRight /></button>}
+              {sandbox && workspace.checks && <button onClick={() => send("Test my circuit",true)}><RotateCcw />Test my circuit<ArrowUpRight /></button>}
+              {sandbox && !workspace.spec && ["arduino","esp32","pico","stm32"].includes(track) && (
+                <button onClick={() => send("Build and test a parking alarm",true)}><ScanSearch />Build and test a parking alarm<ArrowUpRight /></button>
+              )}
               {sandbox && variation && <button onClick={() => send(variation,true)}><Sparkles />{variation}<ArrowUpRight /></button>}
               {sandbox && workspace.spec && <button onClick={() => send("Edit settings",true)}><Code2 />Edit settings<ArrowUpRight /></button>}
               {sandbox && workspace.blink && <button onClick={() => send("Make it faster", true)}><Sparkles />Make it faster<ArrowUpRight /></button>}
@@ -776,6 +834,14 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               </div>
               );
             },
+          )}
+          {last?.test && !workspace.checks && (
+            <div className="nivoRunSummary" role="status">
+              {workspace.result || "Checks stopped. Ask me to test the project again."}
+            </div>
+          )}
+          {opened && sandbox && workspace.checks && (!history.length || last?.local) && (
+            <CircuitResults result={workspace.result} checks={workspace.checks} />
           )}
           {last?.local && workspace.spec && !waiting && !attachment && (
             <div className="nivoFollow">

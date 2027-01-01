@@ -555,6 +555,7 @@ export function createArduinoRuntime({
   onState,
   onSerial,
   onTone,
+  onDelay,
   initialParts = [],
   speed = 1,
   board = "uno",
@@ -1045,6 +1046,8 @@ export function createArduinoRuntime({
     async delay(ms) {
       const target = Math.min(Math.max(0, Number(ms) || 0), 5000);
       emit(true);
+      // Optional headless observer sees outputs before a short tone expires.
+      onDelay?.(snapshot());
       await sleep(target);
       advanceClock();
       if (!running) throw new Error("__STOP__");

@@ -997,7 +997,7 @@ function PartCard({ part, snap, runtime, board = "uno", onRemove, onEdit }) {
         <button
           type="button"
           className={active ? "ardPartBtn active" : "ardPartBtn"}
-          onClick={() => runtime.current?.setDigitalInput(part.pin, active ? 0 : 1)}
+          onClick={() => runtime.current?.setButton(part.pin, !active)}
         >
           {active ? "Motion HIGH" : "Trigger Motion"}
         </button>
@@ -1274,7 +1274,7 @@ function Session({
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
   const isStm32 = board === "stm32";
-  const { project, blink, report } = useSandbox();
+  const { project, blink, report, checkRequest } = useSandbox();
   const activeLesson =
     lesson ?? project ??
     template ??
@@ -1844,17 +1844,23 @@ function Session({
   const matchesStarter = useMemo(() => project && code === project.code &&
     JSON.stringify(parts) === JSON.stringify(project.parts),[project, code, parts]);
   useEffect(() => {
+    const manual = checkRequest?.pending;
+    if (manual) checkRequest.pending = false;
     if (!project || !report) return;
     if (error) return report("Simulation stopped · Check the editor error");
-    if (!snap.running) return report("");
+    if (!snap.running && !manual) return report("");
     if (!matchesStarter) return report("Edited draft · Starter checks paused");
     if (blink) return;
-    report("Simulation running · " + inventory.links + " connections");
+    if (!manual) report("Simulation running · " + inventory.links + " connections");
     const controller = new AbortController();
     checkCircuit(board === "uno" ? "arduino" : board, project, code, parts, controller.signal, report)
+      .then(checked => {
+        if (manual && !checked && !controller.signal.aborted)
+          report("No matching test · Inspect my project");
+      })
       .catch(() => { if (!controller.signal.aborted) report("Check incomplete · Inspect my project"); });
     return () => controller.abort();
-  }, [project, board, code, parts, snap.running, inventory, blink, report, error, matchesStarter]);
+  }, [project, board, code, parts, snap.running, inventory, blink, report, error, matchesStarter, checkRequest]);
   useEffect(() => {
     if (!blink) return;
     if (!snap.running || !matchesStarter || error) {
