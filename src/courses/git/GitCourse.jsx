@@ -206,10 +206,12 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
           </section>
         ) : (
           <>
-            <ModuleCheck track="git" modules={gitModules} index={modIndex} go={openLesson} />
+            <ModuleCheck lesson={lesson} track="git" modules={gitModules} index={modIndex} go={openLesson} />
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
               <p>{lesson.plain}</p>
+              <p><strong>Try it</strong> · {lesson.exercise}</p>
+              <details key={"case-"+id}><summary>Check your observation</summary><p>{lesson.verification}</p></details>
               <div className="kwBox">
                 <h3>Important keywords</h3>
                 <dl>
@@ -244,7 +246,7 @@ export default function GitCourse({ initialLesson = 0, initialTab = "lesson", on
           />
         )}
         <IndustryTrack trackId="git" />
-        <Tutor track="git" lesson={lesson} tab={tab} />
+        <Tutor key={lesson.id} track="git" lesson={lesson} tab={tab} />
       </main>
     </div>
   );

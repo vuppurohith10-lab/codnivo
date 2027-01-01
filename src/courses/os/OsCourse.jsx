@@ -19,6 +19,8 @@ import {
   Layers,
   FileText,
 } from "lucide-react";
+import Tutor from "../../ai/Tutor.jsx";
+import IndustryTrack from "../../components/IndustryTrack.jsx";
 import ModuleCheck from "../../components/ModuleCheck.jsx";
 import {
   osLessons,
@@ -399,6 +401,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
             </a>
           )}
         </div>
+        <Tutor key={lesson.id} track="os" lesson={lesson} tab="lesson" />
         <h1>{lesson.title}</h1>
         <p>{lesson.plain}</p>
         <div className="osWorked">
@@ -463,7 +466,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
             )}
           </p>
         </div>
-        <ModuleCheck track="os" modules={osModules} index={index} go={onOpen} />
+        <ModuleCheck lesson={lesson} track="os" modules={osModules} index={index} go={onOpen} />
         <div className="osRefs">
           <b>Module references</b>
           {group.refs.map((k) => (
@@ -481,6 +484,7 @@ export default function OsCourse({ id, onOpen, progress, onProgress }) {
             </a>
           )}
         </div>
+        <IndustryTrack trackId="os" />
         <div className="osLine osNext">
           <button
             disabled={!position}

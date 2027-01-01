@@ -205,10 +205,12 @@ export default function Stm32Course({ initialLesson = 0, initialTab = "lesson", 
               </div>
             )}
 
-            <ModuleCheck track="stm32" modules={stm32Modules} index={modIndex} go={openLesson} />
+            <ModuleCheck lesson={lesson} track="stm32" modules={stm32Modules} index={modIndex} go={openLesson} />
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
               <p>{lesson.plain}</p>
+              <p><strong>Try it</strong> · {lesson.exercise}</p>
+              <details key={"case-"+id}><summary>Check your observation</summary><p>{lesson.verification}</p></details>
               <div className="kwBox">
                 <h3>Important keywords</h3>
                 <dl>
@@ -239,7 +241,7 @@ export default function Stm32Course({ initialLesson = 0, initialTab = "lesson", 
           <Celebration course="STM32 Nucleo-F401RE" name={isGuest ? "" : learnerName} isGuest={isGuest} onClose={() => setCelebrate(false)} />
         )}
         <IndustryTrack trackId="stm32" />
-        <Tutor track="stm32" lesson={lesson} tab={tab} />
+        <Tutor key={lesson.id} track="stm32" lesson={lesson} tab={tab} />
       </main>
     </div>
   );

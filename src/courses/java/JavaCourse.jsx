@@ -200,7 +200,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
           </section>
         ) : (
           <>
-            <ModuleCheck track="java" modules={javaModules} index={modIndex} go={openLesson} />
+            <ModuleCheck lesson={lesson} track="java" modules={javaModules} index={modIndex} go={openLesson} />
             <section className="lessonCopy">
               <h2>{lesson.detail}</h2>
               <p>{javaModules[modIndex].goal}</p>
@@ -212,7 +212,9 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
                 <p><strong>{lesson.expected}</strong> {lesson.plain}</p>
               </details>
               <a className="jdkFile" href={"data:text/plain;charset=utf-8," + encodeURIComponent(lesson.source)} download="Main.java">Download Java 21 example</a>
-              <p>Run <code>java Main.java</code> with JDK 21. Change one input and predict what happens.</p>
+              <p>Run <code>java Main.java</code> with JDK 21.</p>
+              <p><strong>Change the JDK example</strong> · {lesson.exercise}</p>
+              <details key={"case-"+id}><summary>Check the change</summary><p>{lesson.verification}</p></details>
             </section>
             {lesson.checker && <p>The browser supports a Java subset. Enter your predicted output in stdin below and run the checker. A match prints true.</p>}
             <JavaLab key={id} starter={lesson.code} stdinStarter={lesson.stdin} title={lesson.checker ? "Output checker" : "Browser practice · " + lesson.heading} />
@@ -234,7 +236,7 @@ export default function JavaCourse({ initialLesson = 0, initialTab = "lesson", o
           <Celebration course="Java" name={isGuest ? "" : learnerName} isGuest={isGuest} onClose={() => setCelebrate(false)} />
         )}
         <IndustryTrack trackId="java" />
-        <Tutor track="java" lesson={lesson} tab={tab} />
+        <Tutor key={lesson.id} track="java" lesson={lesson} tab={tab} />
       </main>
     </div>
   );

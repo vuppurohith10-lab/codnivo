@@ -39,7 +39,8 @@ import {
   Zap,
   Download,
 } from "lucide-react";
-import { useSandbox } from "../../ai/SandboxProjects.jsx";
+import { useSandbox, useProjectRun } from "../../ai/SandboxProjects.jsx";
+import { checkCircuit } from "../../ai/circuit-check.js";
 import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import { boards, projects, makeProject, signals } from "./boards.js";
 import { layoutBreadboard } from "./breadboard.js";
@@ -464,7 +465,7 @@ function pinName(pin, isEsp32, isPico, isStm32 = false) {
 }
 
 function getPinOptions(type, isEsp32, isPico, isStm32 = false) {
-  if (isStm32) return type === "pot" || type === "ldr" ? [0] : STM32_PINS;
+  if (isStm32) return type === "pot" || type === "ldr" ? boards.stm32.adc : STM32_PINS;
   if (isPico) return type === "pot" || type === "ldr" ? [26, 27, 28] : PICO_GPIO;
   if (type === "pot" || type === "ldr") return isEsp32 ? ESP_ANALOG_PINS : UNO_ANALOG_PINS;
   if (type === "touch") return ESP_TOUCH_PINS;
@@ -1273,7 +1274,7 @@ function Session({
   const isEsp32 = board === "esp32";
   const isPico = board === "pico";
   const isStm32 = board === "stm32";
-  const { project } = useSandbox();
+  const { project, blink, report } = useSandbox();
   const activeLesson =
     lesson ?? project ??
     template ??
@@ -1760,6 +1761,7 @@ function Session({
   useNivoEditor(() => ({
     code,
     diagnostic: error,
+    inventory, parts, running: snap.running,
     signals: parts
       .map((part) => {
         const pins = Object.entries(signals(boards[board], part)).map(
@@ -1837,6 +1839,34 @@ function Session({
     else if (part.type === "pot") rt.setAnalog(part.pin, value);
     else if (part.type === "touch") rt.setTouch(part.pin, value ? 12 : 68);
   }
+  const observed = useRef(new Set());
+  const ledState = blink ? snap.pins[parts[0]?.pin]?.digital : undefined;
+  const matchesStarter = useMemo(() => project && code === project.code &&
+    JSON.stringify(parts) === JSON.stringify(project.parts),[project, code, parts]);
+  useEffect(() => {
+    if (!project || !report) return;
+    if (error) return report("Simulation stopped · Check the editor error");
+    if (!snap.running) return report("");
+    if (!matchesStarter) return report("Edited draft · Starter checks paused");
+    if (blink) return;
+    report("Simulation running · " + inventory.links + " connections");
+    const controller = new AbortController();
+    checkCircuit(board === "uno" ? "arduino" : board, project, code, parts, controller.signal, report)
+      .catch(() => { if (!controller.signal.aborted) report("Check incomplete · Inspect my project"); });
+    return () => controller.abort();
+  }, [project, board, code, parts, snap.running, inventory, blink, report, error, matchesStarter]);
+  useEffect(() => {
+    if (!blink) return;
+    if (!snap.running || !matchesStarter || error) {
+      observed.current.clear();
+      return;
+    }
+    if (ledState === 0 || ledState === 1) observed.current.add(ledState);
+    report(observed.current.size === 2
+      ? "Verified HIGH and LOW · " + parts[0].label + " · " + blink.interval + " ms per state"
+      : "Running · Checking LED output…");
+  }, [blink, snap.running, error, ledState, parts, report, matchesStarter]);
+  useProjectRun(code, startSim);
   function startSim() {
     stopSim();
     setError("");

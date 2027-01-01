@@ -43,7 +43,8 @@ import "./styles/welcome.css";
 import Chip from "./components/Chip.jsx";
 import Studio from "./components/Studio.jsx";
 import Tutor from "./ai/Tutor.jsx";
-import SandboxProjects, { useSandbox } from "./ai/SandboxProjects.jsx";
+import { programResult } from "./ai/project-results.js";
+import SandboxProjects, { useSandbox, useProjectRun } from "./ai/SandboxProjects.jsx";
 import { NivoWorkspace, useNivoEditor } from "./ai/NivoEditor.jsx";
 import StudyNotes from "./components/StudyNotes.jsx";
 import Celebration from "./components/Celebration.jsx";
@@ -797,7 +798,7 @@ function highlight(s) {
   });
 }
 function Editor({ lesson, full, onGrade, onEdit, onError }) {
-  const { project } = useSandbox();
+  const { project, report } = useSandbox();
   const key = project?.key ?? (full ? "playground" : "code" + lesson.id);
   const starter = project?.code ?? lesson.code;
   const sample = project?.stdin ?? lesson.input;
@@ -824,14 +825,17 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     B(false);
   }
   effect(() => () => stop(), []);
+  useProjectRun(code, run, input);
   function run() {
     if (busy) {
       stop();
+      report?.("Run stopped");
       O("Stopped.");
       return;
     }
     onEdit?.();
     B(true);
+    report?.("Running · Preparing Clang…");
     O("Preparing Clang… First run downloads about 29 MB.");
     const w = (worker.current ??= new Worker(
       new URL("../server/worker.js", import.meta.url),
@@ -841,6 +845,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         stop();
+        report?.("Run timed out · Try again");
         O("Time limit reached.");
         onError?.(ms === 12000 ? "timeout" : "download");
       }, ms);
@@ -848,6 +853,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
     timeout(120000);
     w.onerror = () => {
       stop();
+      report?.("Compiler unavailable · Try again");
       O("Could not load compiler. Please retry.");
       onError?.("download");
     };
@@ -869,6 +875,7 @@ function Editor({ lesson, full, onGrade, onEdit, onError }) {
             })),
           );
         } else {
+          report?.(programResult(project,code,data.ok,data.result,input));
           O(data.result);
           if (onGrade) onError?.(data.result);
         }
@@ -2844,7 +2851,7 @@ function App() {
                   </div>
                   <Studio small />
                 </div>
-                {!isGuide && <ModuleCheck track="c" modules={modules} index={m} go={go} />}
+                {!isGuide && <ModuleCheck lesson={l} track="c" modules={modules} index={m} go={go} />}
                 {l.examples.length > 1 && (
                   <label className="platform variant">
                     Example
@@ -3093,7 +3100,7 @@ function App() {
                   <Terminal aria-hidden="true"/> Git &amp; GitHub
                 </button>
               </MotionRail>
-              <SandboxProjects key={activeTrack + (demo?.id ?? "")} track={activeTrack}
+              <SandboxProjects key={demo?.id ?? "workspace"} track={activeTrack}
                 disabled={activeTrack === "c" && !!demo}
                 onTrack={(track) => {
                   setDemo(null);

@@ -1,3 +1,4 @@
+import { practiceCases } from "./practice-cases.js";
 import { prediction } from "./predictions.js";
 // Java Beginner-to-Advanced Curriculum (exact 71 timestamped lessons & ⭐ projects)
 // Source sequence: https://www.youtube.com/watch?v=xTtL8E4LzTQ
@@ -145,7 +146,8 @@ export const javaLessons = catalog.map(([rawTitle, time, sec, isProject, customC
     code,
     stdin: id === 2 ? "Rohith" : customCode ? "" : q[2],
     expected: "The JDK example prints " + q[1] + ".",
-    exercise: "Predict the output before running the JDK example. Change one input and explain how the answer changes.",
+    exercise: practiceCases[id][0],
+    verification: practiceCases[id][1],
     reference: JDOC("API Reference", "docs/api/"),
     q,
   };

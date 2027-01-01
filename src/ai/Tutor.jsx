@@ -19,14 +19,20 @@ import {
 } from "lucide-react";
 import { reference } from "../courses/c/catalog.js";
 import { useCurrentEditor } from "./NivoEditor.jsx";
+import { containsCredential } from "./tutor-policy.js";
 import { streamAnswer } from "./nivo-client.js";
 import { useSandbox } from "./SandboxProjects.jsx";
 import { detectProjectRequest, buildSandboxProject, buildWizardSpec, PART_NAMES, fieldError } from "./project-builder.js";
+import { wantsPlan } from "./project-proposals.js";
+import { applyProposal, diverged, revisionFor } from "./project-revisions.js";
+import { inspection, inspectRequest, repairHint } from "./project-results.js";
+import { localRecipe, planBlink } from "./workspace-agent.js";
 import "./nivo.css";
 const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 const names = {
+  os: "Operating Systems",
   c: "C17",
   stm32: "STM32 Nucleo",
   git: "Git & GitHub",
@@ -97,7 +103,7 @@ function Resource({ item }) {
   const href =
     item.track === "c"
       ? "/?lesson=" + item.id
-      : ["python", "rpi", "java", "git"].includes(item.track)
+      : ["python", "rpi", "java", "git", "os"].includes(item.track)
         ? `/?page=${item.track}&lesson=${item.id}`
         : "/?page=" + item.track + "&lab=" + item.id;
   return (
@@ -115,7 +121,7 @@ function Resource({ item }) {
     </a>
   );
 }
-function ProjectWizard({ spec: initial, onCancel }) {
+function ProjectWizard({ spec: initial, onCancel, pendingForm }) {
   const { create } = useSandbox();
   const [spec, setSpec] = useState(initial);
   const defaults = (next) => Object.fromEntries(next.fields.map(f => [f.key, f.value]));
@@ -125,6 +131,13 @@ function ProjectWizard({ spec: initial, onCancel }) {
   const root = useRef(null);
   const hardware = spec.kind === "hardware";
   const invalid = spec.fields.find(f => fieldError(f, values[f.key]));
+  React.useImperativeHandle(pendingForm, () => () => {
+    if (invalid) throw Error("Check " + invalid.label + " before changing this plan.");
+    return {
+      ...spec, title: values.title,
+      fields: spec.fields.map(f=>({...f,value:f.type === "number" ? Number(values[f.key]) : values[f.key]})),
+    };
+  });
   useEffect(() => {
     root.current?.querySelector("select, input")?.focus({ preventScroll: true });
     root.current?.scrollIntoView({ block: "start" });
@@ -143,7 +156,7 @@ function ProjectWizard({ spec: initial, onCancel }) {
     setErr("");
     setTouched({});
   }
-  function submit() {
+  function submit(run = false) {
     if (invalid) {
       setTouched(Object.fromEntries(spec.fields.map(f => [f.key, true])));
       const control = root.current.querySelector('[name="' + invalid.key + '"]');
@@ -152,7 +165,7 @@ function ProjectWizard({ spec: initial, onCancel }) {
       return;
     }
     try {
-      create(spec.track, buildSandboxProject(spec, values));
+      create(spec.track, buildSandboxProject(spec, values), run);
     } catch (error) {
       setErr(error.message || "Could not create this project.");
     }
@@ -161,9 +174,16 @@ function ProjectWizard({ spec: initial, onCancel }) {
     <div ref={root} className="nivoWizard" role="region" aria-label="Configure AI project">
       <div className="nivoWizardHead">
         <Sparkles aria-hidden="true" />
-        <strong>{hardware ? "Configure circuit" : names[spec.track] + " project"}</strong>
+        <strong>{initial.revision ? "Review a new version" : hardware ? "Configure circuit" : names[spec.track] + " project"}</strong>
       </div>
-      <p className="nivoWizardHint">Check the values below. Your new project will be saved separately on this device.</p>
+      {initial.suggested && <strong>AI suggestion · Review the selected template</strong>}
+      {initial.changes?.length > 0 && <ul className="nivoChanges" aria-label="Proposed changes">
+        {initial.changes.map(change => <li key={change}>{change}</li>)}
+      </ul>}
+      <p className="nivoWizardHint">{initial.revision
+        ? "I’ll regenerate the starter in a separate project. Your current draft stays saved."
+        : "Check the values below. Your new project will be saved separately on this device."}</p>
+      {initial.changed && <strong role="status">I found manual changes. The new version uses the starter settings and leaves those edits in the original.</strong>}
       {hardware && <>
         <label className="nivoWizardField">
           <span>Simulator</span>
@@ -199,9 +219,10 @@ function ProjectWizard({ spec: initial, onCancel }) {
       {err && <p className="nivoWizardErr" role="alert">{err}</p>}
       <div className="nivoWizardActions">
         <button type="button" className="nivoWizardCancel" onClick={onCancel}>Cancel</button>
-        <button type="button" className="nivoWizardCreate" onClick={submit}>
-          <Sparkles aria-hidden="true" /> Create &amp; Load Project
+        <button type="button" className="nivoWizardCancel" aria-label="Create &amp; Load Project" onClick={() => submit()}>
+          Create &amp; load
         </button>
+        <button type="button" className="nivoWizardCreate" onClick={() => submit(true)}>Create &amp; run</button>
       </div>
     </div>
   );
@@ -239,7 +260,7 @@ function promptsFor(track, tab) {
           ? "Build a temperature converter"
           : track === "python"
             ? "Create a PyQt5 control panel"
-            : "Build a weather station with BME280 and OLED",
+            : "Make a red LED blink every 500 ms",
       ],
       [
         ScanSearch,
@@ -252,11 +273,12 @@ function promptsFor(track, tab) {
     [Lightbulb, "Explain this lesson simply"],
     [
       Code2,
-      track === "c" || track === "python"
+      ["c", "python", "os", "git", "java"].includes(track)
         ? "Walk me through the code"
         : "Explain wiring & 3.3V/5V safety",
     ],
     [MessagesSquare, "Quiz me on this lesson"],
+    [Lightbulb, "Give me an industry challenge for this module"],
   ];
 }
 export default function Tutor({ lesson, tab, track = "c", project }) {
@@ -271,6 +293,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     chat = useRef(),
     field = useRef(),
     button = useRef(),
+    pendingForm = useRef(),
     request = useRef(),
     pinned = useRef(true);
   const workspace = useSandbox();
@@ -313,8 +336,10 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     [],
   );
   useEffect(() => {
+    stop();
     attach(null);
     notify("");
+    save([]);
   }, [tab]);
   useEffect(() => {
     if (opened) field.current?.focus({ preventScroll: true });
@@ -345,29 +370,82 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     if (!opened || !pinned.current) return;
     chat.current.scrollTop = chat.current.scrollHeight;
   }, [history, waiting, partial, opened]);
-  async function send(value) {
+  function showPlan(question, spec) {
+    type("");
+    notify("");
+    pinned.current = false;
+    save((prev) => [
+      ...prev.filter(m => m.from !== "wizard").slice(-37),
+      { from: "student", text: question, local: true },
+      { from: "wizard", spec },
+    ]);
+  }
+  async function send(value, direct = false) {
     const question = value.trim();
     if (request.current || !question || question.length > 900) return;
 
+    if (containsCredential(question) || containsCredential(attachment)) {
+      notify("This looks like a credential. Remove it before sending. Nothing was sent.");
+      return;
+    }
     // Sandbox-only AI Project Builder: detect project prompts & ask user for component values
-    if (sandbox && !attachment) {
-      const spec = detectProjectRequest(question, track);
-      if (spec) {
-        type("");
-        notify("");
-        pinned.current = false;
-        save((prev) => [
-          ...prev.filter(m => m.from !== "wizard").slice(-37),
-          { from: "student", text: question },
-          { from: "wizard", spec },
-        ]);
+    if (sandbox && attachment === null) {
+      if (direct) {
+        try {
+          if (inspectRequest(question)) {
+            const text = inspection(workspace.project,editor?.inspect(),workspace.result);
+            pinned.current = true;
+            type("");
+            notify("");
+            save(prev=>[...prev.filter(m=>m.from !== "wizard").slice(-37),
+              {from:"student",text:question,local:true},
+              {from:"notes",reason:"Local inspection",text,local:true}]);
+            return;
+          }
+          // A follow-up may arrive while the learner is still editing the form.
+          // Keep their values and any cloud review requirement in the new plan.
+          if (pendingForm.current && /^(?:please )?(?:add|remove|replace|set|change|switch|move|make it|try|use|run with|test with)\b/i.test(question)) {
+            const current = pendingForm.current();
+            const next = revisionFor(question,current,current.changed);
+            if (next) return showPlan(question,{
+              ...next, suggested:current.suggested, revision:current.revision,
+              changes:[...new Set([...(current.changes || []),...next.changes])],
+            });
+          }
+          const changed = workspace.spec && diverged(workspace.project,editor?.inspect());
+          const plan = planBlink(question, track, workspace.blink);
+          if (plan && !(changed && workspace.blink)) {
+            workspace.create(plan.target, plan.seed, true, plan.blink);
+            return;
+          }
+          const revision = revisionFor(question, workspace.spec, changed, workspace.result);
+          if (revision) return showPlan(question,revision);
+          if (plan) {
+            const next = buildWizardSpec(plan.target,plan.seed.title,["led"]);
+            for (const f of next.fields) f.value = plan.seed.blueprint.values[f.key];
+            return showPlan(question,{...next,changed,revision:true});
+          }
+        } catch (error) {
+          notify(error.message);
+          return;
+        }
+      }
+      const local = localRecipe(question,track);
+      if (direct && local?.run) {
+        try {
+          workspace.create(track,buildSandboxProject(local.spec),true);
+        } catch (error) {
+          notify(error.message);
+        }
         return;
       }
+      const spec = local?.spec || detectProjectRequest(question, track);
+      if (spec) return showPlan(question,spec);
     }
 
     const snapshot = attachment?.trim() || "";
     const previous = history
-      .filter((m) => m.from !== "notes" && typeof m.text === "string" && !m.private)
+      .filter((m) => !m.local && m.from !== "notes" && typeof m.text === "string" && !m.private && !containsCredential(m.text))
       .slice(-4)
       .map(({ from, text }) => ({ from, text: text.slice(0, 650) }));
     const payload = {
@@ -378,6 +456,10 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
       history: previous,
       ...(snapshot ? { attachment: snapshot } : {}),
     };
+    if (sandbox && direct && attachment === null && wantsPlan(question)) {
+      payload.propose = true;
+      payload.history = [];
+    }
     while (previous.length && new Blob([JSON.stringify(payload)]).size > 12288)
       previous.shift();
     const body = JSON.stringify(payload);
@@ -442,8 +524,16 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
           reason = "Nivo Instant Guide";
           throw Error("Offline");
         }
+        if (payload.propose && active() && data?.proposal) {
+          const spec = applyProposal(data.proposal,workspace.spec,
+            diverged(workspace.project,editor?.inspect()));
+          if (!spec) throw Error("Unsupported plan");
+          pinned.current = false;
+          save([...next.filter(m=>m.from !== "wizard"),{from:"wizard",spec}]);
+          return;
+        }
         ({ text, related } = data);
-        if (typeof text !== "string" || !text.trim())
+        if (typeof text !== "string" || !text.trim() || text.length > 16000)
           throw Error("Empty response");
       }
       if (active())
@@ -454,7 +544,11 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     } catch {
       if (!active()) return;
       if (controller.signal.aborted) reason = "AI took too long";
-      if (current.trim())
+      if (payload.propose) {
+        const example = track === "git" ? "Build a branch and merge project"
+          : ["c", "java", "python"].includes(track) ? "Build a calculator" : "Build a TFT with a potentiometer";
+        save([...next,{from:"notes", reason, text:"I couldn’t prepare a valid project plan. Your work is unchanged. Try a local starter such as “" + example + "”."}]);
+      } else if (current.trim())
         save([
           ...next,
           {
@@ -495,6 +589,12 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
     }
   }
   const quick = promptsFor(track, tab);
+  const variation = repairHint(workspace.result) ? "Fix it" : workspace.blink ? "Add a button and make it green"
+    : workspace.spec?.kind === "calculator" ? "Try 36 / 4"
+    : workspace.spec?.parts.includes("button") ? "Replace the button with a potentiometer"
+    : workspace.spec?.parts.includes("pot") ? "Set the threshold to 70%"
+    : workspace.spec?.kind === "hardware" && !workspace.spec.parts.includes("led") ? "Add a red LED"
+    : null;
   const last = history.at(-1);
   return createPortal(
     <div className={"tutor " + (opened ? "expanded" : "")}>
@@ -570,20 +670,30 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                 {graded
                   ? "Let’s find the next step."
                   : sandbox
-                    ? "What are you building?"
+                    ? workspace.spec ? "Continue this project" : "What are you building?"
                     : "What would you like to understand?"}
               </h3>
               <p>
                 {graded
                   ? "I can help you reason through the problem one hint at a time."
                   : sandbox
-                    ? "Describe a circuit or program. Review the values, then create a separate project."
-                    : "Ask about C, Python, Arduino, ESP32, Pico, Pi 4, SPI, I²C or TFT LCD."}
+                    ? workspace.spec
+                      ? "I can check this project or build a variation. Each version is saved separately on this device."
+                      : "Ask me to inspect this workspace or build and run a project. Each build opens a separate copy."
+                    : "Start with the basics, trace this example or ask for a real-world test."}
               </p>
-              {quick.map(([Icon, q], i) => (
+              {opened && sandbox && workspace.result && <div className="nivoRunSummary" role="status">
+                {workspace.result}
+                {repairHint(workspace.result) && <div>{repairHint(workspace.result)}</div>}
+              </div>}
+              {sandbox && <button onClick={() => send("Inspect my project",true)}><ScanSearch />Inspect my project<ArrowUpRight /></button>}
+              {sandbox && variation && <button onClick={() => send(variation,true)}><Sparkles />{variation}<ArrowUpRight /></button>}
+              {sandbox && workspace.spec && <button onClick={() => send("Edit settings",true)}><Code2 />Edit settings<ArrowUpRight /></button>}
+              {sandbox && workspace.blink && <button onClick={() => send("Make it faster", true)}><Sparkles />Make it faster<ArrowUpRight /></button>}
+              {(sandbox && workspace.spec ? [] : quick).map(([Icon, q], i) => (
                 <button
                   key={q}
-                  onClick={() => (sandbox && i === 2 ? review(q) : send(q))}
+                  onClick={() => (sandbox && i === 2 ? review(q) : send(q, true))}
                 >
                   <Icon />
                   {q}
@@ -599,6 +709,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                   <ProjectWizard
                     key={"wiz-" + i + msg.spec.track + msg.spec.title + msg.spec.prompt}
                     spec={msg.spec}
+                    pendingForm={pendingForm}
                     onCancel={() => {
                       pinned.current = true;
                       save((prev) =>
@@ -646,6 +757,13 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               </div>
               );
             },
+          )}
+          {last?.local && workspace.spec && !waiting && !attachment && (
+            <div className="nivoFollow">
+              {["Edit settings", "Restore starter", variation].filter(Boolean).map(q=>(
+                <button key={q} onClick={() => send(q,true)}>{q}</button>
+              ))}
+            </div>
           )}
           {waiting &&
             (partial ? (
@@ -720,13 +838,13 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
             {notice}
           </div>
         )}
-        {last?.from !== "wizard" && <form
+        <form className={last?.from === "wizard" ? "nivoEditForm" : undefined}
           onSubmit={(e) => {
             e.preventDefault();
-            send(draft);
+            send(draft, true);
           }}
         >
-          {canAttach && attachment === null && (
+          {last?.from !== "wizard" && canAttach && attachment === null && (
             <button
               type="button"
               className="nivoAttach"
@@ -746,7 +864,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
             maxLength={900}
             aria-label="Ask Nivo"
             placeholder={
-              sandbox ? "Ask about your project…" : "Ask a question…"
+              last?.from === "wizard" ? "Change this plan…" : sandbox ? "Ask about your project…" : "Ask a question…"
             }
             value={draft}
             onChange={(e) => type(e.target.value)}
@@ -757,7 +875,7 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
                 !e.nativeEvent.isComposing
               ) {
                 e.preventDefault();
-                send(draft);
+                send(draft, true);
               }
             }}
           />
@@ -783,14 +901,14 @@ export default function Tutor({ lesson, tab, track = "c", project }) {
               <ArrowUp />
             </button>
           )}
-        </form>}
+        </form>
         <div className="nivoFooterMeta">
           <small>
-            {last?.from === "wizard" ? "Nivo builds supported projects locally. Review the code before running it." : "Replies use live AI when configured, or built-in course guides."}{" "}
+            {last?.from === "wizard" ? "Review the settings before creating your copy." : "Replies use live AI when configured, or built-in course guides."}{" "}
             {lesson && (
               <a
                 href={
-                  track === "c" ? reference(lesson.id)[1] : lesson.reference[1]
+                  track === "c" ? reference(lesson.id)[1] : lesson.reference?.[1] || "/syllabus/" + track
                 }
                 target="_blank"
                 rel="noopener noreferrer"

@@ -328,6 +328,6 @@ export function buildBomCsv(board, parts = []) {
 
 // Pico and ESP32 retain 12-bit inputs while analogRead uses the sketch's resolution.
 export function adcReading(boardId, value, maxAdc) {
-  const raw = boardId === "pico" || boardId === "esp32" ? Math.round(value * maxAdc / 4095) : Number(value);
+  const raw = ["pico", "esp32", "stm32"].includes(boardId) ? Math.round(value * maxAdc / 4095) : Math.round(value * maxAdc / 1023);
   return Math.max(0, Math.min(raw, maxAdc));
 }

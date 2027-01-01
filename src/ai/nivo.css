@@ -581,3 +581,38 @@ body .tutor {
 @media (max-height: 520px) {
   .tutor .chat .nivoWizardActions { position: static; }
 }
+
+.sandboxProjects .nivoUndo {margin:0; border:1px solid var(--line); background:var(--panel); color:var(--ink)}
+.sandboxProjects .nivoUndo:hover {text-decoration:underline}
+.sandboxProjects .nivoVerified {color:var(--ink);font-weight:650}
+
+.tutor .nivoRunSummary, .tutor .nivoChanges {
+  margin: 8px 0 14px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--nivo-wash);
+  border-left: 3px solid var(--nivo-blue);
+  border-radius: 4px 10px 10px 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.tutor .nivoChanges { padding-left: 26px; }
+.tutor .chat .nivoEditForm textarea {
+  height: 38px;
+  min-height: 38px;
+  padding-block: 7px;
+}
+.tutor .chat .nivoWizardActions .nivoWizardCreate {
+  background: #2151be !important;
+}
+.tutor .chat .nivoWizardActions .nivoWizardCreate:hover:not(:disabled) {
+  background: #153d9b !important;
+}
+.tutor .chat .nivoWizardActions .nivoWizardCancel {
+  color: var(--ink) !important;
+}
+@media (max-width: 440px) {
+  .tutor .chat .nivoWizardActions { gap: 5px; justify-content: space-between; }
+  .tutor .chat .nivoWizardActions button { padding-inline: 7px !important; font-size: 12px; }
+}

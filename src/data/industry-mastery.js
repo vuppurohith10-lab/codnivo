@@ -1,6 +1,7 @@
-// Structured Beginner -> Industry Mastery curriculum extensions for all 9 tracks.
+// Structured Beginner -> Industry Mastery curriculum extensions for all 10 tracks.
 // Kept pure and decoupled from existing lesson IDs so core course progress and tests remain intact.
 
+import { osIndustry } from "../courses/os/industry.js";
 export const TRACK_ORDER = [
   "c",
   "python",
@@ -11,9 +12,11 @@ export const TRACK_ORDER = [
   "pico",
   "stm32",
   "rpi",
+  "os",
 ];
 
 export const industryTracks = {
+  os: osIndustry,
   c: {
     id: "c",
     title: "C Programming",

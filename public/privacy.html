@@ -91,7 +91,13 @@
           When you send a question to Nivo AI, your message, lesson context, and up to four
           recent turns (plus any code or wiring you choose to attach) may be forwarded to
           Cloudflare Workers AI to generate a reply. Do not share passwords, API keys, or
-          sensitive personal information in chat.
+          sensitive personal information in chat. Direct blink commands and
+          recognized project templates run locally. “Inspect my project” checks the
+          current editor on this device. Inspection results stay out of chat history
+          sent to the model. For other build and upgrade requests, Nivo may send
+          the request and workspace type to suggest a template or component changes.
+          New projects, their settings and drafts are stored in this browser. Anyone
+          using the same browser profile may be able to reopen them.
         </p>
 
         <h2>5. Voluntary Contributions</h2>

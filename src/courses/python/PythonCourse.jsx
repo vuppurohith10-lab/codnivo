@@ -511,7 +511,7 @@ export default function PythonCourse({
               </div>
             </div>
 
-            <ModuleCheck track="python" modules={pythonModules} index={mIdx} go={go} />
+            <ModuleCheck lesson={l} track="python" modules={pythonModules} index={mIdx} go={go} />
             <section className="walkthrough">
               <p>{l.plain}</p>
             </section>

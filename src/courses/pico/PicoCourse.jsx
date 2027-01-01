@@ -679,7 +679,7 @@ export default function PicoCourse({
               </div>
             </div>
 
-            <ModuleCheck track="pico" modules={picoModules} index={mod.index} go={go} />
+            <ModuleCheck lesson={l} track="pico" modules={picoModules} index={mod.index} go={go} />
             <h2>{l.heading}</h2>
             <p className="walkthrough">{l.plain}</p>
 

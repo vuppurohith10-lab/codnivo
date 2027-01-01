@@ -31,7 +31,11 @@ Signed-in C course progress is encrypted on the server with AES-256-GCM and a fr
 ## AI Tutor Privacy
 - Code, diagnostics and virtual wiring are only shared through an editable attachment preview or text the learner submits. Attached exchanges are excluded from subsequent message history.
 - Do not submit passwords, keys, or personal data to Nivo AI.
-- Chat payloads are capped at 900 characters per question and rate-limited.
+- Chat payloads are capped at 900 characters per question and rate-limited. The client and tutor endpoint reject common credential patterns. Pattern matching cannot detect every sensitive value.
+- Only direct sandbox requests can launch approved local presets. Custom projects require a review step. Cloudflare Workers AI can propose a recipe or edits to the current circuit, with up to four component changes. The server and client validate the allowed operations and reject extra fields. Only the client reads project settings and generates the starter. Model output is never evaluated as code.
+- Local inspections and project settings are excluded from uploaded chat history. Automatic circuit tests use a second, muted runtime with regenerated code and matching wiring. An edited draft is never executed by this check.
+- Run permission is scoped to a new project in memory and consumed once. The Pi frame checks the origin, parent window, project ID and starter code. Camera projects cannot start through that channel. Saved projects and lesson links cannot replay a run.
+- Run `npm run test:nivo` and, after building, `npm run test:agent-browser` to check course coverage, template restrictions and simulated execution.
 
 ## Verification and renewal
 

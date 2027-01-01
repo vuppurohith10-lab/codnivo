@@ -647,7 +647,7 @@ export default function RpiCourse({
               </div>
             </div>
 
-            <ModuleCheck track="rpi" modules={rpiModules} index={mod.index} go={go} />
+            <ModuleCheck lesson={l} track="rpi" modules={rpiModules} index={mod.index} go={go} />
             <h2>{l.heading}</h2>
             <p className="walkthrough">{l.plain}</p>
 

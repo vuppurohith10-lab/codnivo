@@ -1,3 +1,4 @@
+import { practiceCases } from "./practice-cases.js";
 import { circuit } from "../../simulators/hardware/circuit.js";
 // STM32 Nucleo-F401RE Curriculum (exact 20 labs, 10 modules, 6 stages)
 // Uses Codnivo's shared 3D hardware simulator & zero-eval HAL C AST interpreter.
@@ -268,8 +269,9 @@ export const stm32Lessons = raw.map(([id, title, detail, plain, keywords, code, 
   keywords,
   code,
   parts,
-  expected: "Click Start to run STM32 HAL firmware continuously on the 3D Nucleo-F401RE workbench.",
-  exercise: "Use + Add component or Build circuit to customize pins, then inspect USART2 Serial output.",
+  expected: practiceCases[id][1],
+  exercise: practiceCases[id][0],
+  verification: practiceCases[id][1],
   reference: ST("Nucleo-F401RE"),
   q,
 }));

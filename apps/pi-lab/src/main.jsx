@@ -119,6 +119,35 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(""), 2600);
   };
+  useEffect(() => {
+    if (!workspace || !isEmbedded || window.parent === window) return;
+    const id = params.get("workspace");
+    function start(event) {
+      if (event.origin !== location.origin || event.source !== window.parent ||
+          event.data?.type !== "codnivo:pi-start" || event.data.id !== id) return;
+      window.removeEventListener("message", start);
+      if (event.data.code !== code || code !== workspace.starter.code ||
+          parts.some(p => p.kind === "camera")) return;
+      sim.run(code, parts, settings);
+    }
+    window.addEventListener("message", start);
+    window.parent.postMessage({type:"codnivo:pi-ready", id}, location.origin);
+    const timeout = setTimeout(() => window.removeEventListener("message", start), 3000);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("message", start);
+    };
+  }, [code, parts, settings]);
+  const ledValue = sim.levels[17]?.value;
+  useEffect(() => {
+    if (!workspace || !isEmbedded || window.parent === window) return;
+    const singleLed = parts.length === 1 && parts[0].kind === "led" && parts[0].pin === 17;
+    window.parent.postMessage({
+      type:"codnivo:pi-led", id:params.get("workspace"), status:sim.status,
+      starter:code === workspace.starter.code && JSON.stringify(parts) === JSON.stringify(workspace.starter.parts),
+      value:singleLed && ledValue != null ? Number(ledValue) : null
+    }, location.origin);
+  }, [ledValue, sim.status, parts, code]);
   const changeCode = (code) => setProject((old) => ({ ...old, code }));
   const close = () => setModal(null);
   const toggle = (name) => setMenu(menu === name ? "" : name);

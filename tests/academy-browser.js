@@ -78,6 +78,7 @@ try {
     await page.goto(base + "/?page=" + track + "&lesson=0");
     const panel = page.locator("details.moduleCheck");
     await panel.locator(":scope > summary").click();
+    assert.ok((await panel.innerText()).includes(mods[0].items.find(l => l.id === 0).exercise), track);
     await panel.locator("details summary").click();
     assert.ok(
       (await panel.innerText()).includes(investigations[track][0][2]),

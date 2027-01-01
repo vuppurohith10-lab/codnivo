@@ -1,3 +1,8 @@
+import {
+  plannerInput,
+  proposalFor,
+  wantsPlan,
+} from "../../src/ai/project-proposals.js";
 import { readPost } from "../../server/request-policy.js";
 import { prepareTutor } from "../../src/ai/tutor.js";
 const json = (data, status = 200) =>
@@ -50,13 +55,28 @@ export async function onRequest({ request, env }) {
         { error: "Daily AI tutor limit reached. Try again tomorrow." },
         429,
       );
+    const model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+    if (input.body.propose) {
+      const { track, question } = input.body;
+      if (!wantsPlan(question)) return json({}, 400);
+      const result = await env.AI.run(model, plannerInput(track, question));
+      const proposal = proposalFor(result?.response ?? result, track);
+      return json({
+        proposal,
+        text: proposal
+          ? "Review the suggested project."
+          : "I could not match that to a supported build. Try naming the board and components, or ask for a design explanation.",
+      });
+    }
     const { messages, related } = prepared;
     const stream =
       request.headers.get("accept")?.includes("text/event-stream") === true;
-    const result = await env.AI.run(
-      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-      { messages, stream, max_tokens: 750, temperature: 0.2 },
-    );
+    const result = await env.AI.run(model, {
+      messages,
+      stream,
+      max_tokens: 750,
+      temperature: 0.2,
+    });
     if (stream && result instanceof ReadableStream) {
       return new Response(result, {
         headers: {

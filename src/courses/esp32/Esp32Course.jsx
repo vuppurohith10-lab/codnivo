@@ -488,7 +488,7 @@ export default function Esp32Course({
               </div>
             </div>
 
-            <ModuleCheck track="esp32" modules={esp32Modules} index={mod.index} go={go} />
+            <ModuleCheck lesson={l} track="esp32" modules={esp32Modules} index={mod.index} go={go} />
             <h2>{l.heading}</h2>
             <p className="walkthrough">{l.plain}</p>
 

@@ -82,11 +82,11 @@ test("buildBomCsv doubles quotes in a component label containing a comma", () =>
   assert.ok(lines[2].startsWith('1,"Status ""A"", red",'));
 });
 
-test("industry mastery covers all 9 tracks from Beginner to Industry Capstone", () => {
-  assert.equal(TRACK_ORDER.length, 9);
+test("industry mastery covers all 10 tracks from Beginner to Industry Capstone", () => {
+  assert.equal(TRACK_ORDER.length, 10);
   const stats = progressionStats();
-  assert.equal(stats.trackCount, 9);
-  assert.ok(stats.totalLabs >= 18);
+  assert.equal(stats.trackCount, 10);
+  assert.ok(stats.totalLabs >= 20);
 
   for (const id of TRACK_ORDER) {
     const track = getTrackMastery(id);

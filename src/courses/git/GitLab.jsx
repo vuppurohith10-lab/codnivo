@@ -1,4 +1,4 @@
-import { useSandbox } from "../../ai/SandboxProjects.jsx";
+import { useSandbox, useProjectRun } from "../../ai/SandboxProjects.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, RotateCcw, Terminal, GitBranch, FolderOpen, Cloud } from "lucide-react";
 import { createGitState, headSnapshot, runGitCommand } from "./git-sim.js";
@@ -7,7 +7,7 @@ import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/git.css";
 
 export default function GitLab({ starter = "git init\ngit status", title = "Git Sandbox" }) {
-  const { project } = useSandbox();
+  const { project, report } = useSandbox();
   if (project) {
     title = project.title;
     starter = project.code;
@@ -42,6 +42,7 @@ export default function GitLab({ starter = "git init\ngit status", title = "Git 
     signals: `Branch: ${state.head.ref} | Initialized: ${state.initialized} | Commits: ${state.commits.length}`,
   }));
 
+  useProjectRun(script, () => runLines(script, true));
   function execute(line, curState) {
     const res = runGitCommand(curState, line);
     if (res.output === "__CLEAR__") return { state: res.state, entries: [] };
@@ -57,16 +58,20 @@ export default function GitLab({ starter = "git init\ngit status", title = "Git 
   function runLines(text, fresh) {
     let cur = fresh ? createGitState() : state;
     const out = fresh ? [] : logs.slice();
+    let failed = false;
     for (const raw of text.split("\n")) {
       const line = raw.trim();
       if (!line || line.startsWith("#")) continue;
       const { state: next, entries } = execute(line, cur);
+      if (entries.some(entry => entry.kind === "err")) failed = true;
       cur = next;
       if (!entries.length) out.length = 0;
       else out.push(...entries);
     }
     setState(cur);
     setLogs(out.slice(-100));
+    report?.(failed ? "Git command failed · Review the terminal"
+      : "Git · " + cur.head.ref + " · " + cur.commits.length + " commits");
     recall.current.index = null;
   }
 

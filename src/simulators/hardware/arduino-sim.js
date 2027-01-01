@@ -569,7 +569,7 @@ export function createArduinoRuntime({
     pins[i] = { mode: "INPUT", digital: 0, pwm: 0, isPwm: false };
   }
   const analog = isStm32
-    ? { 0: 2048, A0: 2048 }
+    ? Object.fromEntries(boards.stm32.adc.map(pin => [pin, 2048]))
     : isEsp32
       ? { ...Object.fromEntries(boards.esp32.adc.map(pin => [pin, 0])), 32: 2048, 33: 1500, 34: 2048, 35: 1024, 36: 0, 39: 0, A0: 2048 }
       : isPico
@@ -618,7 +618,7 @@ export function createArduinoRuntime({
 
   for (const p of initialParts) {
     if ((p.type === "pot" || p.type === "ldr") && p.pin in analog)
-      analog[p.pin] = Number(p.value ?? (isEsp32 || isPico ? 2048 : 512));
+      analog[p.pin] = Number(p.value ?? Math.round(maxAdc / 2));
     if (p.type === "touch" && p.pin in touch)
       touch[p.pin] = Number(p.value ?? 68);
     if (p.type === "ultrasonic") sensors.distance = Number(p.distance ?? 80);
@@ -699,6 +699,8 @@ export function createArduinoRuntime({
     });
   }
   const normPin = (p) => {
+    if (isStm32 && typeof p === "string" && /^A[0345]$/.test(p))
+      return { A0: 0, A3: 16, A4: 33, A5: 32 }[p];
     if (typeof p === "string" && /^A[0-5]$/.test(p) && !isPico) return p;
     if (typeof p === "string" && /^T[0-9]$/.test(p)) {
       const tMap = { T0: 4, T1: 0, T2: 2, T3: 15, T4: 13, T5: 12, T6: 14, T7: 27, T8: 33, T9: 32 };
@@ -857,9 +859,9 @@ export function createArduinoRuntime({
     },
     A1: isPico ? 27 : "A1",
     A2: isPico ? 28 : "A2",
-    A3: "A3",
-    A4: "A4",
-    A5: "A5",
+    A3: isStm32 ? 16 : "A3",
+    A4: isStm32 ? 33 : "A4",
+    A5: isStm32 ? 32 : "A5",
     BOOTSEL: 0,
     T0: 4,
     T2: 2,
@@ -943,7 +945,7 @@ export function createArduinoRuntime({
           0,
           Math.min(
             adcMax,
-            Math.round(isPico || isEsp32 ? (analog[k] * adcMax) / maxAdc : analog[k]),
+            Math.round((analog[k] * adcMax) / maxAdc),
           ),
         );
       }
@@ -1686,7 +1688,7 @@ export function createArduinoRuntime({
       if (k in analog) {
         analog[k] = Math.max(
           0,
-          Math.min(isPico || isEsp32 ? maxAdc : adcMax, Math.round(Number(value) || 0)),
+          Math.min(maxAdc, Math.round(Number(value) || 0)),
         );
         emit(true);
       }

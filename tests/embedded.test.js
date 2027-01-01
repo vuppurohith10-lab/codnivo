@@ -141,3 +141,13 @@ test("bounded DC divider and 16-bit conversions", () => {
   for (const s of ["", "65536", "-1", "1.5", "0x"])
     assert.equal(word16(s, 10), null);
 });
+
+test("Nucleo analog inputs read independent simultaneous voltages at both widths", async () => {
+  const aliases = ["A0", "A3", "A4", "A5"];
+  const pins = ["PA0", "PB0", "PC1", "PC0"];
+  const samples = [0, 930, 2048, 4095];
+  const read = names => names.map(p => "Serial.println(analogRead(" + p + "));").join("");
+  const {lines} = await run("stm32", read(pins) + "analogReadResolution(10);" + read(aliases), [],
+    rt => boards.stm32.adc.forEach((pin,i) => rt.setAnalog(pin,samples[i])));
+  assert.deepEqual(lines.map(Number),[...samples,...samples.map(n=>adcReading("stm32",n,1023))]);
+});

@@ -1,4 +1,5 @@
-import { useSandbox } from "../../ai/SandboxProjects.jsx";
+import { programResult } from "../../ai/project-results.js";
+import { useSandbox, useProjectRun } from "../../ai/SandboxProjects.jsx";
 import React, { useEffect, useState } from "react";
 import { Play, RotateCcw, Copy, Check, Download, Coffee } from "lucide-react";
 import { runJavaProgram } from "./java-sim.js";
@@ -7,7 +8,7 @@ import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/java.css";
 
 export default function JavaLab({ starter = "", stdinStarter = "", title = "Main.java" }) {
-  const { project } = useSandbox();
+  const { project, report } = useSandbox();
   if (project) {
     title = project.title;
     starter = project.code;
@@ -37,8 +38,11 @@ export default function JavaLab({ starter = "", stdinStarter = "", title = "Main
     diagnostic: result.ok ? "" : result.output,
   }));
 
+  useProjectRun(code, run);
   function run() {
-    setResult(runJavaProgram(code, stdin));
+    const next = runJavaProgram(code,stdin);
+    setResult(next);
+    report?.(programResult(project,code,next.ok,next.output,stdin));
   }
 
   async function copyCode() {

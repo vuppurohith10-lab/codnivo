@@ -19,7 +19,7 @@ import "../../styles/rpi.css";
 export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { project } = useSandbox();
+  const { project, claimRun, report, blink } = useSandbox();
   const liveName = project?.title ?? exampleName;
   const liveCode = project?.code ?? code;
   const [initialExample] = useState(exampleName || "Traffic light");
@@ -27,6 +27,38 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
   const query = project ? "workspace=" + project.id : "example=" + encodeURIComponent(initialExample);
   const [bash] = useState(()=>new URLSearchParams(location.search).get("bash"));
   const iframeSrc = "/pi-lab/?embed=1&" + query + (bash ? "&bash=" + encodeURIComponent(bash) : "");
+
+  useEffect(() => {
+    if (!project) return;
+    const levels = new Set();
+    function onReady(event) {
+      if (event.origin !== location.origin || event.source !== frameRef.current?.contentWindow ||
+          event.data?.id !== project.id) return;
+      if (event.data.type === "codnivo:pi-led") {
+        const {status,value,starter} = event.data;
+        if (!starter || !blink) {
+          levels.clear();
+          if (status === "Running") report(starter ? "Simulation running · Raspberry Pi" : "Edited draft · Starter checks paused");
+          else if (status === "Error") report("Simulation stopped · Check the Python console");
+          else if (status === "Ready") report("");
+          return;
+        }
+        if (status === "Running" && (value === 1 || value === 0)) levels.add(value);
+        if (status !== "Running") levels.clear();
+        if (levels.size === 2) report("Verified HIGH and LOW · GPIO17 · " + blink.interval + " ms per state");
+        else if (status === "Error") report("Simulation stopped · Check the Python console");
+        else if (status === "Running") report("Running · Checking LED output…");
+        else if (status === "Ready") report("");
+        return;
+      }
+      if (event.data.type !== "codnivo:pi-ready") return;
+      if (claimRun?.(project.code)) {
+        event.source.postMessage({type:"codnivo:pi-start", id:project.id, code:project.code}, location.origin);
+      }
+    }
+    window.addEventListener("message", onReady);
+    return () => window.removeEventListener("message", onReady);
+  }, [project, claimRun, blink, report]);
 
   function currentProject() {
     if (project) {
@@ -46,10 +78,15 @@ export default function RpiLab({ exampleName = "Traffic light", code = "" }) {
     }
   }, [project, exampleName]);
 
-  useNivoEditor(() => ({
-    code: currentProject().code,
-    signals: "Board: Raspberry Pi 4 Model B (3.3V logic)\nProject: " + liveName,
-  }));
+  useNivoEditor(() => {
+    const current = currentProject();
+    return {
+      code: current.code,
+      piParts: project && Array.isArray(current.parts) ? current.parts : null,
+      wiringChanged: project && JSON.stringify(current.parts) !== JSON.stringify(JSON.parse(project.piJson).parts),
+      signals: "Board: Raspberry Pi 4 Model B (3.3V logic)\nProject: " + liveName,
+    };
+  });
 
   async function copyStarter() {
     try {

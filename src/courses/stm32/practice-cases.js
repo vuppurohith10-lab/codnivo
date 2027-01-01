@@ -1,0 +1,23 @@
+// One independent follow-up and observable check per stable lesson ID.
+export const practiceCases = [
+  ["Locate the startup line and time three successive iterations.","The greeting identifies the Nucleo. The main loop waits 600 ms per iteration."],
+  ["Change the delay from 500 to 250 ms. Count both edges of LD2.","A full on/off period falls from about one second to half a second."],
+  ["Trace PA8 and PA9 just before each delay.","The two LEDs take turns. Each holds its state for 450 ms."],
+  ["Test neither button, each button alone and both together.","Either active-low input can light PA5. Both released should turn it off."],
+  ["Subtract adjacent heartbeat timestamps. Compare with the configured delay.","The count advances once per heartbeat at roughly 800 ms intervals."],
+  ["Send 1, then an unrelated character, then 0. Observe PA8.","Only recognized commands change the output. Zero switches the LED off."],
+  ["Move PA0 from minimum through midpoint to maximum.","A 12-bit reading spans 0 through 4095. Midscale is about half the reference."],
+  ["Compare the die reading with the ambient sensor example.","The logged value represents the chip temperature, which can differ from room temperature."],
+  ["Double the interval between brightness updates. Does it change the PWM carrier?","The fade slows down. The timer configuration sets the carrier."],
+  ["Hold two channels fixed and vary just one compare value.","Only the chosen color contribution changes in the mixed LED."],
+  ["Turn the dial slowly and compare the LCD with the serial raw reading.","Both views should reflect the same PA0 sample on each update."],
+  ["Swap the two delay durations. Compare tone length with silence.","The original cycle contains two waits totaling 1000 ms. Their order changes the rhythm."],
+  ["Change the simulated humidity while leaving temperature fixed.","The humidity field changes independently of the temperature field."],
+  ["Trace the no-echo branch before testing two valid distances.","A missing echo reports a fault instead of a valid zero-distance measurement."],
+  ["Sweep PA0 and record the first, middle and last servo pulse widths.","The mapped pulse width follows the dial and stays inside the configured endpoints."],
+  ["Count B1 presses and compare with the number of reported interrupts.","Each observed interrupt advances the IRQ count. Extra edges suggest a need for debouncing."],
+  ["Follow the return value of the UART DMA submission. When could a buffer be reused?","Submission can fail. Real firmware must also wait for transfer completion before reuse."],
+  ["Find the watchdog refresh relative to the sleep call. Plan a stalled-worker test.","A normal cycle logs a refresh. A real watchdog must expire if progress stops."],
+  ["Compare the startup count over two runs and document what survives reset.","The boot message reports the stored count. Distinguish a simulated restart from physical power loss."],
+  ["Move the limit above and below the reported temperature. Compare the serial line with the display.","Alert and display state should agree on each sample. Test the exact cutoff separately."],
+];

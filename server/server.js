@@ -1,3 +1,4 @@
+import { safeTutorPayload } from "../src/ai/tutor-policy.js";
 import { allowedPost } from "./request-policy.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import {
@@ -334,6 +335,7 @@ app.post("/api/tutor", limit(12, 10), async (req, res) => {
       )
     )
       return res.json({ offline: true });
+    if (!safeTutorPayload(req.body)) return res.status(400).json({error:"Check your message and remove credentials."});
     const response = await fetch(target.toString(), {
       method: "POST",
       redirect: "error",

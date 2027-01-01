@@ -108,6 +108,39 @@ try {
   };
   // First request to an empty database must work without an account visit.
   assert.equal((await chat(0)).status, 200);
+  const ordinaryTutor = env.AI.run;
+  const propose = async overrides => tutor({
+    env,
+    request: new Request("https://example.org/api/tutor",{
+      method:"POST",headers:{"Content-Type":"application/json","X-Codnivo":"1","cf-connecting-ip":"192.0.2.2"},
+      body: JSON.stringify({lesson:0,track:"arduino",tab:"sandbox",propose:true,question:"Plan a weather station",...overrides})
+    })
+  });
+  let calls=0;
+  env.AI.run=async (_,input)=>{
+    calls++;
+    assert.equal(input.stream,false);
+    assert.equal(input.response_format.type,"json_schema");
+    return {response:{choice:"esp32/climateDisplay",...(calls>1 ? {run:true} : {})}};
+  };
+  assert.equal((await propose({question:"Plan a project with api_key=example1234"})).status,400);
+  assert.equal((await propose({tab:"quiz"})).status,400);
+  assert.equal((await propose({attachment:"some editor contents"})).status,400);
+  assert.equal(calls,0);
+  assert.deepEqual((await (await propose({})).json()).proposal,{recipe:"climateDisplay",track:"esp32"});
+  assert.equal((await (await propose({})).json()).proposal,null);
+  assert.equal(calls,2);
+  env.AI.run = async (_, input) => {
+    const schema = input.response_format.json_schema;
+    assert.ok(schema.properties.choice.enum.includes("arduino/current"));
+    assert.equal(schema.properties.edits.maxItems,4);
+    return {response: {choice:"arduino/current",edits:["add/pot","add/led"]}};
+  };
+  assert.deepEqual((await (await propose({question:"Upgrade my project with a level indicator"})).json()).proposal,
+    {recipe:"current",track:"arduino",edits:["add/pot","add/led"]});
+  env.AI.run = async () => ({response:{choice:"arduino/current",edits:["add/camera"]}});
+  assert.equal((await (await propose({})).json()).proposal,null);
+  env.AI.run = ordinaryTutor;
   const expiry = db.prepare("SELECT expires FROM attempts").get().expires;
   assert.equal(expiry, (Math.floor(Date.now() / 86400000) + 1) * 86400000);
   const large = await tutor({

@@ -1,3 +1,4 @@
+import { practiceCases } from "./practice-cases.js";
 // Git & GitHub Beginner-to-Advanced Curriculum (exact 34-lesson timestamped syllabus)
 // Source sequence: https://www.youtube.com/watch?v=mAFoROnOfHs
 
@@ -73,8 +74,9 @@ export const gitLessons = rawLessons.map(([id, title, time, sec, code, detail, p
   plain,
   keywords,
   code,
-  expected: "Run each command in the interactive virtual Git terminal below and watch the repository zones update.",
-  exercise: "Experiment with `git status` and `git log --oneline` after each step.",
+  expected: practiceCases[id][1],
+  exercise: practiceCases[id][0],
+  verification: practiceCases[id][1],
   reference: GITDOC("Reference Manual"),
   q,
 }));

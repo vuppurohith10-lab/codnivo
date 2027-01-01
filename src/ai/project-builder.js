@@ -56,14 +56,19 @@ const BOARD_HINTS = [
   ["arduino", /\b(arduino|uno)\b/i],
 ];
 
+export function componentIds(q) {
+  const found = HARDWARE_PATTERNS.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
+  return found.filter(id => id !== "lcd" || !found.includes("tft") || /1602|16\s*[x×]\s*2|character/i.test(q));
+}
+
 export function detectProjectRequest(question, track) {
   const q = String(question || "").trim();
   if (!q || !["c","python","arduino","esp32","pico","stm32","rpi","java","git"].includes(track)) return null;
   // Explanations, reviews and debugging stay in the normal tutor flow.
   if (/^(?:please\s+)?(?:how|what|when|where|why|which|explain|help me debug|debug|review|fix|check|compare|can i|do not|don't)\b/i.test(q)) return null;
   const create = CREATE_INTENT.test(q) || /^(?:a\s+)?(?:project|circuit|wire|connect)\b/i.test(q);
-  const found = HARDWARE_PATTERNS.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
-  if (!create && !(found.length > 1 && !q.includes("?") && /^(tft|led|potentiometer|oled|servo|lcd|dht22|bme280|esp32|arduino|pico)\b/i.test(q))) return null;
+  const parts = componentIds(q);
+  if (!create && !(parts.length > 1 && !q.includes("?") && /^(tft|led|potentiometer|oled|servo|lcd|dht22|bme280|esp32|arduino|pico)\b/i.test(q))) return null;
   if (track === "git" || track === "java") {
     const fields = [{ key: "title", label: "Project title", type: "text" }];
     if (track === "git" && /\b(git|branch|merge|commit)\b/i.test(q)) {
@@ -82,8 +87,7 @@ export function detectProjectRequest(question, track) {
     }
     if (!BOARD_HINTS.some(([, re]) => re.test(q))) return null;
   }
-  if (found.length) {
-    const parts = found.filter(id => id !== "lcd" || !found.includes("tft") || /1602|16\s*[x×]\s*2|character/i.test(q));
+  if (parts.length) {
     const board = BOARD_HINTS.find(([, re]) => re.test(q))?.[0] ??
       (track === "python" ? "rpi" : track === "c" ? "arduino" : track);
     const title = parts.slice(0, 3).map(id => PART_NAMES[id].split(" (")[0]).join(" + ").slice(0, 60);
@@ -112,7 +116,8 @@ export function detectProjectRequest(question, track) {
 }
 
 export function fieldError(field, raw) {
-  if (raw == null || !String(raw).trim()) return "Enter a value.";
+  if (raw == null || !String(raw).trim()) return field.type === "select" ? "Choose an available option." : "Enter a value.";
+  if (field.type === "textarea" && String(raw).length > 500) return "Use up to 500 characters.";
   if (field.key === "branch" && (!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(raw) || /^(main|HEAD)$/i.test(raw)))
     return "Choose a new branch starting with a letter. Use letters, digits, underscores or dashes.";
   if (field.type === "number" && (!Number.isInteger(Number(raw)) || Number(raw) < field.min || Number(raw) > field.max))
@@ -177,10 +182,16 @@ export function buildWizardSpec(track, title, parts, prompt = "") {
     const inputs = pi ? Array.from({ length: 8 }, (_, i) => i)
       : board.adc.filter(pin => (!hasI2c || !board.i2c.includes(pin)) && (track !== "esp32" || pin >= 32));
     const options = inputs.map(pin => [String(pin), pi ? "MCP3008 · CH" + pin : pinName(board, pin)]);
-    const requested = prompt.match(/\b(?:potentiometer|pot|dial)\s+(?:on|pin)\s*(?:gpio|gp|ch)?\s*(A?\d+)\b/i)?.[1]?.toUpperCase();
+    const requested = prompt.match(/\b(?:potentiometer|pot|dial)\s+(?:on\s+(?:pin\s+)?|pin\s*)(?:gpio|gp|ch)?\s*((?:P[ABC]|A)?\d+)\b/i)?.[1]?.toUpperCase();
+    const aliases = track === "stm32" ? { A0: "0", A3: "16", A4: "33", A5: "32" }
+      : track === "pico" ? { A0: "26", A1: "27", A2: "28" } : {};
+    const selected = requested
+      ? options.find(([id,label]) => id === (aliases[requested] ?? requested) || label === requested)?.[0]
+      : options[0][0];
+    if (selected === undefined) options.unshift(["", requested + " unavailable · select a pin"]);
     fields.push({
       key: "potPin", label: pi ? "ADC channel" : "Potentiometer signal pin", type: "select",
-      options, value: options.find(([id]) => id === requested)?.[0] ?? options[0][0],
+      options, value: selected ?? "",
     });
     fields.push({
       key: "potValue",
@@ -300,6 +311,10 @@ function allocateBoardParts(board, reqTypes, values) {
     return free;
   };
 
+  // Reserve constrained inputs before general GPIO. A change in the order
+  // of a request must never take the learner's chosen analog pin.
+  const potPin = reqTypes.includes("pot") ? pickAdc(values.potPin) : null;
+  const lightPin = reqTypes.includes("ldr") ? pickAdc() : null;
   const parts = [];
   const labelPin = (p) => pinName(board, p);
   const color = ["red", "green", "blue", "yellow"].includes(values.ledColor) ? values.ledColor : "blue";
@@ -330,10 +345,10 @@ function allocateBoardParts(board, reqTypes, values) {
     } else if (type === "bme280") {
       parts.push({ type: "bme280", id: "bme_ai", temp: values.tempValue, humidity: values.humValue, label: `BME280 I2C (${board.i2c.map(labelPin).join("/")})` });
     } else if (type === "pot") {
-      const pin = pickAdc(values.potPin);
+      const pin = potPin;
       parts.push({ type: "pot", id: "pot_ai", pin, value: values.potValue, label: `Potentiometer (${labelPin(pin)})` });
     } else if (type === "ldr") {
-      const pin = pickAdc();
+      const pin = lightPin;
       parts.push({ type: "ldr", id: "ldr_ai", pin, value: values.ldrValue, label: `LDR (${labelPin(pin)})` });
     } else if (type === "ultrasonic") {
       const trig = pickOut();
@@ -349,7 +364,7 @@ function allocateBoardParts(board, reqTypes, values) {
       const pin = pickOut();
       parts.push({ type: "button", id: "btn_ai", pin, color: "blue", label: `Button (${labelPin(pin)})` });
     } else if (type === "touch") {
-      const pin = [4, 12, 13, 14, 15, 27, 32, 33].find(p => !used.has(String(p)));
+      const pin = [4, 12, 13, 14, 15, 27, 32, 33].find(p => !used.has(String(p)) && board.headers.some(row => row.includes(p)));
       if (pin === undefined) throw Error("No free touch pin.");
       reserve(pin);
       parts.push({ type: "touch", id: "touch_ai", pin, value: 68, label: `Touch (${labelPin(pin)})` });
@@ -927,7 +942,14 @@ export function buildSandboxProject(spec, values = {}) {
     if (error) throw Error(field.label + " — " + error);
     checked[field.key] = field.type === "number" ? Number(raw) : raw;
   }
-  values = checked;
+  const seed = compileStarter(spec, checked);
+  // Rebuild from an allowlisted spec for follow-ups. Prompts and runnable
+  // permissions are deliberately absent. The seed already holds sample input.
+  const { stdin, ...valuesToKeep } = checked;
+  return { ...seed, blueprint: { kind: spec.kind, parts: spec.parts, values: valuesToKeep } };
+}
+
+function compileStarter(spec, values) {
   if (spec.track === "git") {
     const code = ["git init", "git add .", 'git commit -m "Initial commit"',
       "git checkout -b " + values.branch, "echo Hello > hello.txt", "git add hello.txt",

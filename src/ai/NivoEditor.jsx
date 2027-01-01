@@ -26,6 +26,9 @@ export function useNivoEditor(read) {
   useLayoutEffect(() => {
     if (!register) return;
     const capture = () => snapshotText(latest.current());
+    // Local tools inspect a snapshot on demand. Only capture() can populate
+    // an attachment, and that always goes through the redacted preview.
+    capture.inspect = () => latest.current();
     register(() => capture);
     return () => register((active) => (active === capture ? null : active));
   }, [register]);

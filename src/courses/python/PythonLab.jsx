@@ -13,7 +13,8 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import { useSandbox } from "../../ai/SandboxProjects.jsx";
+import { programResult } from "../../ai/project-results.js";
+import { useSandbox, useProjectRun } from "../../ai/SandboxProjects.jsx";
 import { useNivoEditor } from "../../ai/NivoEditor.jsx";
 import "../../styles/python.css";
 
@@ -379,7 +380,7 @@ function WeatherPreview() {
 }
 
 export default function PythonLab({ lesson, onCodeChange, full = false }) {
-  const { project } = useSandbox();
+  const { project, report } = useSandbox();
   const codeKey = project?.key ?? "codnivo_py_sandbox_code";
   const inputKey = project ? "stdin_" + project.key : "codnivo_py_sandbox_stdin";
   const starterCode = project?.code ?? lesson?.code ?? PYTHON_PRESETS[0].code;
@@ -469,9 +470,11 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
     editor.scrollTop = (errLine - 3) * parseFloat(getComputedStyle(editor).lineHeight);
   }
 
+  useProjectRun(code, handleRun, stdin);
   function handleRun() {
     if (active.current) {
       clearOutput();
+      report?.("Run stopped");
       setResult({ output: "Stopped." });
       return;
     }
@@ -480,10 +483,12 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
     try {
       worker = new Worker(new URL("./python.worker.js", import.meta.url), { type: "module" });
     } catch {
+      report?.("Worker unavailable · Reload and try again");
       setResult({ error: "Could not start the Python worker. Reload and try again." });
       return;
     }
     const run = { worker, start: performance.now() };
+    report?.("Running · Starting Python…");
     active.current = run;
     setPhase(preview ? "Starting preview…" : "Loading CPython 3…");
     function finish(data) {
@@ -491,6 +496,7 @@ export default function PythonLab({ lesson, onCodeChange, full = false }) {
       cancelRun();
       setPhase("");
       setElapsedMs(Math.max(1, Math.round(performance.now() - run.start)));
+      report?.(programResult(project,code,!data.error,data.output,stdin));
       setResult(data);
     }
     run.timer = setTimeout(() => finish({ error: "Python took too long to load. Check your connection." }), 90000);

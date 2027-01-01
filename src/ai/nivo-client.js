@@ -1,3 +1,4 @@
+import { containsCredential } from "./tutor-policy.js";
 // Capture only when the learner asks. The preview is editable before sending.
 const SENSITIVE_LINE =
   /\bWiFi\.(begin|softAP)\s*\(|password|passwd|passphrase|secret|ssid|token|api[_-]?key|auth[_-]?key|private[_-]?key|bearer\s+[a-z0-9._-]+|sk-[a-z0-9_-]{12,}|ghp_[a-z0-9]{20,}|AIza[0-9a-z_-]{20,}|xox[baprs]-[a-z0-9-]+|resend[_-]?api|otp[_-]?secret|progress[_-]?key/i;
@@ -16,9 +17,9 @@ export function snapshotText(input) {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const clean = raw
+  const clean = raw.replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "// Private key omitted")
     .split("\n")
-    .map((line) => (SENSITIVE_LINE.test(line) ? "// Sensitive line omitted" : line))
+    .map((line) => (SENSITIVE_LINE.test(line) || containsCredential(line) ? "// Sensitive line omitted" : line))
     .join("\n");
   return clean.length > 3200
     ? clean.slice(0, 3160) + "\n// Preview shortened"
@@ -39,6 +40,7 @@ export async function streamAnswer(body, update) {
     if (event.error || event.errors?.length) throw Error("Stream interrupted");
     const part = event.response ?? event.choices?.[0]?.delta?.content;
     if (typeof part === "string" && part) {
+      if (text.length + part.length > 16000) throw Error("Reply exceeds limit");
       text += part;
       update(text);
     }
@@ -53,6 +55,7 @@ export async function streamAnswer(body, update) {
       }
       const rows = (pending + value).split("\n");
       pending = rows.pop();
+      if (pending.length > 65536) throw Error("Event too large");
       if (rows.some(line)) break;
     }
     if (!text.trim()) throw Error("Empty reply");

@@ -149,7 +149,8 @@ export const boards = {
     max: 4095,
     led: 5,
     digital: [0, 2, 3, 5, 8, 9, 10, 16, 20, 21, 22, 24, 25, 26, 29, 30, 31, 32, 33, 39, 45],
-    adc: [0],
+    // UM1724 table 16. ADC-capable pins exposed on this virtual header.
+    adc: [0, 16, 33, 32],
     i2c: [25, 24],
     spi: { mosi: 31, miso: 30, sck: 29, cs: 10, dc: 9, rst: 8 },
     outputs: [8, 9, 22, 26, 10, 32, 33],

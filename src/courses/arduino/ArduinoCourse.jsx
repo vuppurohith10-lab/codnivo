@@ -478,7 +478,7 @@ export default function ArduinoCourse({
               </div>
             </div>
 
-            <ModuleCheck track="arduino" modules={arduinoModules} index={mod.index} go={go} />
+            <ModuleCheck lesson={l} track="arduino" modules={arduinoModules} index={mod.index} go={go} />
             <h2>{l.heading}</h2>
             <p className="walkthrough">{l.plain}</p>
 
