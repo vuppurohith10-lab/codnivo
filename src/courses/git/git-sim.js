@@ -56,6 +56,62 @@ export function headSnapshot(state) {
   return c ? { ...c.snapshot } : {};
 }
 
+function planSwitch(state, currentSnap, targetSnap, sub) {
+  const localConflicts = [];
+  const untrackedConflicts = [];
+  const nextFiles = { ...state.files };
+  const nextIndex = { ...state.index };
+  const all = new Set([
+    ...Object.keys(state.files),
+    ...Object.keys(state.index),
+    ...Object.keys(currentSnap),
+    ...Object.keys(targetSnap),
+  ]);
+  for (const f of [...all].sort()) {
+    const inHead = Object.hasOwn(currentSnap, f);
+    const inTarget = Object.hasOwn(targetSnap, f);
+    const headVal = inHead ? currentSnap[f] : undefined;
+    const targetVal = inTarget ? targetSnap[f] : undefined;
+    if (inHead === inTarget && headVal === targetVal) continue;
+
+    const inFiles = Object.hasOwn(state.files, f);
+    const inIndex = Object.hasOwn(state.index, f);
+    const filesVal = inFiles ? state.files[f] : undefined;
+    const indexVal = inIndex ? state.index[f] : undefined;
+    if (!inHead && !inIndex && inFiles && inTarget) {
+      untrackedConflicts.push(f);
+      continue;
+    }
+    if (inFiles !== inHead || filesVal !== headVal || inIndex !== inHead || indexVal !== headVal) {
+      localConflicts.push(f);
+      continue;
+    }
+    if (inTarget) {
+      nextFiles[f] = targetVal;
+      nextIndex[f] = targetVal;
+    } else {
+      delete nextFiles[f];
+      delete nextIndex[f];
+    }
+  }
+  if (localConflicts.length || untrackedConflicts.length) {
+    const msgs = [];
+    if (localConflicts.length) {
+      msgs.push(
+        `error: Your local changes to the following files would be overwritten by ${sub}:\n\t${localConflicts.join("\n\t")}\nPlease commit your changes or stash them before you switch branches.`
+      );
+    }
+    if (untrackedConflicts.length) {
+      msgs.push(
+        `error: The following untracked working tree files would be overwritten by ${sub}:\n\t${untrackedConflicts.join("\n\t")}\nPlease move or remove them before you switch branches.`
+      );
+    }
+    msgs.push("Aborting");
+    return { ok: false, output: msgs.join("\n") };
+  }
+  return { ok: true, files: nextFiles, index: nextIndex };
+}
+
 function cloneState(s) {
   return {
     ...s,
@@ -339,16 +395,23 @@ export function runGitCommand(prev, rawInput) {
     }
     const target = args[2];
     if (target in s.branches) {
-      s.head = { type: "branch", ref: target };
       const c = s.commits.find((x) => x.id === s.branches[target]);
-      if (c) { s.files = { ...c.snapshot }; s.index = { ...c.snapshot }; }
+      if (c) {
+        const plan = planSwitch(s, snap, c.snapshot, sub);
+        if (!plan.ok) return { state: s, output: plan.output, ok: false };
+        s.files = plan.files;
+        s.index = plan.index;
+      }
+      s.head = { type: "branch", ref: target };
       return { state: s, output: `Switched to branch '${target}'`, ok: true };
     }
     const commit = s.commits.find((c) => c.id.startsWith(target || "___"));
     if (commit) {
+      const plan = planSwitch(s, snap, commit.snapshot, sub);
+      if (!plan.ok) return { state: s, output: plan.output, ok: false };
+      s.files = plan.files;
+      s.index = plan.index;
       s.head = { type: "detached", ref: commit.id };
-      s.files = { ...commit.snapshot };
-      s.index = { ...commit.snapshot };
       return { state: s, output: `HEAD is now detached at ${commit.id} ("${commit.message}")`, ok: true };
     }
     return { state: s, output: `error: pathspec '${target}' did not match any branch or commit`, ok: false };
