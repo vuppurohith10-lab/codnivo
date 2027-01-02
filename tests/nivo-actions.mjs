@@ -29,17 +29,34 @@ for (const [track, name] of Object.entries(boards)) {
   ]) {
     const plan = planBlink("Blink LED every " + time, track);
     assert.equal(plan.blink.interval, ms);
+    assert.equal(plan.seed.title, "Blink · " + ms + " ms");
     assert.equal(plan.seed.blueprint.values.interval, ms);
     assert.ok(
       plan.seed.code.includes(
         track === "rpi" ? "sleep(" + ms / 1000 + ")" : "delay(" + ms + ")",
       ),
     );
-    assert.equal(
-      planBlink("Set it to " + time, track, plan.blink).blink.interval,
-      ms,
-    );
+    const edited = planBlink("Set it to " + time, track, {
+      interval: 750,
+      ledColor: "green",
+    });
+    assert.equal(edited.blink.interval, ms);
+    assert.equal(edited.seed.title, plan.seed.title);
+    assert.equal(edited.seed.blueprint.values.interval, ms);
   }
+  const previous = Object.freeze({ interval: 500, ledColor: "green" });
+  for (const edit of [
+    "Make it faster and slower",
+    "Make it slower and faster",
+    "Make it faster and set it to .25 seconds",
+    "Set it to .5 s and 2 Hz",
+    "Set it to -.5 s",
+    "Set it to 0 Hz",
+    "Set it to 5.1 seconds",
+  ]) {
+    assert.throws(() => planBlink(edit, track, previous), /unchanged/i, edit);
+  }
+  assert.equal(planBlink("Make it slower", track, previous).blink.interval, 1000);
   for (const value of [
     "0 s",
     "-500 ms",
