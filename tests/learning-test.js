@@ -50,6 +50,28 @@ assert.equal(
 assert.ok(
   filterLessons(rows, "rpi", "remaining", "TFT").some((row) => row.id === 20),
 );
+// Course alias tokens match their exact track without substring noise
+assert.deepEqual(
+  filterLessons(rows, "", "all", "python3").map((r) => r.key),
+  filterLessons(rows, "python", "all", "").map((r) => r.key),
+);
+assert.deepEqual(
+  filterLessons(rows, "", "all", "rpi").map((r) => r.key),
+  filterLessons(rows, "rpi", "all", "").map((r) => r.key),
+);
+assert.deepEqual(
+  filterLessons(rows, "", "all", "os").map((r) => r.key),
+  filterLessons(rows, "os", "all", "").map((r) => r.key),
+);
+const osPaging = filterLessons(rows, "", "all", "os paging");
+assert.ok(osPaging.length > 0 && osPaging.every((r) => r.track === "os"));
+assert.equal(filterLessons(rows, "python", "saved", "python3").length, 1);
+assert.equal(
+  filterLessons(rows, "python", "remaining", "python3").length,
+  filterLessons(rows, "python", "remaining", "").length,
+);
+assert.equal(filterLessons(rows, "python", "all", "os").length, 0);
+assert.equal(filterLessons(rows, "python", "all", "").length, filterLessons(rows, "python", "all", "   ").length);
 
 const monday = dayNumber(new Date(2026, 11, 28, 1));
 const base = { days: [monday - 1], goal: 2, reviews: {} };
