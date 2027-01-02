@@ -222,13 +222,18 @@ export function catalog(progress) {
   return { rows, bank };
 }
 
+const TRACK_ALIASES = { python3: "python", rpi: "rpi", os: "os" };
+
 export function filterLessons(rows, track, status, query) {
-  const terms = query.trim().toLowerCase().split(/\s+/);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return rows.filter(
     (row) =>
       (!track || row.track === track) &&
       (status === "all" ||
         (status === "remaining" ? !row.done : row[status])) &&
-      terms.every((term) => row.search.includes(term)),
+      terms.every((term) => {
+        const aliasTrack = Object.hasOwn(TRACK_ALIASES, term) ? TRACK_ALIASES[term] : null;
+        return aliasTrack ? row.track === aliasTrack : row.search.includes(term);
+      }),
   );
 }
