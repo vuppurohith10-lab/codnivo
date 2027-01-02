@@ -18,6 +18,31 @@ async function run(board, code, parts = [], prepare = () => {}) {
   return { ...runtime.snapshot(), lines };
 }
 
+test("map truncates the quotient before adding the output offset", async (t) => {
+  const cases = [
+    [[90, 0, 180, 255, 0], 128],
+    [[90, 0, 180, 0, 255], 127],
+    [[0, 0, 180, 255, 0], 255],
+    [[180, 0, 180, 255, 0], 0],
+    [[0, 0, 180, 0, 255], 0],
+    [[180, 0, 180, 0, 255], 255],
+    [[1, 0, 2, -4, -1], -3],
+    [[1, 0, 2, -1, -4], -2],
+    [[1, 2, 0, 10, 9], 10],
+    [[-1, 0, 2, 10, 11], 10],
+    [[0, 0, 2, 0.5, 2.5], 0],
+  ];
+  for (const board of Object.keys(boards)) {
+    await t.test(board, async () => {
+      const { lines } = await run(
+        board,
+        cases.map(([args]) => `Serial.println(map(${args.join(",")}));`).join(""),
+      );
+      assert.deepEqual(lines.map(Number), cases.map(([, want]) => want));
+    });
+  }
+});
+
 test("single and combined HAL masks preserve other bits and ports", async () => {
   const { pins } = await run(
     "stm32",

@@ -1082,7 +1082,7 @@ export function createArduinoRuntime({
       interrupts[normPin(pin)] = { fn, mode };
     },
     map: (x, inMin, inMax, outMin, outMax) =>
-      Math.trunc(((x - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin),
+      Math.trunc(Math.trunc(((x - inMin) * (outMax - outMin)) / (inMax - inMin)) + outMin),
     constrain: (x, a, b) => Math.min(b, Math.max(a, x)),
     min: Math.min,
     max: Math.max,
