@@ -1385,21 +1385,21 @@ export function createArduinoRuntime({
       throw new Error("Attempted to call a non-function value.");
     }
 
-    async function writeTarget(target, op, val, scope) {
+    async function writeTarget(target, op, val, scope, evaluated = null) {
       if (target.kind === "id") {
         const next = op === "=" ? val : applyAssignOp(op, scope.get(target.name), val);
         scope.set(target.name, next);
         return next;
       }
       if (target.kind === "index") {
-        const arr = await evalExpr(target.object, scope);
-        const idx = await evalExpr(target.index, scope);
+        const arr = evaluated ? evaluated.arr : await evalExpr(target.object, scope);
+        const idx = evaluated ? evaluated.idx : await evalExpr(target.index, scope);
         const next = op === "=" ? val : applyAssignOp(op, arr[idx], val);
         arr[idx] = next;
         return next;
       }
       if (target.kind === "member") {
-        const obj = await evalExpr(target.object, scope);
+        const obj = evaluated ? evaluated.obj : await evalExpr(target.object, scope);
         const next = op === "=" ? val : applyAssignOp(op, obj[target.prop], val);
         obj[target.prop] = next;
         return next;
@@ -1474,9 +1474,9 @@ export function createArduinoRuntime({
           return obj?.[node.prop];
         }
         case "call": {
-          const args = [];
-          for (const a of node.args) args.push(await evalExpr(a, scope));
           if (node.callee.kind === "member") {
+            const args = [];
+            for (const a of node.args) args.push(await evalExpr(a, scope));
             const obj = await evalExpr(node.callee.object, scope);
             const method = obj?.[node.callee.prop];
             if (typeof method !== "function") {
@@ -1485,6 +1485,35 @@ export function createArduinoRuntime({
             return await method.apply(obj, args);
           }
           const fn = await evalExpr(node.callee, scope);
+          if (
+            node.callee.kind === "id" &&
+            (fn === builtins.bitSet || fn === builtins.bitClear || fn === builtins.bitWrite)
+          ) {
+            const target = node.args[0];
+            if (!target || !["id", "index", "member"].includes(target.kind)) {
+              throw new Error(`${node.callee.name}() requires an assignable target.`);
+            }
+            let cur;
+            let evaluated = null;
+            if (target.kind === "id") {
+              cur = scope.get(target.name);
+            } else if (target.kind === "index") {
+              const arr = await evalExpr(target.object, scope);
+              const idx = await evalExpr(target.index, scope);
+              cur = arr[idx];
+              evaluated = { arr, idx };
+            } else {
+              const obj = await evalExpr(target.object, scope);
+              cur = obj[target.prop];
+              evaluated = { obj };
+            }
+            const rest = [];
+            for (const a of node.args.slice(1)) rest.push(await evalExpr(a, scope));
+            const next = await callFn(fn, [cur, ...rest]);
+            return await writeTarget(target, "=", next, scope, evaluated);
+          }
+          const args = [];
+          for (const a of node.args) args.push(await evalExpr(a, scope));
           return await callFn(fn, args);
         }
       }

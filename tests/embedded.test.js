@@ -151,3 +151,34 @@ test("Nucleo analog inputs read independent simultaneous voltages at both widths
     rt => boards.stm32.adc.forEach((pin,i) => rt.setAnalog(pin,samples[i])));
   assert.deepEqual(lines.map(Number),[...samples,...samples.map(n=>adcReading("stm32",n,1023))]);
 });
+
+test("bitSet, bitClear and bitWrite mutate variables and array elements in place", async () => {
+  for (const board of ["uno", "esp32", "pico", "stm32"]) {
+    const { lines } = await run(
+      board,
+      `
+      byte x = 0;
+      bitSet(x, 3);
+      Serial.println(x);
+      bitWrite(x, 2, 1);
+      Serial.println(x);
+      bitSet(x, 3);
+      Serial.println(x);
+      bitWrite(x, 3, 0);
+      Serial.println(x);
+      byte y = 7;
+      bitClear(y, 0);
+      Serial.println(y);
+      Serial.println(bitRead(y, 1));
+      Serial.println(y);
+      byte arr[2] = {0, 7};
+      bitSet(arr[0], 4);
+      bitClear(arr[1], 1);
+      bitWrite(arr[1], 3, 1);
+      Serial.println(arr[0]);
+      Serial.println(arr[1]);
+    `,
+    );
+    assert.deepEqual(lines, ["8", "12", "12", "4", "6", "1", "6", "16", "13"], board);
+  }
+});
