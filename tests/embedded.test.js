@@ -151,3 +151,42 @@ test("Nucleo analog inputs read independent simultaneous voltages at both widths
     rt => boards.stm32.adc.forEach((pin,i) => rt.setAnalog(pin,samples[i])));
   assert.deepEqual(lines.map(Number),[...samples,...samples.map(n=>adcReading("stm32",n,1023))]);
 });
+
+test("pulseIn only synthesizes an active-HIGH echo on a wired ultrasonic pin", async () => {
+  const wired = [
+    ["uno", 3, 4],
+    ["esp32", 5, 18],
+    ["pico", 3, 6],
+    ["stm32", 32, 33],
+  ];
+  for (const [board, trigPin, echoPin] of wired) {
+    const part = { type: "ultrasonic", id: "us1", trigPin, echoPin, distance: 80 };
+    // Missing device returns 0
+    const missing = await run(board, `Serial.println(pulseIn(${echoPin}, HIGH, 30000));`, []);
+    assert.deepEqual(missing.lines, ["0"], `${board} missing device`);
+    // Wrong pin (trigPin and an unrelated pin) returns 0
+    const wrongPin = await run(
+      board,
+      `Serial.println(pulseIn(${trigPin}, HIGH, 30000)); Serial.println(pulseIn(8, HIGH, 30000));`,
+      [part],
+    );
+    assert.deepEqual(wrongPin.lines, ["0", "0"], `${board} wrong pin`);
+    // LOW level returns 0 on wired echo pin
+    const low = await run(board, `Serial.println(pulseIn(${echoPin}, LOW, 30000));`, [part]);
+    assert.deepEqual(low.lines, ["0"], `${board} LOW level`);
+    // Echo loss returns 0
+    const lost = await run(
+      board,
+      `Serial.println(pulseIn(${echoPin}, HIGH, 30000));`,
+      [part],
+      (rt) => rt.setSensor("echoLost", 1),
+    );
+    assert.deepEqual(lost.lines, ["0"], `${board} echo loss`);
+    // Timeout shorter than echo duration returns 0
+    const shortTimeout = await run(board, `Serial.println(pulseIn(${echoPin}, HIGH, 1000));`, [part]);
+    assert.deepEqual(shortTimeout.lines, ["0"], `${board} short timeout`);
+    // Valid echo at known distance (80 cm * 58.82 = 4706 us)
+    const ok = await run(board, `Serial.println(pulseIn(${echoPin}, HIGH, 30000));`, [part]);
+    assert.deepEqual(ok.lines, [String(Math.round(80 * 58.82))], `${board} valid echo`);
+  }
+});

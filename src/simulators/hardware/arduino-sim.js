@@ -715,6 +715,11 @@ export function createArduinoRuntime({
     return n;
   };
   const bus = new Set(initialParts.map(p => i2cAddresses[p.type]).filter(Number.isInteger));
+  const echoPins = new Set(
+    initialParts
+      .filter((p) => p.type === "ultrasonic" && p.echoPin !== undefined && p.echoPin !== null)
+      .map((p) => normPin(p.echoPin)),
+  );
   let destination = null;
   function updatePort(port, mask, transform) {
     if (!(mask & 0xffff)) return;
@@ -1073,9 +1078,13 @@ export function createArduinoRuntime({
       }
     },
     noTone: () => stopTone(),
-    pulseIn: (_pin, _level, timeout = 1000000) => {
+    // HC-SR04 model: synthesize an active-HIGH echo pulse on a wired ultrasonic part's echoPin.
+    // TRIG pulse sequencing is not required; unwired pins, LOW reads, echo loss, or widths above timeout return 0.
+    pulseIn: (pin, level, timeout = 1000000) => {
+      if (Number(level) !== 1 || !echoPins.has(normPin(pin)) || sensors.echoLost) return 0;
       const width = Math.round(sensors.distance * 58.82);
-      return !sensors.echoLost && width <= Number(timeout) ? width : 0;
+      const limit = Number(timeout);
+      return Number.isFinite(limit) && width <= limit ? width : 0;
     },
     digitalPinToInterrupt: (p) => normPin(p),
     attachInterrupt(pin, fn, mode) {
