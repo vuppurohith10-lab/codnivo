@@ -34,4 +34,77 @@ assert.ok(r3.output.includes("Loop #5"));
 const bad = runJavaProgram("public class Main { void main() {");
 assert.equal(bad.ok, false);
 
+// Verify Scanner whitespace tokenization, nextLine remainder, and diagnostics (#31)
+const sumProgram = [
+  "import java.util.Scanner;",
+  "public class Main {",
+  "  public static void main(String[] args) {",
+  "    Scanner in = new Scanner(System.in);",
+  "    int a = in.nextInt();",
+  "    int b = in.nextInt();",
+  "    System.out.println(a + b);",
+  "  }",
+  "}",
+].join("\n");
+
+assert.equal(runJavaProgram(sumProgram, "2 3").output.trim(), "5");
+assert.equal(runJavaProgram(sumProgram, "2\t 3").output.trim(), "5");
+assert.equal(runJavaProgram(sumProgram, "2\n3").output.trim(), "5");
+assert.equal(runJavaProgram(sumProgram, "2\r\n3").output.trim(), "5");
+
+const missing = runJavaProgram(sumProgram, "2");
+assert.equal(missing.ok, false);
+assert.match(missing.output, /NoSuchElementException/);
+
+const invalid = runJavaProgram(sumProgram, "2\nabc");
+assert.equal(invalid.ok, false);
+assert.match(invalid.output, /InputMismatchException/);
+assert.match(invalid.output, /abc/);
+
+// Mixed token + remainder nextLine()
+const mixedProgram = [
+  "import java.util.Scanner;",
+  "public class Main {",
+  "  public static void main(String[] args) {",
+  "    Scanner in = new Scanner(System.in);",
+  "    int count = in.nextInt();",
+  "    String rest = in.nextLine();",
+  "    String word = in.next();",
+  "    System.out.println(count + '|' + rest + '|' + word);",
+  "  }",
+  "}",
+].join("\n");
+assert.equal(runJavaProgram(mixedProgram, "42 hello world\nnext").output.trim(), "42| hello world|next");
+
+// Inline Scanner expressions inside a larger expression
+const inlineSum = [
+  "import java.util.Scanner;",
+  "public class Main {",
+  "  public static void main(String[] args) {",
+  "    Scanner in = new Scanner(System.in);",
+  "    System.out.println(in.nextInt() + in.nextInt());",
+  "  }",
+  "}",
+].join("\n");
+assert.equal(runJavaProgram(inlineSum, "10 15").output.trim(), "25");
+
+// Malformed double and boolean fail loudly
+const typesProgram = [
+  "import java.util.Scanner;",
+  "public class Main {",
+  "  public static void main(String[] args) {",
+  "    Scanner in = new Scanner(System.in);",
+  "    double d = in.nextDouble();",
+  "    boolean ok = in.nextBoolean();",
+  "    System.out.println(d + ':' + ok);",
+  "  }",
+  "}",
+].join("\n");
+assert.equal(runJavaProgram(typesProgram, "3.5 true").output.trim(), "3.5:true");
+assert.equal(runJavaProgram(typesProgram, "3.5 maybe").ok, false);
+assert.equal(runJavaProgram(typesProgram, "nope true").ok, false);
+
+// Empty input to nextLine() fails instead of inventing text
+assert.equal(runJavaProgram(javaLessons[2].code, "").ok, false);
+
 console.log("Java course & zero-eval IDE verified (71 lessons, 11 modules).");
