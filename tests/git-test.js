@@ -72,4 +72,91 @@ assert.equal(r.ok, true);
 assert.equal(Object.keys(r.state.conflicts).length, 0);
 assert.ok(runGitCommand(r.state, "git log --oneline --graph").output.startsWith("* "));
 
+// Protect uncommitted files when switching branches (#28)
+function makeSwitchRepo() {
+  let repo = createGitState();
+  for (const cmd of [
+    "git init",
+    "git add .",
+    'git commit -m "base"',
+    "git checkout -b feat",
+    "echo feature > README.md",
+    "git add .",
+    'git commit -m "feature"',
+    "git switch main",
+  ]) {
+    repo = runGitCommand(repo, cmd).state;
+  }
+  return repo;
+}
+
+for (const switchCmd of ["git switch feat", "git checkout feat"]) {
+  // Unstaged edit conflicting with target branch (exact issue reproduction)
+  let repo = makeSwitchRepo();
+  repo = runGitCommand(repo, "echo local > README.md").state;
+  let sw = runGitCommand(repo, switchCmd);
+  assert.equal(sw.ok, false, `${switchCmd} should reject unstaged conflict`);
+  assert.match(sw.output, /README\.md/);
+  assert.equal(sw.state.head.ref, "main");
+  assert.equal(runGitCommand(sw.state, "cat README.md").output, "local\n");
+
+  // Staged edit conflicting with target branch
+  repo = runGitCommand(repo, "git add README.md").state;
+  sw = runGitCommand(repo, switchCmd);
+  assert.equal(sw.ok, false, `${switchCmd} should reject staged conflict`);
+  assert.match(sw.output, /README\.md/);
+  assert.equal(sw.state.head.ref, "main");
+  assert.equal(sw.state.files["README.md"], "local\n");
+  assert.equal(sw.state.index["README.md"], "local\n");
+
+  // Untracked file that target branch would overwrite
+  repo = makeSwitchRepo();
+  repo = runGitCommand(repo, "git switch feat").state;
+  repo = runGitCommand(repo, "echo branch-note > note.txt").state;
+  repo = runGitCommand(repo, "git add note.txt").state;
+  repo = runGitCommand(repo, 'git commit -m "add note"').state;
+  repo = runGitCommand(repo, "git switch main").state;
+  repo = runGitCommand(repo, "echo local-note > note.txt").state;
+  sw = runGitCommand(repo, switchCmd);
+  assert.equal(sw.ok, false, `${switchCmd} should reject untracked overwrite`);
+  assert.match(sw.output, /note\.txt/);
+  assert.equal(sw.state.head.ref, "main");
+  assert.equal(sw.state.files["note.txt"], "local-note\n");
+
+  // Staged new file that target branch would overwrite
+  repo = runGitCommand(repo, "git add note.txt").state;
+  sw = runGitCommand(repo, switchCmd);
+  assert.equal(sw.ok, false, `${switchCmd} should reject staged new file overwrite`);
+  assert.match(sw.output, /note\.txt/);
+  assert.equal(sw.state.head.ref, "main");
+  assert.equal(sw.state.index["note.txt"], "local-note\n");
+
+  // Unrelated modified, staged and untracked edits carry safely across a switch
+  repo = makeSwitchRepo();
+  repo = runGitCommand(repo, "echo changed > app.c").state;
+  repo = runGitCommand(repo, "echo staged-new > helper.c").state;
+  repo = runGitCommand(repo, "git add helper.c").state;
+  repo = runGitCommand(repo, "echo scratch > notes.txt").state;
+  sw = runGitCommand(repo, switchCmd);
+  assert.equal(sw.ok, true, `${switchCmd} should carry unrelated edits`);
+  assert.equal(sw.state.head.ref, "feat");
+  assert.equal(sw.state.files["README.md"], "feature\n");
+  assert.equal(sw.state.files["app.c"], "changed\n");
+  assert.equal(sw.state.index["helper.c"], "staged-new\n");
+  assert.equal(sw.state.files["notes.txt"], "scratch\n");
+}
+
+// Detached HEAD checkout also refuses to overwrite local edits
+{
+  const repo = makeSwitchRepo();
+  const featId = repo.branches.feat;
+  const dirty = runGitCommand(repo, "echo local > README.md").state;
+  const sw = runGitCommand(dirty, `git checkout ${featId}`);
+  assert.equal(sw.ok, false);
+  assert.match(sw.output, /README\.md/);
+  assert.equal(sw.state.head.type, "branch");
+  assert.equal(sw.state.head.ref, "main");
+  assert.equal(sw.state.files["README.md"], "local\n");
+}
+
 console.log("Git & GitHub course & virtual terminal verified (34 lessons, 9 modules).");
