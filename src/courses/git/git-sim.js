@@ -297,9 +297,25 @@ export function runGitCommand(prev, rawInput) {
 
   if (sub === "log") {
     if (!s.commits.length) return { state: s, output: "fatal: current branch does not have any commits yet", ok: false };
+    const headId = headCommitId(s);
+    if (!headId) return { state: s, output: "fatal: current branch does not have any commits yet", ok: false };
+    const byId = new Map(s.commits.map((c, idx) => [c.id, { c, idx }]));
+    const visited = new Set();
+    const stack = [headId];
+    const reachable = [];
+    while (stack.length) {
+      const id = stack.pop();
+      if (!id || visited.has(id)) continue;
+      visited.add(id);
+      const entry = byId.get(id);
+      if (!entry) continue;
+      reachable.push(entry);
+      if (entry.c.parents) stack.push(...entry.c.parents);
+    }
+    reachable.sort((a, b) => b.idx - a.idx);
     const oneline = args.includes("--oneline");
     const graph = args.includes("--graph");
-    const lines = [...s.commits].reverse().map((c) => {
+    const lines = reachable.map(({ c }) => {
       const refs = Object.entries(s.branches).filter(([, id]) => id === c.id).map(([b]) => b);
       const badge = refs.length ? ` (${refs.join(", ")})` : "";
       const prefix = graph ? "* " : "";
