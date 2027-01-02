@@ -72,4 +72,36 @@ assert.equal(r.ok, true);
 assert.equal(Object.keys(r.state.conflicts).length, 0);
 assert.ok(runGitCommand(r.state, "git log --oneline --graph").output.startsWith("* "));
 
+// Test git log reachability from HEAD (branch, detached HEAD, merge commit)
+s = createGitState();
+s = runGitCommand(s, "git init").state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "base"').state;
+const logBaseId = s.branches.main;
+s = runGitCommand(s, "git checkout -b feat").state;
+s = runGitCommand(s, 'echo feature > feature.txt').state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "feature"').state;
+const onFeat = runGitCommand(s, "git log --oneline").output;
+assert.ok(onFeat.includes("feature") && onFeat.includes("base"));
+s = runGitCommand(s, "git switch main").state;
+const onMain = runGitCommand(s, "git log --oneline").output;
+const onMainGraph = runGitCommand(s, "git log --oneline --graph").output;
+assert.ok(onMain.includes("base") && !onMain.includes("feature"));
+assert.equal(onMainGraph.split("\n").length, onMain.split("\n").length);
+// Detached HEAD at base still shows only base
+s = runGitCommand(s, `git checkout ${logBaseId}`).state;
+const detached = runGitCommand(s, "git log --oneline").output;
+assert.ok(detached.includes("base") && !detached.includes("feature"));
+// Merge commit lists both parents and base once each
+s = runGitCommand(s, "git switch main").state;
+s = runGitCommand(s, "touch main.txt").state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "main work"').state;
+const mr = runGitCommand(s, "git merge feat");
+assert.equal(mr.ok, true);
+const afterMerge = runGitCommand(mr.state, "git log --oneline").output;
+assert.ok(afterMerge.includes("feature") && afterMerge.includes("main work"));
+assert.equal(afterMerge.split("\n").filter((l) => l.endsWith(" base")).length, 1);
+
 console.log("Git & GitHub course & virtual terminal verified (34 lessons, 9 modules).");
