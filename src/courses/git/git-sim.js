@@ -370,6 +370,27 @@ export function runGitCommand(prev, rawInput) {
     if (!srcCommit) return { state: s, output: "Already up to date.", ok: true };
     if (!curCommit || curCommit.id === srcCommit.id) return { state: s, output: "Already up to date.", ok: true };
 
+    const byId = new Map(s.commits.map((c) => [c.id, c]));
+    const isAncestor = (ancestorId, startId) => {
+      const seen = new Set();
+      const stack = [startId];
+      while (stack.length) {
+        const id = stack.pop();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        if (id === ancestorId) return true;
+        const node = byId.get(id);
+        if (node?.parents) stack.push(...node.parents);
+      }
+      return false;
+    };
+    if (isAncestor(curCommit.id, srcCommit.id)) {
+      s.branches[s.head.ref] = srcCommit.id;
+      s.files = { ...srcCommit.snapshot };
+      s.index = { ...srcCommit.snapshot };
+      return { state: s, output: `Updating ${curCommit.id}..${srcCommit.id}\nFast-forward`, ok: true };
+    }
+
     const merged = { ...curCommit.snapshot };
     const conflicts = [];
     for (const [f, content] of Object.entries(srcCommit.snapshot)) {
