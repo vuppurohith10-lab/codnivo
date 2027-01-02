@@ -72,4 +72,29 @@ assert.equal(r.ok, true);
 assert.equal(Object.keys(r.state.conflicts).length, 0);
 assert.ok(runGitCommand(r.state, "git log --oneline --graph").output.startsWith("* "));
 
+// Test fast-forward merge spanning multiple commits + repeat merge
+s = createGitState();
+s = runGitCommand(s, "git init").state;
+s = runGitCommand(s, "git add .").state;
+const ffBase = runGitCommand(s, 'git commit -m "base"');
+s = ffBase.state;
+s = runGitCommand(s, "git checkout -b feat").state;
+s = runGitCommand(s, 'echo feature1 > README.md').state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "feature 1"').state;
+s = runGitCommand(s, 'echo feature2 > README.md').state;
+s = runGitCommand(s, "git add .").state;
+s = runGitCommand(s, 'git commit -m "feature 2"').state;
+const ffTipId = s.branches.feat;
+const ffCountBefore = s.commits.length;
+s = runGitCommand(s, "git switch main").state;
+r = runGitCommand(s, "git merge feat");
+assert.equal(r.ok, true);
+assert.match(r.output, /Fast-forward/);
+assert.equal(r.state.branches.main, ffTipId);
+assert.equal(r.state.commits.length, ffCountBefore);
+assert.equal(r.state.files["README.md"], "feature2\n");
+assert.equal(r.state.index["README.md"], "feature2\n");
+assert.equal(runGitCommand(r.state, "git merge feat").output, "Already up to date.");
+
 console.log("Git & GitHub course & virtual terminal verified (34 lessons, 9 modules).");
